@@ -328,6 +328,9 @@ def main():
         # 在 /O2 下生成 `b801000000c3`（mov eax,1/ret）。
         # 原版这个函数用的是 /O1。
         "0x00490258": "/MT /O1 /GS- /Oy-",
+        # ★ 0x004915E5（27 字节）：/O1 下生成「or dword [mem],-1」+ pop ecx 形式，
+        #   /O2 下生成 32 字节（多 c705 mov 形式）。原版是 /O1。
+        "0x004915E5": "/MT /O1 /GS- /Oy-",
     }
 
     def _func_name_after(lines, marker_idx, fn_hint=None):
