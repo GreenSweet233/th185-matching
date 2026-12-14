@@ -1378,3 +1378,67 @@ e8 ...                call fail_assert        ; noreturn
 
 锁定工具链 v142 下无法同时得到「比较链 + 共享出口」；v141 `/O1` 也只差出口合并。
 记录假设：原版可能来自另一版 MSVC（或 LTCG 决策）；不擅自改工具链，保持 unmatched。
+
+---
+
+## U24：`function_extent` 越过 `ret` / 尾跳转吞入后继字节（3 个，2026-12-15 第 2 轮）
+
+### 现象
+
+| 地址 | 目标 extent | 实际函数体 | 被吞进来的字节 |
+|---|---:|---:|---|
+| `0x004903FE` | 15 | 12 | 后继小函数 `33c0c3`（`xor eax,eax; ret`）|
+| `0x004312D0` | 52 | 45 | `cc` 填充 + 后继访问器 `8b4150c3` |
+| `0x00448070` | 87 | 45 | `cc` 填充 + 后继函数 `0x004480A0`（39 字节）|
+
+- `0x004903FE`：源码 `void f(){ g_set_handler((void*)0x49040D); }`（stdcall 函数指针）编出 12 字节
+  `680d044900 ff15[ptr] c3`，与目标前 12 字节完全一致；extent 把后面的 `33c0c3` 也算进来。
+- `0x004312D0` / `0x00448070`：源码形如 `void Cls::f(){ unsigned idx = index; if (idx) table[idx](this, KEY); state = KEY; finish(); }`，
+  `/O2` 把末尾 `finish()` 尾调用成 `jmp`（`5e e9 rel32`），编出 45 字节，与目标前 45 字节除重定位外一致；
+  extent 因为「尾跳转没有 ret」继续向后吞入 `cc` 和下一个函数。
+
+### 为什么没匹配
+
+`check_witness.function_extent` 在「尾跳转后无 ret」或「ret 后没有 int3/push ebp/新 call 目标」时不会停，
+把下一个函数算进本函数。修它需要改门槛脚本（函数边界逻辑），按 §12 不自行改门槛。
+
+---
+
+## U7 补充 2（2026-12-15 第 2 轮）：帧/对齐缺口的新候选
+
+| 地址 | 长度 | 最佳结果 | 残差 |
+|---|---:|---|---|
+| `0x0048A650` | 90 | `/O2` 89 字节）| 目标有 `push ecx` + `mov esp,ebp`（U7 同型）；正文逻辑一致，只是寄存器用 edi/esi 不同 |
+| `0x00404B90` / `0x00404BB0` / `0x0045C9C0` | 23 | `/O2` 14 字节，指令序列 `cvtss2sd; call; cvtsd2ss` 完全一致 | 目标多 `push ebp; mov ebp,esp; and esp,-8; … mov esp,ebp; pop ebp`（帧 + 8 字节对齐），v142/v141 都生成 14 字节无帧版 |
+
+前者同 U7「未使用 4 字节局部槽」；后者是函数内调用前的 8 字节栈对齐帧（`and esp,-8`），
+用局部 `double` 也只是多出 spill（`/Os` 33 字节），得不到目标 23 字节。保持 unmatched。
+
+---
+
+## U25：条件钳位的 `cmov` vs 分支 `or [mem],-1`（`0x00493C07`，38 字节）（2026-12-15 第 2 轮）
+
+### 现象
+
+`0x00493C07`（与已匹配的 `0x00493FAD` 同族，区别是负值处理）：
+
+```asm
+83411404              add  dword [ecx+0x14], 4
+8b4114 8b40fc         mov  eax,[ecx+0x14]; mov eax,[eax-4]
+8902                  mov  [edx], eax
+85c0 7903             test eax,eax / jns done
+830aff                or   dword [edx], 0xffffffff
+done: b001 c3          mov  al,1 / ret
+```
+
+### 试过的写法
+
+`cursor++; value = cursor[-1]; if (value < 0) value = -1;` 及 4 种变体（临时变量、`++cursor`、
+if/else 两路赋值、三元）—— v142 `/O2`、`/O1` 与 v141 `/O2`、`/O1` 都生成 **39 字节且带 `cmovs`**：
+`83c9ff 8b40fc 85c0 0f48c1 8902 b001 c3`。
+
+### 结论
+
+目标使用「先存后测、分支后 `or [edx],-1`」，v141/v142 的前端都把它合并成 `cmov`。
+登记为编译器选择差异，保持 unmatched。
+
