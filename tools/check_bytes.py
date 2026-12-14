@@ -331,6 +331,12 @@ def main():
         # ★ 0x004915E5（27 字节）：/O1 下生成「or dword [mem],-1」+ pop ecx 形式，
         #   /O2 下生成 32 字节（多 c705 mov 形式）。原版是 /O1。
         "0x004915E5": "/MT /O1 /GS- /Oy-",
+        # ★ Batch34：以下 5 个函数原版是 /O1 形态（/O2 下分支布局或指令形状不同）
+        "0x0049D79D": "/MT /O1 /GS- /Oy-",
+        "0x0049EB60": "/MT /O1 /GS- /Oy-",
+        "0x0048F95B": "/MT /O1 /GS- /Oy-",
+        "0x0049FD11": "/MT /O1 /GS- /Oy-",
+        "0x004A3A4F": "/MT /O1 /GS- /Oy-",
     }
 
     def _func_name_after(lines, marker_idx, fn_hint=None):
