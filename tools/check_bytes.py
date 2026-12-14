@@ -337,6 +337,9 @@ def main():
         "0x0048F95B": "/MT /O1 /GS- /Oy-",
         "0x0049FD11": "/MT /O1 /GS- /Oy-",
         "0x004A3A4F": "/MT /O1 /GS- /Oy-",
+        # ★ Batch35：2 个函数原版是 /O1 形态
+        "0x00491F06": "/MT /O1 /GS- /Oy-",
+        "0x004A32BD": "/MT /O1 /GS- /Oy-",
     }
 
     def _func_name_after(lines, marker_idx, fn_hint=None):
