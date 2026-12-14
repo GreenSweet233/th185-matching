@@ -343,6 +343,13 @@ def main():
         # ★ Batch36：2 个函数原版是 /O1 形态
         "0x00490AE1": "/MT /O1 /GS- /Oy-",
         "0x0048F906": "/MT /O1 /GS- /Oy-",
+        # ★ Batch38：2 个函数返回 int 被使用（/O2 会尾调用），原版保留 call → /Os
+        "0x0048FD03": "/MT /Os /GS- /Oy-",
+        "0x0048FDDE": "/MT /Os /GS- /Oy-",
+        # ★ Batch38：原版是 /O1 形态
+        "0x00490E91": "/MT /O1 /GS- /Oy-",
+        "0x0049117E": "/MT /O1 /GS- /Oy-",
+        "0x004AA081": "/MT /O1 /GS- /Oy-",
     }
 
     def _func_name_after(lines, marker_idx, fn_hint=None):
