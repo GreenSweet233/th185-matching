@@ -65,10 +65,10 @@ int AddSlot::add(void* value) {
 //
 //@witness func=0x0044E720 kind=stdcall
 int __stdcall ListProcessor::process(void* arg, int unused) {
-    ListNode* node = g_list_holder->head;
+    VirtualListNode* node = g_list_holder->head;
     if (node == 0) return 1;
     while (node != 0) {
-        ListNode* next = node->next;
+        VirtualListNode* next = node->next;
         if (node->flag != 1) {
             node->method(arg, 0);
         }
@@ -119,14 +119,14 @@ void DataSlot::apply(const DataRecord* d) {
 // ff7508                push dword [ebp+8] ; arg（arg2）
 // 51                    push ecx            ; this（arg1）
 // 8bc8                  mov  ecx, eax        ; ecx=目标
-// e8 ...                call DispatchTarget::method
+// e8 ...                call DispatchEntry::method
 // done:
 // 5d c20400             pop ebp / ret 4
 // ```
 //
 //@witness func=0x0048A900 kind=thiscall
 void DispatchCaller::call(void* arg) {
-    DispatchTarget* target = g_dispatch_mgr->table[index];
+    DispatchEntry* target = g_dispatch_mgr->table[index];
     if (target != 0) {
         target->method(this, arg);
     }

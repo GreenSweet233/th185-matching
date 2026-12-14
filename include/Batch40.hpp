@@ -28,7 +28,7 @@ struct AddSlot {
     void update();
 };
 
-struct ListNode {
+struct VirtualListNode {
     virtual void m0();
     virtual void m1();
     virtual void m2();
@@ -41,14 +41,14 @@ struct ListNode {
     virtual void m9();
     virtual void method(void*, int);
     char unknown_0[4];
-    ListNode* next;
+    VirtualListNode* next;
     int unknown_4;
     int flag;
 };
 
-struct ListHolder {
+struct VirtualListHolder {
     char unknown_0[0x14];
-    ListNode* head;
+    VirtualListNode* head;
 };
 
 struct ListProcessor {
@@ -75,13 +75,13 @@ struct DataSlot {
     void apply(const DataRecord* d);
 };
 
-struct DispatchTarget {
+struct DispatchEntry {
     int method(void* self, void* arg);
 };
 
 struct DispatchMgr {
     char unknown_0[0x312072c];
-    DispatchTarget* table[1024];
+    DispatchEntry* table[1024];
 };
 
 struct DispatchCaller {
@@ -99,7 +99,7 @@ struct Destroyable {
 };
 
 extern int __stdcall combine_values(void*, void*);
-extern ListHolder* g_list_holder;
+extern VirtualListHolder* g_list_holder;
 extern DataManager* g_data_manager;
 extern DispatchMgr* g_dispatch_mgr;
 extern void (__stdcall *g_close_handle)(int);
