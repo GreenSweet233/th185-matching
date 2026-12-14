@@ -350,6 +350,8 @@ def main():
         "0x00490E91": "/MT /O1 /GS- /Oy-",
         "0x0049117E": "/MT /O1 /GS- /Oy-",
         "0x004AA081": "/MT /O1 /GS- /Oy-",
+        # ★ Batch41：原版是 /O1 形态（leave / push 0xa / pop eax）
+        "0x00490383": "/MT /O1 /GS- /Oy-",
     }
 
     def _func_name_after(lines, marker_idx, fn_hint=None):
