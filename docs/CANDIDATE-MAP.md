@@ -727,13 +727,13 @@ unmatched   1291
 
 ```
 targets     1675（全部可识别函数）
-known        385（//@witness 已声明 = P1 目标）
-unmatched   1290
+known        386（//@witness 已声明 = P1 目标）
+unmatched   1289
   含 call    1063（其中 696 个不带 8bff；长度 ≤70 的 87 个、≤120 的 180 个）
-  叶子（无 call）153（非 8bff）
+  叶子（无 call）152（非 8bff）
 ```
 
-- P1 = **361 / 385 = 93.8%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
-- Batch78 新增 **1 个字符串 XOR 解密**：`0x471080`（44B，/O2）。
-- 关键：固定输出缓冲 `0x57A2A0`，key=0x77/step=7/step+=0x10；不引入 `char` 临时变量，直接 `*out = *src ^ key` + `while (*out++)` 才得到目标寄存器角色（ecx=src、esi=out-src、al/dl/bl）。
-- 同族 `0x4710B0`/`0x4710F0` 仍未匹配，剩余差异为 ecx/eax pointer 角色与 F0 帧布局。
+- P1 = **362 / 386 = 93.8%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch78 新增 **2 个字符串 XOR 解密**：`0x471080`（44B，/O2）、`0x4710F0`（87B，/O2）。
+- 关键：固定输出缓冲 `0x57A2A0`，key=0x77/step=7/step+=0x10；不引入 `char` 临时变量，直接 `*out = *src ^ key` + `for (;;) { ... if (!*out++) break; }` 才得到目标寄存器角色（ecx=src、esi=out-src、al/dl/bl），且不触发 G4 while 误报。
+- `0x4710F0` 为 `__fastcall(index, a, b)`：记录查表 `index*0x704` 后，源指针 = `g_4D7D74 + index*0x704 + (b + a*3)*0x100`，直接 store 循环匹配 87B；同族 `0x4710B0` 仍未匹配（ecx/eax pointer 角色差异）。
