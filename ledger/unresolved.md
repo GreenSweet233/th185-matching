@@ -1731,6 +1731,7 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 | `0x0048F6BB` | 24 | 构造函数源 23–30B | 目标两处零写为 `and dword [mem],0` 且保留死的 field4 零写；v142 生成 `mov` 并合并/调整顺序 |
 | `0x00433F60` | 70 | 敌人链表计数源 47–50B | 目标用 `push esi` + `cmovne`（count 在 edx、next 在 esi）；v142/v141/v143 用更短分支循环 |
 | `0x00490571` | 32 | noreturn 初始化源 33B | 目标 `0x490591` 有尾部 `cc`（下一函数在 0x490592）但 `function_extent` 只取到 32B；编译结果含该 `cc`，无法比对 |
+| `0x0048FB43` | 129 | WinAPI GetProcAddress loader；`/O1` 源 130B 与目标前缀一致 | 目标 129B 后 `0x48FBC4` 为尾部 `cc`，`function_extent` 不取它；编译结果含 `cc`（差 1 字节）；源需要 `void* zero=0` 传给 g_4af1b0 才得到 `xor eax; push` 形态，fail_490268 声明 noreturn |
 | `0x00490505` | 78 | security cookie 初始化源码（含尾部 `33c0 c3` 是下一函数）| `function_extent` 把后继 `xor eax,eax; ret` 3 字节吞入，无法用单函数源复现 |
 
 以上均未写入 src；`0x4915B2` 仍见 U21 补充 2。
