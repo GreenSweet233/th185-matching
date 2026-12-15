@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-15（第 69 批匹配后更新）
+> 生成时间：2026-12-15（第 70 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,47 +9,45 @@
 
 ## 一、一句话现状
 
-**371 个函数有源码，其中 347 个通过 P1 逐字节比对（93.5%）。**
+**372 个函数有源码，其中 348 个通过 P1 逐字节比对（93.5%）。**
 **剩余 24 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        347 / 371  = 93.5%
-G1         PASS（306 definitions / 316 instances）
+P1        348 / 372  = 93.5%
+G1         PASS（307 definitions / 323 instances）
 G3         FAIL（5 项 source_fully_unrolled，全是 U21 共享尾部块误报）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（371 / 1675 = 22.15%）
+G2         INCOMPLETE（372 / 1675 = 22.21%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
 
-### 进展轨迹（第 236 轮 → 第 69 批）
+### 进展轨迹（第 236 轮 → 第 70 批）
 
 ```
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
-    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 347 / 371
-    （Batch69，本轮 +2 个地址）
+    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 348 / 372
+    （Batch70，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch69，2 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch70，1 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x0048A7D0` | 49 | `ClsProbe69A::disable`：manager find → flags|=2 → 链表遍历 |
-| `0x0048A810` | 49 | `ClsProbe69B::disable`：manager find → flags&=~2 → 链表遍历 |
+| `0x00417B70` | 53 | `ClsProbe70::disable`：manager find → flags&=~2 → 链表遍历（key 在 this+0x96a0）|
 
 关键点：
 
-- 布局：Entry flags=+0x534、list=+0x598；Node{Source* source; Node* next;}；
-- `Entry* e = g_529e88->find(key); if(!e) return; e->flags |= 2;`（另一地址为 `&= ~2`）；
-- 遍历写成 `for (Node* n = e->list; n; ) { n = n->source->method()->next; }`，得到目标的 `mov ecx,[eax]; call; mov eax,[eax+4]; test; jne`；
-- 两个函数均无栈帧，`find`/`method` 为 thiscall；manager 全局指针为 g_529e88。
+- 与 Batch69 的 `0x48A810` 同语义：`Entry* e = g_529e88->find(key); if(!e) return; e->flags &= ~2;` 后遍历 `n = n->source->method()->next`；
+- 差异仅为 key 字段在 `this + 0x96a0`，因此 `push dword [ecx+0x96a0]` 比 Batch69 的 `push [ecx]` 多 4 字节，总长 53B；
+- 复用 Batch69 的 Entry/Node/Source/Manager 类型，Batch70.hpp 通过 `#include "Batch69.hpp"` 复用声明。
 
 ### 上一轮保留
 
-- 第 79 轮 Batch68 的链表释放 `0x433980`、Batch67 的 U20 减法变体 `0x409D80`、Batch66 的 U26 等均在 src。
+- 第 80 轮 Batch69 的 `0x48A7D0`/`0x48A810`、Batch68 的 `0x433980`、Batch67 的 U20 减法变体 `0x409D80` 均在 src。
 - 第 72 轮工具链版本 conflict proposal（ledger/toolchain-version-conflict-proposal.md，待裁决）。
 - DIFF 仍 24（fsincos 19 / 8bff 5）。
 
@@ -100,13 +98,13 @@ G5 / G6    INCOMPLETE
 
 ---
 
-## 五、候选地图（2026-12-15 第 80 轮重算）
+## 五、候选地图（2026-12-15 第 81 轮重算）
 
 ```
 targets     1675（全部可识别函数）
-known        371（//@witness 已声明 = P1 目标）
-unmatched   1304
-  含 call    1076（其中 709 个不带 8bff；长度 ≤70 的 97 个、≤120 的 193 个）
+known        372（//@witness 已声明 = P1 目标）
+unmatched   1303
+  含 call    1075（其中 708 个不带 8bff；长度 ≤70 的 96 个、≤120 的 192 个）
   叶子（无 call）154（非 8bff）
 ```
 
@@ -146,14 +144,14 @@ unmatched   1304
 
 ### 已达到
 
-- **P1 347/371 = 93.5%**（第 80 轮 Batch69 新增 2 个 manager/flag/链表 helper）
+- **P1 348/372 = 93.5%**（第 81 轮 Batch70 新增 1 个 manager/flag/链表 helper 0x417B70）
 - 剩余 24 个 DIFF（fsincos 19 / 8bff 5），**无既有匹配退化**
-- G1 PASS（306 definitions / 316 instances）；G4 18 项、0 parse error（144 files）；G3 仍为 5 项（与上轮相同）
-- 第 80 轮 Batch69 新增 manager/flag/链表 helper：`0x48A7D0`/`0x48A810`（各 49B）转 MATCH。`0x45AD40` 仍记 U30
+- G1 PASS（307 definitions / 323 instances）；G4 18 项、0 parse error（146 files）；G3 仍为 5 项（与上轮相同）
+- 第 81 轮 Batch70 新增 manager 指针 helper：`0x417B70`（53B）转 MATCH。`0x45AD40` 仍记 U30
 
 ### 未解决
 
-- 含 call 仍占 unmatched 的 82%（1076/1304）；非 8bff 含 call ≤70 字节 97 个
+- 含 call 仍占 unmatched 的 82%（1075/1303）；非 8bff 含 call ≤70 字节 96 个
 - U27 近失配：`0x004914BA`、`0x004282B0`、`0x004283B0`、`0x00471080` 三族、`0x0048F6D3`、`0x0043FE00` 等只差 1-2 条指令/寄存器分配
 - 第 7 轮 `0x004415A0`（26 字节 `__vectorcall` 差角包装）：目标 call+pop ecx+ret，v142 生成 tail-jmp（23 字节）——待补充 U27
 - U26 整族、U27 若干、U7 帧缺口、U22/U24/U29 工具边界、U28 两项被拒候选均未收录，需裁决
