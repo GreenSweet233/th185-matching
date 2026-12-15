@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-15（第 79 批匹配后更新）
+> 生成时间：2026-12-15（第 80 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,15 +9,15 @@
 
 ## 一、一句话现状
 
-**387 个函数有源码，其中 363 个通过 P1 逐字节比对（93.8%）。**
+**388 个函数有源码，其中 364 个通过 P1 逐字节比对（93.8%）。**
 **剩余 24 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        363 / 387  = 93.8%
-G1         PASS（315 definitions / 331 instances）
+P1        364 / 388  = 93.8%
+G1         PASS（319 definitions / 335 instances）
 G3         FAIL（6 项 source_fully_unrolled：U21 5 项共享尾部块 + 0x48F795）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（387 / 1675 = 23.10%）
+G2         INCOMPLETE（388 / 1675 = 23.16%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
@@ -28,33 +28,27 @@ G5 / G6    INCOMPLETE
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
     → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 360 / 384
-    → 361 / 385 → 362 / 386 → 363 / 387（Batch79，本轮 +1 个地址）
+    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388（Batch80，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch79，1 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch80，1 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x00433F60` | 70 | 敌人链表死敌计数：flags 0x31 / hp>0 判存活，死亡则 count++ |
+| `0x00409140` | 54 | 全局门控后调用 +0x34 子对象的 advance(this) |
 
 关键点：
 
-- 循环 `*out = *src ^ key`，`key` 初值 `0x77`，`step` 初值 `7`，每字节 `step += 0x10`；
-- `g_4D7AF4` 是 Manager*，`+0x4F38` 是 Node 链表；Enemy 的 flags 在 `+0x6368`、hp 在 `+0x632C`；
-- 先取 `next = n->next`，再用 `int alive = (flags & 0x31) || hp > 0`，最后 `if (!alive) ++count`；目标对应 ecx 存 bool、edx 存 count、esi 存 next、eax 存当前节点；
-- 循环用 `for (;;) { if (!n) break; ... }`，字节与目标一致且避开 G4 `while_should_be_for`；
-- 本轮同时保留 Batch78 的 `0x471080`/`0x4710F0`；
+- 条件：`g_4D7B08 != 0 && g_4D7B08->field2a0 == 0 && g_4D7AF4 != 0 && g_4D7AF4->field4f44 != 0 && field38 > 0`；
+- 满足条件时 `sub.advance(this)`：目标 `push ecx` 保留原 this 作为实参，再 `add ecx,0x34` 传子对象 this，调用 `0x409D80`；
+- 函数是 thiscall 成员，无参数，返回 0；结构体字段用唯一 Batch80 名，padding 用 `unknown_*`；
+- 每轮保留此前已匹配地址。
 
 ### 上一轮保留
 
-- Batch78 的 `0x471080`/`0x4710F0` 与 Batch77 的 `0x4903BC`/`0x49DE3A` 仍在 src；
-- 第 72 轮工具链版本 conflict proposal（ledger/toolchain-version-conflict-proposal.md，待裁决）；
-
-### 上一轮保留
-
-- 第 89 轮 Batch76 的 `0x492677`、Batch75 的 5 个线程包装、Batch74 的 `0x4A3275`、Batch73 的 `0x49E665` 等在 src。
+- Batch79 的 `0x433F60`（敌人链表死敌计数）、Batch78 的 `0x471080`/`0x4710F0`、Batch77 的 `0x4903BC`/`0x49DE3A` 仍在 src。
 - 第 72 轮工具链版本 conflict proposal（ledger/toolchain-version-conflict-proposal.md，待裁决）。
 - DIFF 仍 24（fsincos 19 / 8bff 5）。
 
@@ -109,13 +103,13 @@ G5 / G6    INCOMPLETE
 
 ```
 targets     1675（全部可识别函数）
-known        387（//@witness 已声明 = P1 目标）
-unmatched   1288
-  含 call    1063（其中 696 个不带 8bff；长度 ≤70 的 87 个、≤120 的 180 个）
+known        388（//@witness 已声明 = P1 目标）
+unmatched   1287
+  含 call    1062（其中 695 个不带 8bff；长度 ≤70 的 86 个、≤120 的 179 个）
   叶子（无 call）151（非 8bff）
 ```
 
-本轮 1 个新匹配是敌人链表死敌计数 `0x00433F60`（70 字节，free/fastcall，/O2），见 STATUS 本轮说明。
+本轮 1 个新匹配是全局门控计时调用 `0x00409140`（54 字节，thiscall，/O2），见 STATUS 本轮说明。
 
 ---
 

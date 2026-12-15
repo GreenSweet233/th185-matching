@@ -754,3 +754,20 @@ unmatched   1288
 - P1 = **363 / 387 = 93.8%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch79 新增 **1 个敌人链表死敌计数**：`0x433F60`（70B，/O2）。
 - 关键：`g_4D7AF4` Manager +0x4F38 链表；`int alive = (flags & 0x31) != 0 || hp > 0`；先取 next 再取当前 enemy；`for (;;) { if (!n) break; ... }` 得到目标 ecx/edx/esi/eax 布局且避开 G4 while 误报。
+
+
+---
+
+## 2026-12-15 第 110 轮更新（Batch80 之后）
+
+```
+targets     1675（全部可识别函数）
+known        388（//@witness 已声明 = P1 目标）
+unmatched   1287
+  含 call    1062（其中 695 个不带 8bff；长度 ≤70 的 86 个、≤120 的 179 个）
+  叶子（无 call）151（非 8bff）
+```
+
+- P1 = **364 / 388 = 93.8%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch80 新增 **1 个全局门控计时调用**：`0x409140`（54B，/O2）。
+- 关键：`g_4D7B08` +0x2A0 ==0、`g_4D7AF4` +0x4F44 !=0、this+0x38>0 时，`push this; add ecx,+0x34; call 0x409d80`；返回 0。
