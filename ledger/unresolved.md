@@ -1635,3 +1635,19 @@ CtorTextObjectX::CtorTextObjectX() {}
 | `0x004778F0` | 42 | 0x45C9F0 的兄弟包装（call 0x49d238）：同源得 37 字节，缺 `and esp,-8; mov esp,ebp`；double 参数/局部结构/架构 flags 都不产生对齐 |
 
 处置同上：保持 unmatched。
+
+
+---
+
+## 第 15 轮未解记录（2026-12-15；P1 仍 322/347）
+
+- **重复族扫描**：按 capstone 归一化（寄存器→R、立即数→#）对 1328 个 unmatched 分组；有 64 个多成员族。
+  - `0x498f24/498f7a/498ffa`（44B, word 清除）、`0x498f50/498fa6/498fd0`（42B, byte 清除）是同一 holder 方法族，首指令 `8bff`；v142 `/hotpatch` 生成 `6690` 不是 `8bff`，现在无法同时过。
+  - `0x49dc7c` 等 9 个 12B 包装（`8b4510 ff30 e8… 59 c3`）是 **无 prologue、读父帧 [ebp+0x10] 的 EH/冷块片段**，不是独立 C 函数。
+  - `0x496218` 等 4 个（33B）、`0x49f14d` 等（42B）也都有 `8bff` 前缀。
+  - `0x407f30/417f10`（67B）有 push ecx 帧 + 调用 0x407e50；push ecx(U7) 未解。
+  - `0x405a90/405ad0`（各 64B）是同一个 setter 族：读 this+0x10 flags 的 bit0；若为 0 则先清零 this+4/8/c（再置 bit0），然后无条件 total=v、countdown=v-1、totalf=(float)v、current=0。源码模型 w/o volatile 得 52B（O1 49B），加 volatile 得 66B（目标 64B，寄存器角色/多余 shim 差）；目标还有未使用的 push esi/pop esi。
+  - `0x4925c0`（23B `__fastcall` 4 参包装 helper(b,p1,p2)）：源码得 20B（/Oy-）或 17B（/Oy）；目标用 `mov ebp,[esp+8]` 存 arg1（从未再使用）+ 用 `[esp+0x14]` 取 arg2，未复现。
+  - `0x499242/499267`（各 36B `if(flag==0) return value; fail(...)`）用 `__declspec(noreturn)` 得 37B（前 36B 相同，v142 在 noreturn 调用后补 1 个 `cc`），且条件翻转需换 ==/!= 写法；与 0x490571 同根。
+
+处置同上：全部保持 unmatched，不新增 witness。
