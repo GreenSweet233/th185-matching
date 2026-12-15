@@ -368,6 +368,8 @@ def main():
         "0x004923FC": "/MT /O1 /GS- /Oy-",
         # ★ Batch72：0x00492438 目标为 /O1 形态（/O2 用 lea 链且寄存器相反）
         "0x00492438": "/MT /O1 /GS- /Oy-",
+        # ★ Batch73：0x0049E665 目标为 /O1 形态（/O2 用 add esp,8）
+        "0x0049E665": "/MT /O1 /GS- /Oy-",
     }
 
     def _func_name_after(lines, marker_idx, fn_hint=None):
