@@ -249,3 +249,20 @@ unmatched   1335
 
 
 
+
+
+---
+
+## 2026-12-15 第 8 轮更新（Batch50 之后）
+
+```
+targets     1675（全部可识别函数）
+known        341（//@witness 已声明 = P1 目标）
+unmatched   1334
+  含 call    1088（其中 721 个不带 8bff；长度 ≤70 的 109 个、≤120 的 205 个）
+  叶子（无 call）172（非 8bff）
+```
+
+- P1 = **316 / 341 = 92.7%**；剩余 25 个 DIFF 集合不变（fsincos 19 / 8bff 5 / and [mem],0 1）。
+- 本轮 1 批新增 **1 个地址**（Batch50）：`0x45ADC0`（`LogProbe50::toggle`，73 字节，/O2）。
+- 经验：先查 parse_witnesses 地址是否已存在——`0x45AE10` 已在 Batch39 匹配，Batch50 初版的重复 witness 已删除。
