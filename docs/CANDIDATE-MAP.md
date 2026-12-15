@@ -600,3 +600,20 @@ unmatched   1303
 - P1 = **348 / 372 = 93.5%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch70 新增 **1 个 manager/flag/链表 helper**：`0x417B70`（53B）。
 - 关键：与 Batch69 同为 manager find + flags&=~2 + list 遍历，差别仅 key 在 this+0x96a0。
+
+
+---
+
+## 2026-12-15 第 84 轮更新（Batch71 之后）
+
+```
+targets     1675（全部可识别函数）
+known        373（//@witness 已声明 = P1 目标）
+unmatched   1302
+  含 call    1074（其中 707 个不带 8bff；长度 ≤70 的 95 个、≤120 的 191 个）
+  叶子（无 call）154（非 8bff）
+```
+
+- P1 = **349 / 373 = 93.5%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch71 新增 **1 个线程数组初始化循环**：`0x4923FC`（60B，/O1）。
+- 关键：free 函数 constexpr/extern 放 hpp；helper 返回 int 才生成 `test eax,eax`。
