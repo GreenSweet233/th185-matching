@@ -358,6 +358,8 @@ def main():
         "0x004A2CA8": "/MT /O1 /GS- /Oy-",
         # ★ Batch58：0x0048F795 目标为 /O1 分支布局（/O2 合并早退）
         "0x0048F795": "/MT /O1 /GS- /Oy-",
+        # ★ Batch59：0x00493C07 目标走 branch（非 cmov）→ /O1 /arch:IA32
+        "0x00493C07": "/MT /O1 /GS- /Oy- /arch:IA32",
     }
 
     def _func_name_after(lines, marker_idx, fn_hint=None):
