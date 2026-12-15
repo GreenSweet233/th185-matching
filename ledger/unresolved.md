@@ -1508,4 +1508,32 @@ f10 = 0; f14 = 0; fc = -1;
 
 处置：保持 unmatched，不为了寄存器/布局去加伪造源码元素。
 
+### U27 补充（2026-12-15 第 4 轮）
+
+| 地址 | 长度 | 目标 | v142 产出 |
+|---|---:|---|---|
+| `0x00405930` | 49 | 成员 `__vectorcall`：`mov ecx,eax; mov eax,[ecx+0x5bc]` | 只差 1 字节：`mov eax,[eax+0x5bc]`（语义相同）；while/for/break 多种写法都是编译器重排 |
+| `0x00441550` | 39 | `mul` 后把和放 eax、钳位常量 999999999 放 edx，`cmovae eax,edx` | 38 字节：常量先落 eax、和放 edx（方向相反）；5 种候选写法均如此 |
+| `0x0045DE30` | 65 | value 走 edi、`push edi` 在前、esi 只做临时 | 65 字节但 value 走 esi、`push esi` 在前；寄存器分配不同 |
+| `0x00433F60` | 70 | 计数循环用 `lea eax,[edx+1]; cmovne eax,edx` | 47–58 字节：条件计数被折成 `inc`/`add`，控制流更短 |
+
+处置同上：保持 unmatched。
+---
+
+## U28：G3 `loop_count_mismatch` 误报导致被拒的 P1 候选（2 个，2026-12-15 第 4 轮）
+
+| 地址 | 长度 | P1 | G3 报告 | 原因 |
+|---|---:|---|---|---|
+| `0x00421CF0` `RingQueue::pop` | 40 | MATCH（/O2）| `loop_count_mismatch`：源码 1 循环 vs 二进制 0 回边 | 源码 `for (i = 0; i < 127; ++i) data[i] = data[i+1];` 被 MSVC 折叠成 `mov ecx,0x7f; rep movsd`（无回边）；G3 把源码循环数与二进制回边数对比，判失败 |
+| `0x0048F71F` `PeSectionFinder::find` | 68 | MATCH（/O1）| `loop_count_mismatch`：源码 1 循环 vs 二进制 2 回边 | 目标命中路径 `mov eax,edx; jmp` 回跳共享尾声 `pop esi; pop ebp; ret`，G3 把这条短跳也数成回边（循环 `jne` + 短跳 = 2）|
+
+### 尝试与处置
+
+- `0x00421CF0`：改用 `__movsd` intrinsic 后生成 39 字节（寄存器顺序不同），P1 不匹配；把循环改成 `memmove` 生成函数调用；均放弃。
+- `0x0048F71F`：把 `while` 改成 `for (; sec != end; ++sec)` 后 G4 恢复 18 项、P1 仍 MATCH，但 G3 的 2 回边计数不变。
+- 按「新增硬门失败不收」原则，两者已从 `src/Batch46.cpp` 与 hpp 中剔除，P1 回到 308/333，G3 失败集合保持上轮的 5 项（仅 U21）。
+- 如未来修正 G3 的循环计数口径（区分循环折叠为 `rep movsd` / 把共享尾声短跳计为回边），这两个函数可按上述源码直接恢复并验证。
+
+
+
 
