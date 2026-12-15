@@ -1,0 +1,74 @@
+# 工具链冲突提案：按函数选择编译器版本（v141 / v143）
+
+> 状态：**待人类裁决，未实施任何工具链改动**。
+> 依据 AGENTS.md §2（禁止为凑匹配改编译器/flags；认为必须改 → 停下写 conflict proposal）。
+
+## 提案
+
+保持默认编译器为当前 `D:\MSVC142\14.29.30133`（v142，`cl.exe 19.29.30159`），
+**仅对少数已由实测证明只能在其他版本复现的目标函数**，允许 `tools/check_bytes.py` 按地址选择编译器：
+
+- v141：`D:\Windows\GreenSweet\Game\Tasks\thvip\th16\prefix\vs\VC\Tools\MSVC\14.10.25017\bin\Hostx86\x86\cl.exe`
+- v143：`C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\bin\Hostx86\x86\cl.exe`
+
+即新增一个与现有 `FLAG_OVERRIDES` 平行的 `COMPILER_OVERRIDES`（默认值仍是 v142）。
+**不修改全局编译器、不改变 18 个数量级以上的默认匹配行为**。
+
+## 支持证据
+
+### 1. v141 精确匹配、v142 差 1 字节
+
+`0x0049CD9B` / `0x0049CDBB`（各 32B）：
+
+```cpp
+if (kind == 2) flag = 0;
+if (kind == 3 || kind == 4 || kind == 8) flag = 1;
+```
+
+| 编译器版本 | flags | 结果 |
+|---|---|---|
+| v141（14.10.25017）| `/MT /O2 /GS- /Oy-` | **32B MATCH** |
+| v141 | `/MT /O1 /GS- /Oy-` | **32B MATCH** |
+| v142（14.29.30133）| `/MT /O2/O1/Ox/arch:IA32` | 33B（多一个早退 `c3`） |
+| v142 | `/Os` | 59B |
+| v142 | switch 源 | 55B（跳转表） |
+
+目标首部（`0x49CD9B`）：`8b4120 83f802 7504 c6412400 83f803 740a 83f804 7405 83f808 7504 c6412401 c3`。
+
+### 2. v143 精确匹配、v142 少 2 字节
+
+`0x00404CE0`（43B，双向链表 unlink）：
+
+```cpp
+if (next) next->prev = prev;
+if (prev) prev->next = next;
+next = 0; prev = 0;
+```
+
+- v143 `/MT /O2 /GS- /Oy-`：**43B MATCH**（目标使用 esi 保存 next/prev，含 `push esi/pop esi`）；
+- v142：41B（使用 edx、无 push/pop）；
+- v142 的 `/O1`、`/arch`、局部变量、调用约定、`volatile` 字段等写法均未复现 43B。
+
+### 3. v143 不能作为全局编译器
+
+用 v143 对当前 367 个 witness 全量重跑：**325 / 367 MATCH（42 DIFF）**；
+当前 v142 基线为 **343 / 367 MATCH（24 DIFF）**。v143 在现有 witness 上**没有新增 GAIN**，并丢失：
+
+`0x402A00 0x409F40 0x41C7B0 0x4243E0 0x428CF0 0x4299A0 0x431240 0x431570 0x433B70 0x490463 0x490E91 0x4915E5 0x493C07 0x493FAD 0x49443F 0x49F0F1 0x49F104 0x49FD11`
+
+因此**不能**把全局 compiler 换成 v143；只建议按函数白名单扩展。
+
+## 若获批的最小变更
+
+1. `toolchain.lock` 记录 v141、v143 的路径/版本/hash（只读证据）；
+2. `tools/check_bytes.py` 增加 `COMPILER_OVERRIDES`（地址 → 编译器路径/包含目录）；默认仍是 v142；
+3. 只为已实测匹配的地址添加 override：
+   - v141：`0x0049CD9B`、`0x0049CDBB`
+   - v143：`0x00404CE0`
+4. P1 从 343/367 变为 **346/370**（三个地址新增 witness），其余已有 witness 的编译器路径不变。
+
+## 不实施的理由 / 当前风险
+
+- 当前工具链锁定 v142；未经人类批准，不得改 `tools/check_bytes.py` / `toolchain.lock`。
+- 该提案只增加 3 个已实测可匹配的函数；潜在收益有限，但能证明原版二进制混有不同 MSVC 版本产物。
+- 在获批前，`0x49CD9B`、`0x49CDBB`、`0x404CE0` 保持 unmatched，不写入 `src/`。
