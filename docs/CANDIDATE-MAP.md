@@ -465,3 +465,20 @@ unmatched   1323
 - 修复的是既有 witness `0x490463`（`zero_global_4D72F4`，`and dword [0x4D72F4],0` 8B）：给它配 `/MT /O1 /GS- /Oy- /arch:IA32` 后，从 `mov [mem],0`（11B）变成目标 `and [mem],0`（8B），P1 MATCH。
 - 该地址原来已有 witness，所以 target 数仍 352、known 349->352？不，known 一直 352；本轮 MATCH +1、DIFF -1。
 - 注：`0x00492815` 的 /arch:IA32 修正也确认 MATCH（它已在 Batch44 且此前已是 MATCH，未计新增）。
+
+
+---
+
+## 2026-12-15 第 40 轮更新（Batch63 之后）
+
+```
+targets     1675（全部可识别函数）
+known        356（//@witness 已声明 = P1 目标）
+unmatched   1319
+  含 call    1079（其中 712 个不带 8bff；长度 ≤70 的 100 个、≤120 的 196 个）
+  叶子（无 call）166（非 8bff）
+```
+
+- P1 = **332 / 356 = 93.3%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch63 新增 **4 个地址**：U20 step 家族 `0x4057C0`（104B）、`0x402B80`（100B）、`0x402B20`（81B）、`0x458740`（99B）。
+- 关键：unsigned selector + normal-first 嵌套 + volatile count（仅带 increment 尾块的两个变体）+ `__vectorcall(float,float)` / `(float)(-delta)`。
