@@ -702,3 +702,20 @@ unmatched   1293
 - P1 = **358 / 382 = 93.7%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch76 新增 **1 个线程创建包装**：`0x492677`（75B，/O1）。
 - 关键：g_4af124 __stdcall 三参；GetLastError==0x57 时 helper_49efc9 查表后重试。
+
+
+---
+
+## 2026-12-15 第 90 轮更新（Batch77 之后）
+
+```
+targets     1675（全部可识别函数）
+known        384（//@witness 已声明 = P1 目标）
+unmatched   1291
+  含 call    1063（其中 696 个不带 8bff；长度 ≤70 的 87 个、≤120 的 180 个）
+  叶子（无 call）154（非 8bff）
+```
+
+- P1 = **360 / 384 = 93.8%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch77 新增 **2 个 PE 头检查**：`0x4903BC`、`0x49DE3A`（66/67B，/O2）。
+- 关键：`g_4af1ac(0)` 取基址；唯一 struct 名避免 G1 cross-TU；padding 用 unknown_*。
