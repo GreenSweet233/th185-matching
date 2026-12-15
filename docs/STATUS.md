@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-15（第 64 批匹配后更新）
+> 生成时间：2026-12-15（第 65 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,56 +9,49 @@
 
 ## 一、一句话现状
 
-**363 个函数有源码，其中 339 个通过 P1 逐字节比对（93.4%）。**
+**366 个函数有源码，其中 342 个通过 P1 逐字节比对（93.4%）。**
 **剩余 24 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        339 / 363  = 93.4%
-G1         PASS（293 definitions / 303 instances）
+P1        342 / 366  = 93.4%
+G1         PASS（296 definitions / 306 instances）
 G3         FAIL（5 项 source_fully_unrolled，全是 U21 共享尾部块误报）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（363 / 1675 = 21.67%）
+G2         INCOMPLETE（366 / 1675 = 21.85%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
 
-### 进展轨迹（第 236 轮 → 第 64 批）
+### 进展轨迹（第 236 轮 → 第 65 批）
 
 ```
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
-    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 339 / 363
-    （Batch64，本轮 +7 个地址）
+    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 342 / 366
+    （Batch65，本轮 +3 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch64，7 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch65，3 个地址，P1 MATCH /O2）
 
-| 地址 | 长度 | flags offset | setter offset |
-|---|---:|---:|---:|
-| `0x0045E050` | 65 | 0x1c | 0x1f4 |
-| `0x0046B940` | 83 | 0x46c | 0x20 |
-| `0x0041C9D0` | 86 | 0x1cc | 0x1250 |
-| `0x0041FAF0` | 86 | 0x1cc | 0xe48 |
-| `0x00433C00` | 86 | 0xc0 | 0xac |
-| `0x0044CDC0` | 86 | 0x158 | 0x17c |
-| `0x0045D0F0` | 86 | 0xf8 | 0x134 |
+| 地址 | 长度 | flags offset | 额外字段 |
+|---|---:|---:|---|
+| `0x00417E30` | 98 | 0x2a4 | previous=setter; setter=v |
+| `0x00421510` | 108 | 0x238 | previous=current; current=v; zero=0 |
+| `0x004704D0` | 108 | 0x234 | previous=current; current=v; zero=0 |
 
-U26 关窍（7 个 clean 变体全部转 MATCH）：
+U26 关窍（沿用 Batch64 的 volatile f10 + int 返回 + flagSlot+cur + 分支 store 顺序）：
 
-- setter 存 [ecx+S]；flags 在 F；阈值字段 fc=F-0x10、f10=F-0xc（volatile）、f14=F-8、f18=F-4；
-- `f10` 必须 `volatile int`，才能保留目标重复的 `mov [ecx+0x10],0`；
-- 函数返回类型 int + `return v;` 才让 flags 走 edx（并保留两侧 store）；
-- 条件读必须经局部指针 + local cur：`unsigned* flagSlot=&flags; unsigned cur=*flagSlot;`，
-  才能把 load flags 放在 setter store 之后（直接读 flags 会被 hoist 到函数开头）；
-- 分支内语句顺序必须 `f10=0; f18=0; *flagSlot=cur|1;` 才得到目标 65B 级的 store 次序；
-- 每个函数用各自的 struct 名（字段偏移不同），避免同名方法解析冲突；无零长度数组（0x433c00 的 gap=0 直接省略）。
+- 在 flags reset 前先做额外字段搬运：417E30 是 `previous=setter; setter=v;`；
+  421510/4704D0 是 `previous=current; current=v; zero=0;`；
+- 布局：417E30 的 fc=0x294；421510 的 fc=0x228（0x224 有 4B gap）；4704D0 的 fc=0x224；
+- 各自的 struct 用独立类型名；所有新地址都只在原有 U26 族内部扩展。
 
 ### 上一轮保留
 
-- 第 40 轮 Batch63 的 U20 四个 step 成员（含 volatile count / unsigned selector / __vectorcall）仍在 src。
-- 第 35 轮修复的 `0x490463`（and [mem],0，/O1 /arch:IA32）仍保持 MATCH。
+- 第 43 轮 Batch64 的 7 个 U26 clean 变体、第 40 轮 Batch63 的 4 个 U20 step 成员均在 src。
+- DIFF 仍 24（fsincos 19 / 8bff 5）。
 
 ---
 
@@ -107,14 +100,14 @@ U26 关窍（7 个 clean 变体全部转 MATCH）：
 
 ---
 
-## 五、候选地图（2026-12-15 第 43 轮重算）
+## 五、候选地图（2026-12-15 第 44 轮重算）
 
 ```
 targets     1675（全部可识别函数）
-known        363（//@witness 已声明 = P1 目标）
-unmatched   1312
+known        366（//@witness 已声明 = P1 目标）
+unmatched   1309
   含 call    1079（其中 712 个不带 8bff；长度 ≤70 的 100 个、≤120 的 196 个）
-  叶子（无 call）159（非 8bff）
+  叶子（无 call）156（非 8bff）
 ```
 
 本轮 1 个新匹配是 bool 位域检查 + helper(8,0) `0x0049443F`（31 字节，thiscall，/O2），见 STATUS 本轮说明。
@@ -153,14 +146,14 @@ unmatched   1312
 
 ### 已达到
 
-- **P1 339/363 = 93.4%**（第 43 轮 Batch64 新增 7 个 U26 地址）
+- **P1 342/366 = 93.4%**（第 44 轮 Batch65 新增 3 个 U26 地址）
 - 剩余 24 个 DIFF（fsincos 19 / 8bff 5），**无既有匹配退化**
-- G1 PASS（293 definitions / 303 instances）；G4 18 项、0 parse error（134 files）；G3 仍为 5 项（与上轮相同）
-- 第 43 轮 Batch64 修复 U26 族 7 个 setter+flag 重置成员（volatile f10 + int 返回值 + 指针局部 cur）。`0x45AD40` 仍记 U30
+- G1 PASS（296 definitions / 306 instances）；G4 18 项、0 parse error（136 files）；G3 仍为 5 项（与上轮相同）
+- 第 44 轮 Batch65 扩展 U26 族：3 个带额外前置字段的变体（417E30/421510/4704D0）转 MATCH。`0x45AD40` 仍记 U30
 
 ### 未解决
 
-- 含 call 仍占 unmatched 的 82%（1079/1312）；非 8bff 含 call ≤70 字节 100 个
+- 含 call 仍占 unmatched 的 82%（1079/1309）；非 8bff 含 call ≤70 字节 100 个
 - U27 近失配：`0x004914BA`、`0x004282B0`、`0x004283B0`、`0x00471080` 三族、`0x0048F6D3`、`0x0043FE00` 等只差 1-2 条指令/寄存器分配
 - 第 7 轮 `0x004415A0`（26 字节 `__vectorcall` 差角包装）：目标 call+pop ecx+ret，v142 生成 tail-jmp（23 字节）——待补充 U27
 - U26 整族、U27 若干、U7 帧缺口、U22/U24/U29 工具边界、U28 两项被拒候选均未收录，需裁决

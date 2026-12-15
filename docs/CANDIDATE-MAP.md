@@ -499,3 +499,20 @@ unmatched   1312
 - P1 = **339 / 363 = 93.4%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch64 新增 **7 个 U26 setter + flag reset 成员**：`0x45E050`（65B）、`0x46B940`（83B）、`0x41C9D0`（86B）、`0x41FAF0`（86B）、`0x433C00`（86B）、`0x44CDC0`（86B）、`0x45D0F0`（86B）。
 - 关键：volatile f10 保留重复 store；int return 让 flags 走 edx；pointer+local cur 保证 load flags 在 setter store 后；分支内顺序 f10/f18/flags。
+
+
+---
+
+## 2026-12-15 第 44 轮更新（Batch65 之后）
+
+```
+targets     1675（全部可识别函数）
+known        366（//@witness 已声明 = P1 目标）
+unmatched   1309
+  含 call    1079（其中 712 个不带 8bff；长度 ≤70 的 100 个、≤120 的 196 个）
+  叶子（无 call）156（非 8bff）
+```
+
+- P1 = **342 / 366 = 93.4%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch65 新增 **3 个 U26 带额外前置字段的变体**：`0x417E30`（98B）、`0x421510`（108B）、`0x4704D0`（108B）。
+- 关键：在原有 flags reset 前插入 `previous=setter; setter=v;` / `previous=current; current=v; zero=0;`，其余沿用 Batch64 的 volatiley f10 + pointer cur。
