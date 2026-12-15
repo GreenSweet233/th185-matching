@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-15（第 51 批匹配后更新）
+> 生成时间：2026-12-15（第 52 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,59 +9,59 @@
 
 ## 一、一句话现状
 
-**342 个函数有源码，其中 317 个通过 P1 逐字节比对（92.7%）。**
+**343 个函数有源码，其中 318 个通过 P1 逐字节比对（92.7%）。**
 **剩余 25 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        317 / 342  = 92.7%
-G1         PASS（271 definitions / 281 instances）
+P1        318 / 343  = 92.7%
+G1         PASS（273 definitions / 283 instances）
 G3         FAIL（5 项 source_fully_unrolled，全是 U21 共享尾部块误报）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（342 / 1675 = 20.42%）
+G2         INCOMPLETE（343 / 1675 = 20.48%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
 
-### 进展轨迹（第 236 轮 → 第 51 批）
+### 进展轨迹（第 236 轮 → 第 52 批）
 
 ```
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
-    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 317 / 342
-    （Batch51，本轮 +1 个地址）
+    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 318 / 343
+    （Batch52，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch51，1 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch52，1 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x0045AE40` | 59 | `FloatLogProbe51::run`：`__vectorcall`，第 2 个 float(xmm1) 按全局系数修正后截断，再记日志 5 |
+| `0x0045C9F0` | 37 | `CallForwardProbe52::run`：`__cdecl` 两段转发；helperA 返回结构指针，取两个 int 调 helperB |
 
 源码：
 
 ```cpp
-int __vectorcall FloatLogProbe51::run(float unused, float x) {
-    float g = g_scale_4d0fe0;
-    if (g != 0.0f && !(g > 1.0f)) x = x / g;
-    int n = (int)x;
-    g_log_sink_573ea0.log(5, n, g_msg_4b9087);
-    return 0;
+void __cdecl CallForwardProbe52::run(int first, int second, int third) {
+    WrapperResult52* r = helperA_45c9e0(first, -1, second, 0, &third);
+    helperB_49d214(r->f0, r->f4);
 }
 ```
 
-新验证的规则：
+目标序列：`lea eax,[ebp+0x10]; push eax; push 0; push [ebp+0xc]; push -1; push [ebp+8]; call 0x45c9e0; push [eax+4]; push [eax]; call 0x49d214; add esp,0x1c; pop ebp; ret`。
+两个 helper 都是 cdecl（5+2 个参数由末尾 `add esp,0x1c` 一次清掉）；helperB 用 void 才能保留这条 add esp。
+前 5 参顺序从 push 顺序反推为 `(first, -1, second, 0, &third)`。
 
-- **`g <= 1.0f` 不行，要写 `!(g > 1.0f)`**：目标比较序列是 `ucomiss xmm0,0; lahf; test ah,0x44; jnp; comiss xmm0,1.0; ja; divss`；用 `<=` 得到 63 字节的另一套 load/xmm2 比较。
-- `__vectorcall` 第 1 个 float 参数未用时仍要在签名里保留（xmm0 占位），函数使用 xmm1；`extern float` 全局系数直接来自 [0x4d0fe0]=1.0f。
-- 日志调用后写 `return 0;`（int）才生成末尾 `xor eax,eax; ret`。
-- Batch51.hpp 通过 `#include "Batch50.hpp"` 复用 `LogSink50` 与 `g_log_sink_573ea0`，避免重复类型定义导致 G1 冲突。
+### 本轮 P1 字节级已验证、但被 G3 拒绝的候选（U30）
+
+- `0x0045AD40`（124 字节，__stdcall，带 /GS 栈 cookie）：用 `char buf[0x100]; strcpy(buf,name); int n=strlen(buf); char* p=buf+n; p[0]='.';...p[4]=0; log(1,a,buf); return 1;` + /GS 可做到 P1 MATCH。
+- 但 G3 报 `source_fully_unrolled`：源码 0 循环 vs 二进制 2 回边（strcpy/strlen 被内联）；4 种手写循环改写都只得到 123 字节或不匹配，未能同时过 P1+G3。
+- 已按原则剔除（未收入 src、未加 /GS override），登记 **U30**。之后改收 `0x0045C9F0` 使本轮净增 +1。
 
 ### 上轮保留
 
-- Batch50：`0x0045ADC0`（73 字节 `__stdcall` 日志包装）仍在 src；重复 witness 的 `0x45AE10` 已在 Batch39。
-- 未收入近失配继续在 ledger：`0x4415A0`、`0x471080/4710B0/4710F0`、`0x48F6D3`、`0x424000`、`0x43FE00`、`0x49443F`、`0x490B8B` 等。
+- Batch51：`0x45AE40`（59 字节 `__vectorcall` 浮点日志包装）仍在 src。
+- `0x45AE10` 早已在 Batch39 有 witness；Batch50 只含 `0x45ADC0`。
 
 ---
 
@@ -75,7 +75,7 @@ int __vectorcall FloatLogProbe51::run(float unused, float x) {
 
 ---
 
-## 四、不可得 / 未解类别（U5–U29）
+## 四、不可得 / 未解类别（U5–U30）
 
 | 类 | 主题 | 代表 |
 |---|---|---|
@@ -104,23 +104,24 @@ int __vectorcall FloatLogProbe51::run(float unused, float x) {
 | U27 | 寄存器分配 / 条件返回布局差异 | 第 4-6 轮新增 `0x00405930`、`0x00441550`、`0x0045DE30`、`0x00433F60`、`0x004914BA`、`0x004282B0`、`0x004283B0`、`0x00471080`/`B0`/`F0`、`0x0048F6D3`、`0x00424000`、`0x0043FE00`、`0x0049443F` 等 |
 | U28 | **G3 `loop_count_mismatch` 误报（被拒候选）** | `0x00421CF0`（循环→rep movsd）、`0x0048F71F`（共享尾声回跳）|
 | U29 | **`function_extent` 回溯吞掉前置跳转表**（工具边界）| `0x00473650`（24 字节构造体与源模型字节一致，但 extent 从 0x47361b 起算 77 字节）|
+| U30 | **G3 对 strcpy/strlen 内联的 source_fully_unrolled 误报（被拒候选）** | `0x0045AD40`（P1 MATCH 124 字节，但源码 0 循环 vs 二进制 2 回边）|
 
 > 各类详情见 `ledger/unresolved.md`。U22/U24/U29 修 `check_witness.function_extent` 即可验证；
 > U23/U25/U26/U27 指向「另一版编译器/选项」的整族差异；U28 是 G3 对 rep movsd / 共享尾声回跳的误报。
 
 ---
 
-## 五、候选地图（2026-12-15 第 9 轮重算）
+## 五、候选地图（2026-12-15 第 10 轮重算）
 
 ```
 targets     1675（全部可识别函数）
-known        342（//@witness 已声明 = P1 目标）
-unmatched   1333
-  含 call    1087（其中 720 个不带 8bff；长度 ≤70 的 108 个、≤120 的 204 个）
+known        343（//@witness 已声明 = P1 目标）
+unmatched   1332
+  含 call    1086（其中 719 个不带 8bff；长度 ≤70 的 107 个、≤120 的 203 个）
   叶子（无 call）172（非 8bff）
 ```
 
-本轮 1 个新匹配是浮点缩放日志包装 `0x0045AE40`（59 字节，__vectorcall），见 STATUS 本轮说明。
+本轮 1 个新匹配是两段 helper 转发包装 `0x0045C9F0`（37 字节，__cdecl），见 STATUS 本轮说明。
 
 ---
 
@@ -156,14 +157,14 @@ unmatched   1333
 
 ### 已达到
 
-- **P1 317/342 = 92.7%**（第 9 轮 1 批新增 1 个地址，首次通过）
+- **P1 318/343 = 92.7%**（第 10 轮 1 批新增 1 个地址，首次通过）
 - 剩余 25 个 DIFF 仍为原已知不可得集合，**无既有匹配退化**
-- G1 PASS（271 definitions / 281 instances）；G4 18 项、0 parse error（110 files）；G3 仍为 5 项（与上轮相同）
-- 第 9 轮收入 `0x45AE40`（浮点缩放日志包装，__vectorcall）；第 8 轮 `0x45ADC0` 仍在 Batch50
+- G1 PASS（273 definitions / 283 instances）；G4 18 项、0 parse error（112 files）；G3 仍为 5 项（与上轮相同）
+- 第 10 轮收入 `0x45C9F0`（两段 helper 转发包装）；`0x45AD40` 的 P1 解因 G3 `source_fully_unrolled` 未收入，登记 U30
 
 ### 未解决
 
-- 含 call 仍占 unmatched 的 82%（1087/1333）；非 8bff 含 call ≤70 字节 108 个
+- 含 call 仍占 unmatched 的 82%（1086/1332）；非 8bff 含 call ≤70 字节 107 个
 - U27 近失配：`0x004914BA`、`0x004282B0`、`0x004283B0`、`0x00471080` 三族、`0x0048F6D3`、`0x0043FE00` 等只差 1-2 条指令/寄存器分配
 - 第 7 轮 `0x004415A0`（26 字节 `__vectorcall` 差角包装）：目标 call+pop ecx+ret，v142 生成 tail-jmp（23 字节）——待补充 U27
 - U26 整族、U27 若干、U7 帧缺口、U22/U24/U29 工具边界、U28 两项被拒候选均未收录，需裁决
@@ -177,7 +178,7 @@ unmatched   1333
 | `AGENTS.md` | 完整规约（§0-§13 + 附录）|
 | `docs/MATCHED.md` | 已匹配函数分类清单（历史快照，最新数字以本文件为准）|
 | `docs/CANDIDATE-MAP.md` | 未匹配函数构成 + 扫描结论 |
-| `ledger/unresolved.md` | U5–U29 各类不可得详情 |
+| `ledger/unresolved.md` | U5–U30 各类不可得详情 |
 | `ledger/violations.md` | V1–V3 违规记录 |
 | `tools/check_bytes.py` | P1 验证器 |
 | `tools/check_types.py` | G1 |

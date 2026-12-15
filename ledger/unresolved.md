@@ -1608,9 +1608,17 @@ CtorTextObjectX::CtorTextObjectX() {}
 处置同上：保持 unmatched。
 
 
+---
 
+## U30：G3 `source_fully_unrolled` 对 `strcpy`/`strlen` 内联的误报（0x0045AD40，2026-12-15 第 10 轮）
 
-
-
-
-
+- `0x0045AD40`（124 字节，__stdcall，原版带 /GS 栈 cookie）已用 probe 做到逐字节 MATCH：
+  `/MT /O2 /GS /Oy-`，源码为局部 `char buf[0x100]` + `strcpy(buf, name)` + `int n = (int)strlen(buf);`
+  + `char* p = buf + n; p[0]='.'; p[1]='w'; p[2]='a'; p[3]='v'; p[4]=0;` + `log(1,a,buf)` + `return 1;`。
+- P1 也能 MATCH（需在 FLAG_OVERRIDES 给该地址 `"/MT /O2 /GS /Oy-"`），
+  但 G3 报 `source_fully_unrolled`：源码循环数 0 vs 二进制 2 条回边 — 两条回边来自编译器内联的 strcpy、strlen。
+- 试图改成手写循环来让源码也有 2 个循环：copy 循环寄存器不同、扫描/追加后得到 123 字节（目标 124）或带范围检查/额外指令；
+  wavA 等 4 种手写循环均未 P1 MATCH。
+- 按「不新增硬门失败不收」原则，未收入 src，已撤掉该地址的 /GS FLAG_OVERRIDE。
+  （之后改为收入 P1+G1+G3+G4 全过的 0x0045C9F0 两段转发包装，见 Batch52。）
+- 如未来 G3 能识别「外部 helper 内联产生的回边」，则该函数可按上述源码 + /GS 直接恢复。

@@ -283,3 +283,21 @@ unmatched   1333
 - P1 = **317 / 342 = 92.7%**；剩余 25 个 DIFF 集合不变（fsincos 19 / 8bff 5 / and [mem],0 1）。
 - 本轮 1 批新增 **1 个地址**（Batch51）：`0x45AE40`（`FloatLogProbe51::run`，59 字节，/O2）。
 - 关键规则：`g != 0.0f && !(g > 1.0f)` 才生成目标 `ucomiss/lahf/test/jnp/comiss/ja/divss` 序列；写 `g <= 1.0f` 得 63 字节。
+
+
+---
+
+## 2026-12-15 第 10 轮更新（Batch52 之后）
+
+```
+targets     1675（全部可识别函数）
+known        343（//@witness 已声明 = P1 目标）
+unmatched   1332
+  含 call    1086（其中 719 个不带 8bff；长度 ≤70 的 107 个、≤120 的 203 个）
+  叶子（无 call）172（非 8bff）
+```
+
+- P1 = **318 / 343 = 92.7%**；剩余 25 个 DIFF 集合不变（fsincos 19 / 8bff 5 / and [mem],0 1）。
+- 本轮新增 **1 个地址**（Batch52）：`0x45C9F0`（`CallForwardProbe52::run`，37 字节，/O2）两段 helper 转发。
+- 另 `0x45AD40` 用 /GS + strcpy/strlen 做到 P1 MATCH（124 字节），但 G3 `source_fully_unrolled`（源码 0 循环 vs 二进制 2 回边）拒绝，登记 U30。
+- 新规则：cdecl helper 的 push 顺序反推形参 `(first,-1,second,0,&third)`；helperB 用 void 保留 `add esp,0x1c`；G4 参数名不能写 `a1/a2/a3`（bad_name_short）。
