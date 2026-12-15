@@ -301,3 +301,20 @@ unmatched   1332
 - 本轮新增 **1 个地址**（Batch52）：`0x45C9F0`（`CallForwardProbe52::run`，37 字节，/O2）两段 helper 转发。
 - 另 `0x45AD40` 用 /GS + strcpy/strlen 做到 P1 MATCH（124 字节），但 G3 `source_fully_unrolled`（源码 0 循环 vs 二进制 2 回边）拒绝，登记 U30。
 - 新规则：cdecl helper 的 push 顺序反推形参 `(first,-1,second,0,&third)`；helperB 用 void 保留 `add esp,0x1c`；G4 参数名不能写 `a1/a2/a3`（bad_name_short）。
+
+
+---
+
+## 2026-12-15 第 11 轮更新（Batch53 之后）
+
+```
+targets     1675（全部可识别函数）
+known        344（//@witness 已声明 = P1 目标）
+unmatched   1331
+  含 call    1086（其中 719 个不带 8bff；长度 ≤70 的 107 个、≤120 的 203 个）
+  叶子（无 call）171（非 8bff）
+```
+
+- P1 = **319 / 344 = 92.7%**；剩余 25 个 DIFF 集合不变（fsincos 19 / 8bff 5 / and [mem],0 1）。
+- 本轮 1 批新增 **1 个地址**（Batch53）：`0x490B07`（`LookupProbe53::run`，37 字节，/O2）。
+- 新规则：`int result=...` 在 if 之前 + `if(origin>=0){...}` 块才得 37 字节；局部偏移不能叫 base（G4 bare_offset_cast）。
