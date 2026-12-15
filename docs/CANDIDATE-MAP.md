@@ -387,3 +387,20 @@ unmatched   1327
 - P1 = **323 / 348 = 92.8%**；剩余 25 个 DIFF 集合不变（fsincos 19 / 8bff 5 / and [mem],0 1）。
 - 本轮 1 批新增 **1 个地址**（Batch57）：`0x440C20`（`SlotSetProbe57::set`，21 字节，/O2）。
 - 关键：void 版 idx=eax/value=edx；改成 `int set(...)` + `return value;` 后 idx=edx/value=eax，逐字节 MATCH（U27 近失配转正）。
+
+
+---
+
+## 2026-12-15 第 18 轮更新（Batch58 之后）
+
+```
+targets     1675（全部可识别函数）
+known        349（//@witness 已声明 = P1 目标）
+unmatched   1326
+  含 call    1082（其中 715 个不带 8bff；长度 ≤70 的 103 个、≤120 的 199 个）
+  叶子（无 call）170（非 8bff）
+```
+
+- P1 = **324 / 349 = 92.8%**；剩余 25 个 DIFF 集合不变（fsincos 19 / 8bff 5 / and [mem],0 1）。
+- 本轮 1 批新增 **1 个地址**（Batch58）：`0x48F795`（`BootOkProbe58`，57 字节，/O1）。
+- 关键：volatile 全局字节保 branch；/O1 保早退布局（/O2 合并）。

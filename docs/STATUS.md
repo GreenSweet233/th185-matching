@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-15（第 57 批匹配后更新）
+> 生成时间：2026-12-15（第 58 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,56 +9,59 @@
 
 ## 一、一句话现状
 
-**348 个函数有源码，其中 323 个通过 P1 逐字节比对（92.8%）。**
+**349 个函数有源码，其中 324 个通过 P1 逐字节比对（92.8%）。**
 **剩余 25 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        323 / 348  = 92.8%
+P1        324 / 349  = 92.8%
 G1         PASS（280 definitions / 290 instances）
 G3         FAIL（5 项 source_fully_unrolled，全是 U21 共享尾部块误报）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（348 / 1675 = 20.78%）
+G2         INCOMPLETE（349 / 1675 = 20.84%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
 
-### 进展轨迹（第 236 轮 → 第 57 批）
+### 进展轨迹（第 236 轮 → 第 58 批）
 
 ```
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
-    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 323 / 348
-    （Batch57，本轮 +1 个地址）
+    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 324 / 349
+    （Batch58，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch57，1 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch58，1 个地址，P1 MATCH /O1）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x00440C20` | 21 | `SlotSetProbe57::set`：flags|=1，values[idx]=value，return value |
+| `0x0048F795` | 57 | `BootOkProbe58`：flag==0 时置全局字节；f1()，若 !f2() return false；若 !f3() 则 f4(0) return false；return true |
 
 源码：
 
 ```cpp
-int SlotSetProbe57::set(int idx, int value) {
-    flags |= 1;
-    values[idx] = value;
-    return value;
+extern volatile unsigned char g_4d6f88;
+bool __cdecl BootOkProbe58(int flag) {
+    if (flag == 0) g_4d6f88 = 1;
+    f1_490084();
+    if (!f2_49117e()) return false;
+    if (!f3_49eb60()) { f4_49119d(0); return false; }
+    return true;
 }
 ```
 
-关键点（把 U27 近失配转为 MATCH）：
+新验证的规则：
 
-- void 版本 21 字节但寄存器角色相反：idx 在 eax、value 在 edx；目标 `8b5508`（idx=edx）、`8b450c`（value=eax）。
-- 把返回类型改成 `int` 并 `return value;` 后，/O2 将 value 放 eax、idx 放 edx，逐字节 MATCH。
-- 布局：values 从 this+0x54 起（4 个 int），flags 在 this+0x64。
+- 全局字节必须是 `volatile`：非 volatile 会被折成条件传送（`0f44c1` + `a2`），volatile 得到目标的 `jne +7; mov byte [0x4d6f88],1`。
+- 必须 `/O1`（FLAG_OVERRIDES 给该地址 `/MT /O1 /GS- /Oy-`）：/O2 合并早退并用 `add esp,4`，/O1 保留目标逐分支 `xor al,al; ret` / `b001; ret` 与 `pop ecx`。
+- bool 返回类型 + 四个声明的 cdecl helper 即可，不需构造任何类型。
 
-### 上一轮（第 15 轮）与保留
+### 第 17 轮与上一轮保留
 
-- 第 15 轮无新增（重复族扫描，调查已入 ledger）；第 14 轮 Batch56 `0x4179B0` 仍在 src。
-- 第 15 轮 U27 近失配里 `0x405a90/405ad0`（setter 族，push esi 残留）与 `0x4925c0`（__fastcall 包装）仍未解。
+- 第 17 轮无新增（return 类型复验 `0x45DE30/45DE80/404CE0/405930/49CD9B/49CDBB` 均未成）。
+- 第 16 轮 Batch57 `0x440C20` 仍在 src。
 
 ---
 
@@ -108,17 +111,17 @@ int SlotSetProbe57::set(int idx, int value) {
 
 ---
 
-## 五、候选地图（2026-12-15 第 16 轮重算）
+## 五、候选地图（2026-12-15 第 18 轮重算）
 
 ```
 targets     1675（全部可识别函数）
-known        348（//@witness 已声明 = P1 目标）
-unmatched   1327
-  含 call    1083（其中 716 个不带 8bff；长度 ≤70 的 104 个、≤120 的 200 个）
+known        349（//@witness 已声明 = P1 目标）
+unmatched   1326
+  含 call    1082（其中 715 个不带 8bff；长度 ≤70 的 103 个、≤120 的 199 个）
   叶子（无 call）170（非 8bff）
 ```
 
-本轮 1 个新匹配是槽位 setter `0x00440C20`（21 字节，thiscall），见 STATUS 本轮说明。
+本轮 1 个新匹配是四段 bool 分支函数 `0x0048F795`（57 字节，cdecl，/O1），见 STATUS 本轮说明。
 
 ---
 
@@ -154,10 +157,10 @@ unmatched   1327
 
 ### 已达到
 
-- **P1 323/348 = 92.8%**（第 16 轮 1 批新增 1 个地址，首次通过）
+- **P1 324/349 = 92.8%**（第 18 轮 1 批新增 1 个地址，首次通过）
 - 剩余 25 个 DIFF 仍为原已知不可得集合，**无既有匹配退化**
-- G1 PASS（280 definitions / 290 instances）；G4 18 项、0 parse error（122 files）；G3 仍为 5 项（与上轮相同）
-- 第 16 轮收入 `0x440C20`（带返回值的槽位 setter，U27 转 MATCH）；`0x45AD40` 仍记 U30
+- G1 PASS（280 definitions / 290 instances）；G4 18 项、0 parse error（124 files）；G3 仍为 5 项（与上轮相同）
+- 第 18 轮收入 `0x48F795`（四段 bool 分支函数，/O1 + volatile 全局）；`0x45AD40` 仍记 U30
 
 ### 未解决
 
