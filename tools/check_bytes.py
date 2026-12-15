@@ -356,6 +356,8 @@ def main():
         "0x0049EDF1": "/MT /O1 /GS- /Oy-",
         "0x0049CA8E": "/MT /O1 /GS- /Oy-",
         "0x004A2CA8": "/MT /O1 /GS- /Oy-",
+        # ★ Batch58：0x0048F795 目标为 /O1 分支布局（/O2 合并早退）
+        "0x0048F795": "/MT /O1 /GS- /Oy-",
     }
 
     def _func_name_after(lines, marker_idx, fn_hint=None):
