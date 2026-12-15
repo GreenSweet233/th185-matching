@@ -1593,13 +1593,15 @@ CtorTextObjectX::CtorTextObjectX() {}
 
 | 地址 | 长度 | 目标 | 最接近的 v142 产出 |
 |---|---:|---|---|
-| `0x00471080` / `0x004710B0` / `0x004710F0`（3 个同族）| 44 / 64 / 87 | 固定输出缓冲 0x57A2A0 的 XOR 解密循环（key=0x77 step=7 step+=0x10）：`be base; b277; b307; 2bf1`，循环 `8a01 8d4901 32c2 02d3 80c310 88440eff 84c0 75ec` | do-while 指针/index 版都做到 44 字节，但寄存器角色对称：我们 `8bf1 b8 base ... 2bf0`（base 指针放 eax、偏移放 esi），目标 base 指针放 ecx、偏移 esi；`unsigned char`/int key/const/non-const/返回 void 均不改变 |
+| `0x004710B0` / `0x004710F0`（2 个同族）| 64 / 87 | 固定输出缓冲 0x57A2A0 的 XOR 解密循环（key=0x77 step=7 step+=0x10）；B0 先按 `index*0x704` 查记录 id，F0 使用另一组全局记录/调用约定 | B0 无 char 直接 store 源 64B，与目标仍差 ecx/eax 指针角色与 lea 寄存器；F0 仍有帧/寄存器差异。`0x00471080` 已在 Batch78 匹配（44B） |
 | `0x0048F6D3` | 14 | `cmp ecx,[g]; jne short; ret; jmp helper` | 我们 `cmp ecx,[g]; jne helper(rel32); ret`（13 字节）；改 early-return/this/全局指针比较都不变 |
 | `0x00424000` | 24 | `push &arg3; push ecx; push arg2; mov ecx,arg1; call 0x404BE0; add esp,0xc; ret`（cdecl 壳 + ecx 值）| thiscall 成员模型给 23 字节 `ret 0xc` 且无 `add esp`；该形状的调用约定/参数仍在分析 |
 | `0x0043FE00` | 106 | 0x88 字节槽数组的 setter：写 id/val，两处内联字符串拷贝，槽内偏移 0x6380/0x6384/0x6388/0x63c8 未折进指针 | 最接近 106 字节但编译器把 0x6380 折进基址（寄存器角色互换：push esi 而不是 push edi）；两种结构/显式指针写法都被折叠 |
 | `0x0049443F` | 31 | bit5 判断后 or 0x80 再 call helper(8,0)：`mov edx,[ecx+0x20]; mov eax,edx; shr eax,5; test al,1; ...` | bitfield/局部值写法给 25–33 字节：`test dword [ecx+0x20],0x20; or ...` 或 `cmov`，没有目标的 shr/test 形态 |
 
 处置同上：保持 unmatched。
+
+> **已解决（Batch78）**：`0x00471080` 的 44B XOR 解密循环已匹配。关键是把循环写成 `*out = *src ^ key; ... while (*out++);` 且不引入 `char c` 临时变量，编译器便生成目标的 `al=c / dl=key / bl=step / ecx=src / esi=out-src` 寄存器角色。源码见 `src/Batch78.cpp`。
 
 ### U24 补充（2026-12-15 第 6 轮）：`function_extent` 把 ret 后的下一函数 jmp 吞入
 

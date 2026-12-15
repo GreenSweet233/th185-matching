@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-15（第 77 批匹配后更新）
+> 生成时间：2026-12-15（第 78 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,15 +9,15 @@
 
 ## 一、一句话现状
 
-**384 个函数有源码，其中 360 个通过 P1 逐字节比对（93.8%）。**
+**385 个函数有源码，其中 361 个通过 P1 逐字节比对（93.8%）。**
 **剩余 24 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        360 / 384  = 93.8%
+P1        361 / 385  = 93.8%
 G1         PASS（311 definitions / 327 instances）
-G3         FAIL（5 项 source_fully_unrolled，全是 U21 共享尾部块误报）
+G3         FAIL（6 项 source_fully_unrolled：U21 5 项共享尾部块 + 0x48F795）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（384 / 1675 = 22.93%）
+G2         INCOMPLETE（385 / 1675 = 22.99%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
@@ -28,25 +28,28 @@ G5 / G6    INCOMPLETE
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
     → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 360 / 384
-    （Batch77，本轮 +2 个地址）
+    → 361 / 385（Batch78，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch77，2 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch78，1 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x004903BC` | 66 | PE 头检查 A：`return directorySize != 0;`（setne 形式）|
-| `0x0049DE3A` | 67 | PE 头检查 B：`if (directorySize != 0) return true; return false;`（branch 形式）|
+| `0x00471080` | 44 | 固定输出缓冲 `0x57A2A0` 的字符串 XOR 解密循环 |
 
 关键点：
 
-- 调 `g_4af1ac(0)` 取模块基址（`__stdcall` 单参函数指针）；
-- 依次检查 `DosHeader77` 的 MZ、PE 签名 0x4550、Optional Magic 0x10b、RVA 数量 > 0xe、目录大小；
-- 两个函数源码仅最后返回写法不同，正好对应目标的 `setne al` 与 `jne/mov al,1` 两种分支形态；
-- 结构体放 cpp 匿名 namespace，使用唯一名 `DosHeader77`/`PeHeader77`（避免与 Batch27 的 DosHeader/PeHeader 触发 G1 cross_tu_mismatch）；
-- padding 字段命名 `unknown_*` 避免 G4 pad_array。
+- 循环 `*out = *src ^ key`，`key` 初值 `0x77`，`step` 初值 `7`，每字节 `step += 0x10`；
+- 目标以 `*out++` 作为循环条件（会写入结尾的 0 字节），源码保持同样的 do-while 结构；
+- **关键突破**：不要在循环里引入局部 `char c`，直接写 `*out = *src ^ key` / `while (*out++)`，编译器才会生成目标的 `al=c / dl=key / bl=step / ecx=src / esi=out-src` 寄存器角色；
+- 该地址此前在 U27 中只差 register role，本轮用无 `char` 临时变量的直接 store 写法解决。
+
+### 上一轮保留
+
+- Batch77 的 `0x4903BC`/`0x49DE3A` PE 头检查仍在 src；
+- 第 72 轮工具链版本 conflict proposal（ledger/toolchain-version-conflict-proposal.md，待裁决）；
 
 ### 上一轮保留
 
@@ -91,7 +94,7 @@ G5 / G6    INCOMPLETE
 | U24 | `function_extent` 越过 `ret`/尾跳转吞入后继字节（工具边界）| 3 个 + `0x00490B8B` |
 | U25 | 条件钳位 `cmov` vs 分支 `or [mem],-1` | 1 个 |
 | U26 | setter + 标志重置块（保留重复 store、edx 存 flags）| 至少 18 个叶子 |
-| U27 | 寄存器分配 / 条件返回布局差异 | 第 4-6 轮新增 `0x00405930`、`0x00441550`、`0x0045DE30`、`0x00433F60`、`0x004914BA`、`0x004282B0`、`0x004283B0`、`0x00471080`/`B0`/`F0`、`0x0048F6D3`、`0x00424000`、`0x0043FE00`、`0x0049443F` 等 |
+| U27 | 寄存器分配 / 条件返回布局差异 | 第 4-6 轮新增 `0x00405930`、`0x00441550`、`0x0045DE30`、`0x00433F60`、`0x004914BA`、`0x004282B0`、`0x004283B0`、`0x004710B0`/`F0`（`0x00471080` 已在 Batch78 匹配）、`0x0048F6D3`、`0x00424000`、`0x0043FE00`、`0x0049443F` 等 |
 | U28 | **G3 `loop_count_mismatch` 误报（被拒候选）** | `0x00421CF0`（循环→rep movsd）、`0x0048F71F`（共享尾声回跳）|
 | U29 | **`function_extent` 回溯吞掉前置跳转表**（工具边界）| `0x00473650`（24 字节构造体与源模型字节一致，但 extent 从 0x47361b 起算 77 字节）|
 | U30 | **G3 对 strcpy/strlen 内联的 source_fully_unrolled 误报（被拒候选）** | `0x0045AD40`（P1 MATCH 124 字节，但源码 0 循环 vs 二进制 2 回边）|
@@ -105,13 +108,13 @@ G5 / G6    INCOMPLETE
 
 ```
 targets     1675（全部可识别函数）
-known        384（//@witness 已声明 = P1 目标）
-unmatched   1291
+known        385（//@witness 已声明 = P1 目标）
+unmatched   1290
   含 call    1063（其中 696 个不带 8bff；长度 ≤70 的 87 个、≤120 的 180 个）
-  叶子（无 call）154（非 8bff）
+  叶子（无 call）153（非 8bff）
 ```
 
-本轮 1 个新匹配是 bool 位域检查 + helper(8,0) `0x0049443F`（31 字节，thiscall，/O2），见 STATUS 本轮说明。
+本轮 1 个新匹配是字符串 XOR 解密 `0x00471080`（44 字节，free/fastcall，/O2），见 STATUS 本轮说明。
 
 ---
 
@@ -149,13 +152,13 @@ unmatched   1291
 
 - **P1 360/384 = 93.8%**（第 90 轮 Batch77 新增 2 个 PE 头检查）
 - 剩余 24 个 DIFF（fsincos 19 / 8bff 5），**无既有匹配退化**
-- G1 PASS（311 definitions / 327 instances）；G4 18 项、0 parse error（160 files）；G3 仍为 5 项（与上轮相同）
+- G1 PASS（311 definitions / 327 instances）；G4 18 项、0 parse error（162 files）；G3 为 6 项（U21 5 项 + 0x48F795，与上轮相同）
 - 第 90 轮 Batch77 新增 PE 头检查：`0x4903BC`/`0x49DE3A`（66/67B）转 MATCH。`0x45AD40` 仍记 U30
 
 ### 未解决
 
 - 含 call 仍占 unmatched 的 82%（1063/1291）；非 8bff 含 call ≤70 字节 87 个
-- U27 近失配：`0x004914BA`、`0x004282B0`、`0x004283B0`、`0x00471080` 三族、`0x0048F6D3`、`0x0043FE00` 等只差 1-2 条指令/寄存器分配
+- U27 近失配：`0x004914BA`、`0x004282B0`、`0x004283B0`、`0x004710B0`/`F0`、`0x0048F6D3`、`0x0043FE00` 等只差 1-2 条指令/寄存器分配
 - 第 7 轮 `0x004415A0`（26 字节 `__vectorcall` 差角包装）：目标 call+pop ecx+ret，v142 生成 tail-jmp（23 字节）——待补充 U27
 - U26 整族、U27 若干、U7 帧缺口、U22/U24/U29 工具边界、U28 两项被拒候选均未收录，需裁决
 
