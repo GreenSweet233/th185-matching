@@ -336,3 +336,20 @@ unmatched   1330
 - 本轮 1 批新增 **1 个地址**（Batch54）：`0x41F860`（`MinFinderProbe54::findMin`，54 字节，/O2）。
 - 新规则：helper 只声明不定义才保留 call；`if (best > v && v != 0)` 得 cmp/jle/test/cmovne。
 - 0x490571 仅多 noreturn 后的 cc（33 vs 32）；0x49BAFE/0x4778F0 仍未解。
+
+
+---
+
+## 2026-12-15 第 13 轮更新（Batch55 之后）
+
+```
+targets     1675（全部可识别函数）
+known        346（//@witness 已声明 = P1 目标）
+unmatched   1329
+  含 call    1084（其中 717 个不带 8bff；长度 ≤70 的 105 个、≤120 的 201 个）
+  叶子（无 call）171（非 8bff）
+```
+
+- P1 = **321 / 346 = 92.8%**；剩余 25 个 DIFF 集合不变（fsincos 19 / 8bff 5 / and [mem],0 1）。
+- 本轮 1 批新增 **1 个地址**（Batch55）：`0x490598`（`FlagOrProbe55::run`，29 字节，/O2）。
+- 关键：unsigned long long v |= 常量 才会生成 64 位 RMW（mov ecx,[eax+4]; or [eax],imm; mov [eax+4],ecx）。
