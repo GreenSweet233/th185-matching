@@ -370,6 +370,11 @@ def main():
         "0x00492438": "/MT /O1 /GS- /Oy-",
         # ★ Batch73：0x0049E665 目标为 /O1 形态（/O2 用 add esp,8）
         "0x0049E665": "/MT /O1 /GS- /Oy-",
+        # ★ Batch75：线程启动包装家族，4 个为 /O1 形态
+        "0x004926FD": "/MT /O1 /GS- /Oy-",
+        "0x00492738": "/MT /O1 /GS- /Oy-",
+        "0x00492773": "/MT /O1 /GS- /Oy-",
+        "0x004927B1": "/MT /O1 /GS- /Oy-",
     }
 
     def _func_name_after(lines, marker_idx, fn_hint=None):
