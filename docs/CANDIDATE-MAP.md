@@ -532,3 +532,20 @@ unmatched   1308
 
 - P1 = **343 / 367 = 93.5%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch66 新增 **1 个 U26 变体**：`0x46B8E0`（96B），额外前置字段 `previous=current; current=v; zero=0;`。
+
+
+---
+
+## 2026-12-15 第 74 轮更新（Batch67 之后）
+
+```
+targets     1675（全部可识别函数）
+known        368（//@witness 已声明 = P1 目标）
+unmatched   1307
+  含 call    1079（其中 712 个不带 8bff；长度 ≤70 的 100 个、≤120 的 196 个）
+  叶子（无 call）154（非 8bff）
+```
+
+- P1 = **344 / 368 = 93.5%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch67 新增 **1 个 U20 减法 step 变体**：`0x409D80`（119B）。
+- 关键：extern float g_4bc774（1.0f）生成 mulss，直接 1.0f 会被折叠。
