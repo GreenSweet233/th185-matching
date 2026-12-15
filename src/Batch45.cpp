@@ -14,7 +14,7 @@ extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 //
 //@witness func=0x00404920 kind=free
 __m128 __vectorcall mask_sign(__m128 v) {
-    return _mm_and_ps(v, g_mask4BCB60);
+    return _mm_and_ps(v,g_mask4BCB60);
 }
 
 // ===========================================================================
