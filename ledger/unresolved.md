@@ -796,7 +796,7 @@ if re.search(r"(?:\+\+\s*\w+|\w+\s*\+\+|\w+\s*\+=\s*1)", body):
 
 ### 现象
 
-`0x00441550`（39 字节）——计数器累加 + 上限截断：
+`0x00441550`（39 字节）——计数器累加 + 上限截断（**已解决：Batch81**）：
 
 ```asm
 b8cdcccccc      mov  eax, 0xCCCCCCCD
@@ -1523,7 +1523,6 @@ f10 = 0; f14 = 0; fc = -1;
 | 地址 | 长度 | 目标 | v142 产出 |
 |---|---:|---|---|
 | `0x00405930` | 49 | 成员 `__vectorcall`：`mov ecx,eax; mov eax,[ecx+0x5bc]` | 只差 1 字节：`mov eax,[eax+0x5bc]`（语义相同）；while/for/break 多种写法都是编译器重排 |
-| `0x00441550` | 39 | `mul` 后把和放 eax、钳位常量 999999999 放 edx，`cmovae eax,edx` | 38 字节：常量先落 eax、和放 edx（方向相反）；5 种候选写法均如此 |
 | `0x0045DE30` | 65 | value 走 edi、`push edi` 在前、esi 只做临时 | 65 字节但 value 走 esi、`push esi` 在前；寄存器分配不同 |
 
 处置同上：保持 unmatched。
@@ -1695,7 +1694,6 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 
 | 地址 | 长度 | 残差 |
 |---|---:|---|
-| `0x00441550` | 39 | 目标 eax=和、edx=999999999；v142 得 edx=和、eax=常量（40B，add [mem] 后重载）|
 | `0x004606F0` | 77 | 目标 base=ecx、v=eax；v142 得 base=edx、v=ecx（81B；`mov edx,ecx` + `lea` vs `dec`）|
 | `0x004176F0` | 52 | 目标含未用 `push esi/pop esi`；v142 无（50B）且 volatile totalf 存回顺序不同 |
 | `0x0047FD50` | 144 | 目标 flags=edx（`f6c201/8b914003`）；v142 void 源 143B flags=eax；提前 `int x=bits` 得 144B 但 bits load 提前 |
