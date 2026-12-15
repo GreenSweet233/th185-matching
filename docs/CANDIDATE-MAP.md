@@ -516,3 +516,19 @@ unmatched   1309
 - P1 = **342 / 366 = 93.4%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch65 新增 **3 个 U26 带额外前置字段的变体**：`0x417E30`（98B）、`0x421510`（108B）、`0x4704D0`（108B）。
 - 关键：在原有 flags reset 前插入 `previous=setter; setter=v;` / `previous=current; current=v; zero=0;`，其余沿用 Batch64 的 volatiley f10 + pointer cur。
+
+
+---
+
+## 2026-12-15 第 47 轮更新（Batch66 之后）
+
+```
+targets     1675（全部可识别函数）
+known        367（//@witness 已声明 = P1 目标）
+unmatched   1308
+  含 call    1079（其中 712 个不带 8bff；长度 ≤70 的 100 个、≤120 的 196 个）
+  叶子（无 call）155（非 8bff）
+```
+
+- P1 = **343 / 367 = 93.5%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch66 新增 **1 个 U26 变体**：`0x46B8E0`（96B），额外前置字段 `previous=current; current=v; zero=0;`。
