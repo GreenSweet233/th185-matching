@@ -364,6 +364,8 @@ def main():
         "0x0048F92E": "/MT /O1 /GS- /Oy- /arch:IA32",
         # ★ U-类别3 修正：0x00490463 目标 and dword [mem],0；/O1 /arch:IA32 才生成 and
         "0x00490463": "/MT /O1 /GS- /Oy- /arch:IA32",
+        # ★ Batch71：0x004923FC 目标为 /O1 形态（/O2 分支布局与长度不同）
+        "0x004923FC": "/MT /O1 /GS- /Oy-",
     }
 
     def _func_name_after(lines, marker_idx, fn_hint=None):
