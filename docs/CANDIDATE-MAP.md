@@ -482,3 +482,20 @@ unmatched   1319
 - P1 = **332 / 356 = 93.3%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch63 新增 **4 个地址**：U20 step 家族 `0x4057C0`（104B）、`0x402B80`（100B）、`0x402B20`（81B）、`0x458740`（99B）。
 - 关键：unsigned selector + normal-first 嵌套 + volatile count（仅带 increment 尾块的两个变体）+ `__vectorcall(float,float)` / `(float)(-delta)`。
+
+
+---
+
+## 2026-12-15 第 43 轮更新（Batch64 之后）
+
+```
+targets     1675（全部可识别函数）
+known        363（//@witness 已声明 = P1 目标）
+unmatched   1312
+  含 call    1079（其中 712 个不带 8bff；长度 ≤70 的 100 个、≤120 的 196 个）
+  叶子（无 call）159（非 8bff）
+```
+
+- P1 = **339 / 363 = 93.4%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch64 新增 **7 个 U26 setter + flag reset 成员**：`0x45E050`（65B）、`0x46B940`（83B）、`0x41C9D0`（86B）、`0x41FAF0`（86B）、`0x433C00`（86B）、`0x44CDC0`（86B）、`0x45D0F0`（86B）。
+- 关键：volatile f10 保留重复 store；int return 让 flags 走 edx；pointer+local cur 保证 load flags 在 setter store 后；分支内顺序 f10/f18/flags。
