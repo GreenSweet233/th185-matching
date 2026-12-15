@@ -566,3 +566,20 @@ unmatched   1306
 - P1 = **345 / 369 = 93.5%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch68 新增 **1 个链表释放循环**：`0x433980`（51B）。
 - 关键：Node{payload,next}、owner head=+0x1220、同一 cdecl helper 两次调用（0x1208/0x10）、for 循环产生目标 NOP 与寄存器布局。
+
+
+---
+
+## 2026-12-15 第 80 轮更新（Batch69 之后）
+
+```
+targets     1675（全部可识别函数）
+known        371（//@witness 已声明 = P1 目标）
+unmatched   1304
+  含 call    1076（其中 709 个不带 8bff；长度 ≤70 的 97 个、≤120 的 193 个）
+  叶子（无 call）154（非 8bff）
+```
+
+- P1 = **347 / 371 = 93.5%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch69 新增 **2 个 manager/flag/链表 helper**：`0x48A7D0`、`0x48A810`（各 49B）。
+- 关键：Entry flags=+0x534/list=+0x598；Node{Source*,Node*}；for 循环 `n = n->source->method()->next`。
