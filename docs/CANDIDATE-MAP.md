@@ -788,3 +788,19 @@ unmatched   1286
 - P1 = **365 / 389 = 93.8%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch81 新增 **1 个字段加值钳位**：`0x441550`（39B，/O2）。
 - 关键：条件分支写法 `if (field + v / 10 >= 1000000000u) field = 999999999u; else field += v / 10;`，让 `eax=和`、`edx=钳位常量` 并得到目标 39B。
+
+---
+
+## 2026-12-15 第 138 轮更新（Batch82 之后）
+
+```
+targets     1675（全部可识别函数）
+known        390（//@witness 已声明 = P1 目标）
+unmatched   1285
+  含 call    1062（其中 695 个不带 8bff；长度 ≤70 的 86 个、≤120 的 179 个）
+  叶子（无 call）149（非 8bff）
+```
+
+- P1 = **366 / 390 = 93.8%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch82 新增 **1 个固定容量队列 pop**：`0x421CF0`（40B，/O2）。
+- 关键：左移必须写 `memcpy(values, values + 1, 0x7f * 4)`；若写 `for` 循环会被折叠成 `rep movsd` 并触发 G3 `loop_count_mismatch`（原 U28），改用 memcpy 后 G3 恢复 6 项失败。

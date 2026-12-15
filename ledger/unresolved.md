@@ -1530,19 +1530,18 @@ f10 = 0; f14 = 0; fc = -1;
 > **已解决（Batch79）**：`0x00433F60` 的 70B 死敌计数已匹配；关键为 `int alive = (n->enemy->flags & 0x31) != 0 || n->enemy->hp > 0;`、先取 `next=n->next`，以及 `for (;;) { if (!n) break; ... }` 写法，得到目标 ecx/edx/esi/eax 寄存器布局。源码见 `src/Batch79.cpp`。
 ---
 
-## U28：G3 `loop_count_mismatch` 误报导致被拒的 P1 候选（2 个，2026-12-15 第 4 轮）
+## U28：G3 `loop_count_mismatch` 误报导致被拒的 P1 候选（1 个，2026-12-15 第 4 轮；0x00421CF0 已解决 Batch82）
 
 | 地址 | 长度 | P1 | G3 报告 | 原因 |
 |---|---:|---|---|---|
-| `0x00421CF0` `RingQueue::pop` | 40 | MATCH（/O2）| `loop_count_mismatch`：源码 1 循环 vs 二进制 0 回边 | 源码 `for (i = 0; i < 127; ++i) data[i] = data[i+1];` 被 MSVC 折叠成 `mov ecx,0x7f; rep movsd`（无回边）；G3 把源码循环数与二进制回边数对比，判失败 |
 | `0x0048F71F` `PeSectionFinder::find` | 68 | MATCH（/O1）| `loop_count_mismatch`：源码 1 循环 vs 二进制 2 回边 | 目标命中路径 `mov eax,edx; jmp` 回跳共享尾声 `pop esi; pop ebp; ret`，G3 把这条短跳也数成回边（循环 `jne` + 短跳 = 2）|
 
 ### 尝试与处置
 
-- `0x00421CF0`：改用 `__movsd` intrinsic 后生成 39 字节（寄存器顺序不同），P1 不匹配；把循环改成 `memmove` 生成函数调用；均放弃。
+- `0x00421CF0`：**已解决（Batch82）**：`memcpy(values, values + 1, 0x7f * 4)` 生成目标 40B（/O2）且没有源码循环，G3 通过；此前 `for` 循环被折叠为 `rep movsd` 导致 1 vs 0。`__movsd` 生成 39B、`memmove` 生成函数调用仍未采用。
 - `0x0048F71F`：把 `while` 改成 `for (; sec != end; ++sec)` 后 G4 恢复 18 项、P1 仍 MATCH，但 G3 的 2 回边计数不变。
-- 按「新增硬门失败不收」原则，两者已从 `src/Batch46.cpp` 与 hpp 中剔除，P1 回到 308/333，G3 失败集合保持上轮的 5 项（仅 U21）。
-- 如未来修正 G3 的循环计数口径（区分循环折叠为 `rep movsd` / 把共享尾声短跳计为回边），这两个函数可按上述源码直接恢复并验证。
+- 按「新增硬门失败不收」原则，两者当时已从 `src/Batch46.cpp` 与 hpp 中剔除；其中 `0x421CF0` 已在 Batch82 用 memcpy 写法恢复，`0x48F71F` 仍未收入。
+- 如未来修正 G3 的循环计数口径（把共享尾声短跳计为回边），`0x48F71F` 可按上述源码恢复并验证；`0x421CF0` 已不需要该口径变更。
 
 ### U27 补充（2026-12-15 第 5 轮）
 
