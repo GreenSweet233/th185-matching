@@ -1651,3 +1651,53 @@ CtorTextObjectX::CtorTextObjectX() {}
   - `0x499242/499267`（各 36B `if(flag==0) return value; fail(...)`）用 `__declspec(noreturn)` 得 37B（前 36B 相同，v142 在 noreturn 调用后补 1 个 `cc`），且条件翻转需换 ==/!= 写法；与 0x490571 同根。
 
 处置同上：全部保持 unmatched，不新增 witness。
+
+---
+
+## U31：编译器版本 / 次版本代码生成差异（2026-12-15 第 66 轮整理）
+
+### 31.1 v141 精确匹配、v142 差 1 字节（0x0049CD9B / 0x0049CDBB）
+
+源码模型：
+
+```cpp
+if (kind == 2) flag = 0;
+if (kind == 3 || kind == 4 || kind == 8) flag = 1;
+```
+
+| 编译器 | flags | 结果 |
+|---|---|---|
+| v141 | `/O2 /MT /GS- /Oy-` | **32B MATCH** |
+| v141 | `/O1 /MT /GS- /Oy-` | **32B MATCH** |
+| v142 | `/O2` / `/O1` / `/Ox` / `/arch:IA32` | 33B（写 flag=0 后多一个早退 `c3`）|
+| v142 | `/Os` | 59B |
+| v142 | switch 源 | 55B（跳转表） |
+
+目标（v141 输出）：`8b4120 83f802 7504 c6412400 83f803 740a 83f804 7405 83f808 7504 c6412401 c3`（另一地址偏移 +8）。
+`check_bytes.py` 固定使用 v142，没有按函数选编译器的入口；按 §2 不能把 v141 结果计入。可作为「原版混合了 v141 静态库代码」的强证据。
+
+### 31.2 v142 近失配（语义/核心指令一致，仅寄存器、帧或指令时序不同）
+
+以下均在 v142 + 默认 `/MT /O2 /GS- /Oy-` 下验证，保持 unmatched：
+
+| 地址 | 长度 | 残差 |
+|---|---:|---|
+| `0x00441550` | 39 | 目标 eax=和、edx=999999999；v142 得 edx=和、eax=常量（40B，add [mem] 后重载）|
+| `0x004606F0` | 77 | 目标 base=ecx、v=eax；v142 得 base=edx、v=ecx（81B；`mov edx,ecx` + `lea` vs `dec`）|
+| `0x004176F0` | 52 | 目标含未用 `push esi/pop esi`；v142 无（50B）且 volatile totalf 存回顺序不同 |
+| `0x0047FD50` | 144 | 目标 flags=edx（`f6c201/8b914003`）；v142 void 源 143B flags=eax；提前 `int x=bits` 得 144B 但 bits load 提前 |
+| `0x0046B9A0` | 39 | 同长；目标 `push ecx; mov esi,ecx`；v142 `mov esi,ecx; ... push esi` |
+| `0x004778F0` | 42 | 同源 37B，缺 `and esp,-8; mov esp,ebp` |
+| `0x00404CE0` | 43 | 目标使用 esi 保存 next/prev（push/pop esi）；v142 用 edx（41B）|
+| `0x00405A90` / `0x00405AD0` | 64 | 目标有未用 push/pop esi；v142 volatile 源 66B 且 base 走 edx |
+| `0x00434150` / `0x00433FF0` | 33/34 | 目标多空 `push ecx` + `mov esp,ebp` 帧；v142 核心 28/29B |
+| `0x00434080` / `0x00434180` / `0x004411D0` | 27/17/23 | 同上 U7 空帧 |
+| `0x00434...` 等 | — | 同类 U7 空帧，见上方 U7 补充条目 |
+| `0x0040A0F0` | 93 | 目标 base=ecx、v=eax、`dec eax`；v142 base=edx、v=ecx、`lea`（95B）|
+| `0x0045DFB0` | 146 | 目标 v 留 eax、两组 flags 都 edx、无 esi；v142 int 源 149B 带 push esi，void 源 144B |
+| `0x004337F0` | 44 | 目标 /O1 循环形态但多空栈帧、寄存器 ecx/eax/edx 分配不同 |
+| `0x00404B90` / `0x00404BB0` / `0x0045C9C0` | 23 | 目标 `cvtss2sd; call; cvtsd2ss` + 栈对齐帧；v142 `__vectorcall` 源 14B 无帧 |
+
+这些残差都符合「同一份 C++ 源码经不同编译器/次版本编译」的特征：指令语义与长度接近，但寄存器分配、冗余 callee-save、栈对齐或 tail-merge 决策不同。未修改工具链，也未为了生成这些字节添加伪造源码元素。
+
+
