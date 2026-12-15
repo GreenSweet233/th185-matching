@@ -549,3 +549,20 @@ unmatched   1307
 - P1 = **344 / 368 = 93.5%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch67 新增 **1 个 U20 减法 step 变体**：`0x409D80`（119B）。
 - 关键：extern float g_4bc774（1.0f）生成 mulss，直接 1.0f 会被折叠。
+
+
+---
+
+## 2026-12-15 第 79 轮更新（Batch68 之后）
+
+```
+targets     1675（全部可识别函数）
+known        369（//@witness 已声明 = P1 目标）
+unmatched   1306
+  含 call    1078（其中 711 个不带 8bff；长度 ≤70 的 99 个、≤120 的 195 个）
+  叶子（无 call）154（非 8bff）
+```
+
+- P1 = **345 / 369 = 93.5%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch68 新增 **1 个链表释放循环**：`0x433980`（51B）。
+- 关键：Node{payload,next}、owner head=+0x1220、同一 cdecl helper 两次调用（0x1208/0x10）、for 循环产生目标 NOP 与寄存器布局。

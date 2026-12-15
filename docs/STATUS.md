@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-15（第 67 批匹配后更新）
+> 生成时间：2026-12-15（第 68 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,47 +9,46 @@
 
 ## 一、一句话现状
 
-**368 个函数有源码，其中 344 个通过 P1 逐字节比对（93.5%）。**
+**369 个函数有源码，其中 345 个通过 P1 逐字节比对（93.5%）。**
 **剩余 24 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        344 / 368  = 93.5%
-G1         PASS（298 definitions / 308 instances）
+P1        345 / 369  = 93.5%
+G1         PASS（300 definitions / 310 instances）
 G3         FAIL（5 项 source_fully_unrolled，全是 U21 共享尾部块误报）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（368 / 1675 = 21.97%）
+G2         INCOMPLETE（369 / 1675 = 22.03%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
 
-### 进展轨迹（第 236 轮 → 第 67 批）
+### 进展轨迹（第 236 轮 → 第 68 批）
 
 ```
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
-    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 344 / 368
-    （Batch67，本轮 +1 个地址）
+    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 345 / 369
+    （Batch68，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch67，1 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch68，1 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x00409D80` | 119 | `StepStateProbe67::advance(int)`：U20 减法 step 变体（selector/查表/0.99-1.01→-=1，否则 -=s*1.0）|
+| `0x00433980` | 51 | `ListOwnerProbe68::release_list`：链表节点 payload(0x1208) 与节点(0x10) 双释放 |
 
 关键点：
 
-- 结构布局与 Batch63 相同（field0=0、count=4、accum=8、selector=0xc）；
-- 使用 `extern float g_4bc774;` 访问 .rdata 中 1.0f，才能生成目标 `mulss xmm1,[0x4bc774]`；直接写 `1.0f` 会被折叠（111B）；
-- 正常路径保持 `speed!=0` 内嵌 `s>0.99f/s<1.01f` 的结构；减法路径 `accum -= s * g_4bc774`；
-- 两条路径都 `count = (int)accum; return`，`count` 在本变体用普通 int。
+- Node 布局 `{ payload; next; }`，owner 的 head 在 `+0x1220`；
+- 先保存 next，再调用同一 cdecl helper `helper_48f711(node->payload, 0x1208)` / `helper_48f711(node, 0x10)`，最后统一 `add esp,0x10`；
+- 循环体写 `for (Node* node=head; node; ) { Node* next=node->next; ... node=next; }` 得到目标的 edi/esi 寄存器与 NOP 布局。
 
 ### 上一轮保留
 
-- 第 47 轮 Batch66 的 `0x46B8E0`、Batch65 的 3 个 U26、Batch64 的 7 个 U26、Batch63 的 4 个 U20 均在 src。
-- 第 72 轮新增工具链版本 conflict proposal（ledger/toolchain-version-conflict-proposal.md，待裁决）。
+- 第 74 轮 Batch67 的 U20 减法变体 `0x409D80`、Batch66 的 `0x46B8E0`、Batch65 的 3 个 U26、Batch64 的 7 个 U26、Batch63 的 4 个 U20 均在 src。
+- 第 72 轮工具链版本 conflict proposal（ledger/toolchain-version-conflict-proposal.md，待裁决）。
 - DIFF 仍 24（fsincos 19 / 8bff 5）。
 
 ---
@@ -99,13 +98,13 @@ G5 / G6    INCOMPLETE
 
 ---
 
-## 五、候选地图（2026-12-15 第 74 轮重算）
+## 五、候选地图（2026-12-15 第 79 轮重算）
 
 ```
 targets     1675（全部可识别函数）
-known        368（//@witness 已声明 = P1 目标）
-unmatched   1307
-  含 call    1079（其中 712 个不带 8bff；长度 ≤70 的 100 个、≤120 的 196 个）
+known        369（//@witness 已声明 = P1 目标）
+unmatched   1306
+  含 call    1078（其中 711 个不带 8bff；长度 ≤70 的 99 个、≤120 的 195 个）
   叶子（无 call）154（非 8bff）
 ```
 
@@ -145,14 +144,14 @@ unmatched   1307
 
 ### 已达到
 
-- **P1 344/368 = 93.5%**（第 74 轮 Batch67 新增 1 个 U20 减法变体 0x409D80）
+- **P1 345/369 = 93.5%**（第 79 轮 Batch68 新增 1 个链表释放 0x433980）
 - 剩余 24 个 DIFF（fsincos 19 / 8bff 5），**无既有匹配退化**
-- G1 PASS（298 definitions / 308 instances）；G4 18 项、0 parse error（140 files）；G3 仍为 5 项（与上轮相同）
-- 第 74 轮 Batch67 扩 U20 减法 step 变体：`0x409D80`（119B）转 MATCH。`0x45AD40` 仍记 U30
+- G1 PASS（300 definitions / 310 instances）；G4 18 项、0 parse error（142 files）；G3 仍为 5 项（与上轮相同）
+- 第 79 轮 Batch68 新增链表释放循环：`0x433980`（51B）转 MATCH。`0x45AD40` 仍记 U30
 
 ### 未解决
 
-- 含 call 仍占 unmatched 的 82%（1079/1307）；非 8bff 含 call ≤70 字节 100 个
+- 含 call 仍占 unmatched 的 82%（1078/1306）；非 8bff 含 call ≤70 字节 99 个
 - U27 近失配：`0x004914BA`、`0x004282B0`、`0x004283B0`、`0x00471080` 三族、`0x0048F6D3`、`0x0043FE00` 等只差 1-2 条指令/寄存器分配
 - 第 7 轮 `0x004415A0`（26 字节 `__vectorcall` 差角包装）：目标 call+pop ecx+ret，v142 生成 tail-jmp（23 字节）——待补充 U27
 - U26 整族、U27 若干、U7 帧缺口、U22/U24/U29 工具边界、U28 两项被拒候选均未收录，需裁决
