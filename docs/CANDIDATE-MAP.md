@@ -617,3 +617,20 @@ unmatched   1302
 - P1 = **349 / 373 = 93.5%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch71 新增 **1 个线程数组初始化循环**：`0x4923FC`（60B，/O1）。
 - 关键：free 函数 constexpr/extern 放 hpp；helper 返回 int 才生成 `test eax,eax`。
+
+
+---
+
+## 2026-12-15 第 85 轮更新（Batch72 之后）
+
+```
+targets     1675（全部可识别函数）
+known        374（//@witness 已声明 = P1 目标）
+unmatched   1301
+  含 call    1073（其中 706 个不带 8bff；长度 ≤70 的 94 个、≤120 的 190 个）
+  叶子（无 call）154（非 8bff）
+```
+
+- P1 = **350 / 374 = 93.6%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch72 新增 **1 个全局数组清理循环**：`0x492438`（47B，/O1）。
+- 关键：offset = count * 0x18；while(count) 调 __stdcall 函数指针并递减全局计数。
