@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-15（第 59 批匹配后更新）
+> 生成时间：2026-12-15（第 60 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,59 +9,55 @@
 
 ## 一、一句话现状
 
-**350 个函数有源码，其中 325 个通过 P1 逐字节比对（92.9%）。**
+**351 个函数有源码，其中 326 个通过 P1 逐字节比对（92.9%）。**
 **剩余 25 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        325 / 350  = 92.9%
+P1        326 / 351  = 92.9%
 G1         PASS（281 definitions / 291 instances）
 G3         FAIL（5 项 source_fully_unrolled，全是 U21 共享尾部块误报）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（350 / 1675 = 20.90%）
+G2         INCOMPLETE（351 / 1675 = 20.96%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
 
-### 进展轨迹（第 236 轮 → 第 59 批）
+### 进展轨迹（第 236 轮 → 第 60 批）
 
 ```
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
-    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 325 / 350
-    （Batch59，本轮 +1 个地址）
+    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 326 / 351
+    （Batch60，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch59，1 个地址，P1 MATCH /O1 /arch:IA32）
+## 二、本轮新增（Batch60，1 个地址，P1 MATCH /O1 /arch:IA32）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x00493C07` | 38 | `CursorClsProbe59::step`：游标 +4 后取上一 int 结果，负数钳 -1，返回 true |
+| `0x0048F92E` | 45 | `LazyChooseProbe60`：g==-1 时 helper1(value)，否则 helper2(&g,value)；helper 返回 0 则返回 value，否则返回 0 |
 
 源码：
 
 ```cpp
-bool CursorClsProbe59::step() {
-    if (tag != 0x2a) return helper_493995(&result);
-    cursor += 4;
-    int value = *reinterpret_cast<int*>(cursor - 4);
-    result = value;
-    if (value < 0) result = -1;
-    return true;
+int __cdecl LazyChooseProbe60(int value) {
+    if (g_4d6f8c == -1) return helper1_49e998(value) ? 0 : value;
+    return helper2_49ea04(&g_4d6f8c, value) ? 0 : value;
 }
 ```
 
 关键点（U27 近失配转 MATCH）：
 
-- 默认/SSE2 的 `/O1`、`/O2` 都把 `if (value<0) result=-1` 编成 `cmovs`（39B），与目标 38B 的 `test eax,eax; jns +3; or dword [edx],-1` 不符。
-- 给该地址 FLAG_OVERRIDES 配 `/MT /O1 /GS- /Oy- /arch:IA32`（禁用 CMOV 走 branch）即逐字节 MATCH。
-- 布局：cursor 在 this+0x14，result 在 this+0x28，tag 在 this+0x31；helper 是 `bool __stdcall helper_493995(int*)`（压栈参数后 callee 清栈，故 branch 路径 call 后直接 ret）。
+- 条件必须写 `g == -1` 的正序（helper1 分支在前），才会得到目标 `jne +7; call helper1; jmp; push &g; call helper2; pop ecx` 布局。
+- 必须 `/O1 /arch:IA32`：/O1 默认走 cmovne（48B）；IA32 禁用 CMOV 后用 `neg eax; sbb eax,eax; not eax; and eax,[ebp+8]` 实现 `r ? 0 : value`，正好 45 字节 MATCH。
+- FLAG_OVERRIDES 给该地址 `/MT /O1 /GS- /Oy- /arch:IA32`。
 
-### 第 19–21 轮与上一轮保留
+### 上一轮保留
 
-- 第 19–21 轮无新增（noreturn 尾 cc、移位 helper、0x434150 U7、0x45DE80 volatile、0x405a90 volatile、0x48F92E、0x493C07 等调查见 ledger）。
-- 第 18 轮 Batch58 `0x48F795` 仍在 src。
+- Batch59：`0x493C07`（38 字节，同 /O1 /arch:IA32）仍在 src。
+- 第 19–21 轮无新增（调查见 ledger）。
 
 ---
 
@@ -111,17 +107,17 @@ bool CursorClsProbe59::step() {
 
 ---
 
-## 五、候选地图（2026-12-15 第 22 轮重算）
+## 五、候选地图（2026-12-15 第 23 轮重算）
 
 ```
 targets     1675（全部可识别函数）
-known        350（//@witness 已声明 = P1 目标）
-unmatched   1325
-  含 call    1081（其中 714 个不带 8bff；长度 ≤70 的 102 个、≤120 的 198 个）
+known        351（//@witness 已声明 = P1 目标）
+unmatched   1324
+  含 call    1080（其中 713 个不带 8bff；长度 ≤70 的 101 个、≤120 的 197 个）
   叶子（无 call）170（非 8bff）
 ```
 
-本轮 1 个新匹配是游标推进 + 结果钳位 `0x00493C07`（38 字节，thiscall，/O1 /arch:IA32），见 STATUS 本轮说明。
+本轮 1 个新匹配是 lazy-init 二选一 helper `0x0048F92E`（45 字节，cdecl，/O1 /arch:IA32），见 STATUS 本轮说明。
 
 ---
 
@@ -157,10 +153,10 @@ unmatched   1325
 
 ### 已达到
 
-- **P1 325/350 = 92.9%**（第 22 轮 1 批新增 1 个地址，首次通过）
+- **P1 326/351 = 92.9%**（第 23 轮 1 批新增 1 个地址，首次通过）
 - 剩余 25 个 DIFF 仍为原已知不可得集合，**无既有匹配退化**
-- G1 PASS（281 definitions / 291 instances）；G4 18 项、0 parse error（126 files）；G3 仍为 5 项（与上轮相同）
-- 第 22 轮收入 `0x493C07`（游标推进 + 负数钳位，/O1 /arch:IA32）；`0x45AD40` 仍记 U30
+- G1 PASS（281 definitions / 291 instances）；G4 18 项、0 parse error（128 files）；G3 仍为 5 项（与上轮相同）
+- 第 23 轮收入 `0x48F92E`（lazy-init 二选一 helper + 零值判断，/O1 /arch:IA32）；`0x45AD40` 仍记 U30
 
 ### 未解决
 

@@ -421,3 +421,20 @@ unmatched   1325
 - P1 = **325 / 350 = 92.9%**；剩余 25 个 DIFF 集合不变（fsincos 19 / 8bff 5 / and [mem],0 1）。
 - 本轮 1 批新增 **1 个地址**（Batch59）：`0x493C07`（`CursorClsProbe59::step`，38 字节，/O1 /arch:IA32）。
 - 关键：`/arch:IA32` 禁用 CMOV，把 U27 的 cmovs（39B）改成目标 branch（38B）逐字节 MATCH。
+
+
+---
+
+## 2026-12-15 第 23 轮更新（Batch60 之后）
+
+```
+targets     1675（全部可识别函数）
+known        351（//@witness 已声明 = P1 目标）
+unmatched   1324
+  含 call    1080（其中 713 个不带 8bff；长度 ≤70 的 101 个、≤120 的 197 个）
+  叶子（无 call）170（非 8bff）
+```
+
+- P1 = **326 / 351 = 92.9%**；剩余 25 个 DIFF 集合不变（fsincos 19 / 8bff 5 / and [mem],0 1）。
+- 本轮 1 批新增 **1 个地址**（Batch60）：`0x48F92E`（`LazyChooseProbe60`，45 字节，/O1 /arch:IA32）。
+- 关键：`g==-1` 正序 + `/arch:IA32` 禁用 CMOV + `r ? 0 : value` → neg;sbb;not;and，逐字节 MATCH。
