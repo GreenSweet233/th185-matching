@@ -1622,3 +1622,16 @@ CtorTextObjectX::CtorTextObjectX() {}
 - 按「不新增硬门失败不收」原则，未收入 src，已撤掉该地址的 /GS FLAG_OVERRIDE。
   （之后改为收入 P1+G1+G3+G4 全过的 0x0045C9F0 两段转发包装，见 Batch52。）
 - 如未来 G3 能识别「外部 helper 内联产生的回边」，则该函数可按上述源码 + /GS 直接恢复。
+
+
+---
+
+## U27 补充（2026-12-15 第 12 轮）
+
+| 地址 | 长度 | 目标 / 近失配 |
+|---|---:|---|
+| `0x00490571` | 32 | 用 `__declspec(noreturn)` helper 做到前 32 字节完全一致，但 v142 在 noreturn 调用后补 1 个 `cc` → 33 字节，P1 判 DIFF；去掉 noreturn 则多 `ret`。源：`if (helper1_49eec1(0,0x10000,0x30000)!=0) helper2_490268(7);` |
+| `0x0049BAFE` | 30 | 32 字节 `not` 循环：目标 `lea eax,[ecx+0x20]; xor edx,edx; cmp eax,ecx; push esi; sbb esi,esi; and esi,-0x20; add esi,0x20; cmp ecx,eax; ja ...`；free fastcall 手写/指针差/IA32 都没复现（15/17/37 字节） |
+| `0x004778F0` | 42 | 0x45C9F0 的兄弟包装（call 0x49d238）：同源得 37 字节，缺 `and esp,-8; mov esp,ebp`；double 参数/局部结构/架构 flags 都不产生对齐 |
+
+处置同上：保持 unmatched。

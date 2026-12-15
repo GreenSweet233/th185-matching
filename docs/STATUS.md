@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-15（第 53 批匹配后更新）
+> 生成时间：2026-12-15（第 54 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,62 +9,67 @@
 
 ## 一、一句话现状
 
-**344 个函数有源码，其中 319 个通过 P1 逐字节比对（92.7%）。**
+**345 个函数有源码，其中 320 个通过 P1 逐字节比对（92.8%）。**
 **剩余 25 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        319 / 344  = 92.7%
-G1         PASS（275 definitions / 285 instances）
+P1        320 / 345  = 92.8%
+G1         PASS（276 definitions / 286 instances）
 G3         FAIL（5 项 source_fully_unrolled，全是 U21 共享尾部块误报）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（344 / 1675 = 20.54%）
+G2         INCOMPLETE（345 / 1675 = 20.60%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
 
-### 进展轨迹（第 236 轮 → 第 53 批）
+### 进展轨迹（第 236 轮 → 第 54 批）
 
 ```
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
-    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 319 / 344
-    （Batch53，本轮 +1 个地址）
+    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 320 / 345
+    （Batch54，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch53，1 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch54，1 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x00490B07` | 37 | `LookupProbe53::run`：两级指针查表；f4 为负时短路返回 f0+offset |
+| `0x0041F860` | 54 | `MinFinderProbe54::findMin`：helper() 后从 count 个 int 中取最小非零数，初值 99999 |
 
 源码：
 
 ```cpp
-int __cdecl LookupProbe53::run(int offset, const LookupTable53* table) {
-    int result = table->f0 + offset;
-    int origin = table->f4;
-    if (origin >= 0) {
-        int index = table->f8;
-        int value = *reinterpret_cast<const int*>(origin + offset);
-        int word = *reinterpret_cast<const int*>(value + index);
-        result += word + origin;
+int MinFinderProbe54::findMin() {
+    helper();
+    int n = count;
+    int best = 99999;
+    for (int i = 0; i < n; ++i) {
+        int v = values[i];
+        if (best > v && v != 0) best = v;
     }
-    return result;
+    return best;
 }
 ```
 
 新验证的规则：
 
-- 初始结果 `int result = table->f0 + offset;` 必须在 if 之前，且条件写成 `if (origin >= 0)` 的块；写成 `if (base < 0) return result;` 会得到 42 字节的另一套寄存器分配。
-- 局部指针偏移变量不能叫 `base`（G4 的 `bare_offset_cast` 黑名单）：改名 `origin` 后同样字节、G4 保持 18 项。
-- 两次 `*reinterpret_cast<const int*>(...)` 直接等价于目标 `mov edx,[esi+edx]; mov ecx,[edx+ecx]` 的解引用链。
+- helper 只声明不定义（或不在同一 TU 定义），否则 /O2 内联空函数并删掉 `call 0x41f8a0`（43 vs 54 字节）。
+- 条件写 `if (best > v && v != 0) best = v;` 才得到 `cmp eax,edx; jle; test edx,edx; cmovne`（先比较后测 v）。
+- 布局：count 在 this+0xa40，数组在 this+0xe44（0x400 间隔）；初值 99999 = 0x1869f。
 
-### 上轮保留
+### 其它尝试（未收入，U27 补充）
 
-- Batch52：`0x45C9F0`（37 字节 `__cdecl` 两段 helper 转发包装）仍在 src。
-- U30：`0x45AD40` 的 P1 解因 G3 `source_fully_unrolled` 未收入。
+- `0x00490571`（32 字节，__cdecl init-check）：用 `__declspec(noreturn)` helper2 得到前 32 字节完全一致，但 v142 在 noreturn 调用后多补 `cc` → 33 字节，P1 判 DIFF；去掉 noreturn 会多 ret。
+- `0x0049BAFE`（30 字节，invert 32 字节）：target 的 `sbb esi,esi; and esi,-0x20` 计数序列，手写循环/`/arch:IA32` 都未复现。
+- `0x004778F0`（42 字节，0x45C9F0 的兄弟包装）：同源得 37 字节，缺 `and esp,-8; mov esp,ebp`（尝试 double 参数、局部结构等未成）。
+
+### 上一轮保留
+
+- Batch53：`0x490B07`（37 字节 cdecl 两级查表）仍在 src。
+- `0x45AD40` 的 P1 解仍因 G3 `source_fully_unrolled`（U30）未收入。
 
 ---
 
@@ -114,17 +119,17 @@ int __cdecl LookupProbe53::run(int offset, const LookupTable53* table) {
 
 ---
 
-## 五、候选地图（2026-12-15 第 11 轮重算）
+## 五、候选地图（2026-12-15 第 12 轮重算）
 
 ```
 targets     1675（全部可识别函数）
-known        344（//@witness 已声明 = P1 目标）
-unmatched   1331
-  含 call    1086（其中 719 个不带 8bff；长度 ≤70 的 107 个、≤120 的 203 个）
+known        345（//@witness 已声明 = P1 目标）
+unmatched   1330
+  含 call    1085（其中 718 个不带 8bff；长度 ≤70 的 106 个、≤120 的 202 个）
   叶子（无 call）171（非 8bff）
 ```
 
-本轮 1 个新匹配是两级指针查表 `0x00490B07`（37 字节，cdecl），见 STATUS 本轮说明。
+本轮 1 个新匹配是最小值查找 `0x0041F860`（54 字节，thiscall），见 STATUS 本轮说明。
 
 ---
 
@@ -160,14 +165,14 @@ unmatched   1331
 
 ### 已达到
 
-- **P1 319/344 = 92.7%**（第 11 轮 1 批新增 1 个地址，首次通过）
+- **P1 320/345 = 92.8%**（第 12 轮 1 批新增 1 个地址，首次通过）
 - 剩余 25 个 DIFF 仍为原已知不可得集合，**无既有匹配退化**
-- G1 PASS（275 definitions / 285 instances）；G4 18 项、0 parse error（114 files）；G3 仍为 5 项（与上轮相同）
-- 第 11 轮收入 `0x490B07`（带指针解引用的两级查表）；`0x45AD40` 仍记 U30
+- G1 PASS（276 definitions / 286 instances）；G4 18 项、0 parse error（116 files）；G3 仍为 5 项（与上轮相同）
+- 第 12 轮收入 `0x41F860`（最小值查找成员）；`0x45AD40` 仍记 U30
 
 ### 未解决
 
-- 含 call 仍占 unmatched 的 82%（1086/1331）；非 8bff 含 call ≤70 字节 107 个
+- 含 call 仍占 unmatched 的 82%（1085/1330）；非 8bff 含 call ≤70 字节 106 个
 - U27 近失配：`0x004914BA`、`0x004282B0`、`0x004283B0`、`0x00471080` 三族、`0x0048F6D3`、`0x0043FE00` 等只差 1-2 条指令/寄存器分配
 - 第 7 轮 `0x004415A0`（26 字节 `__vectorcall` 差角包装）：目标 call+pop ecx+ret，v142 生成 tail-jmp（23 字节）——待补充 U27
 - U26 整族、U27 若干、U7 帧缺口、U22/U24/U29 工具边界、U28 两项被拒候选均未收录，需裁决

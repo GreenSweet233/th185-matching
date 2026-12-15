@@ -318,3 +318,21 @@ unmatched   1331
 - P1 = **319 / 344 = 92.7%**；剩余 25 个 DIFF 集合不变（fsincos 19 / 8bff 5 / and [mem],0 1）。
 - 本轮 1 批新增 **1 个地址**（Batch53）：`0x490B07`（`LookupProbe53::run`，37 字节，/O2）。
 - 新规则：`int result=...` 在 if 之前 + `if(origin>=0){...}` 块才得 37 字节；局部偏移不能叫 base（G4 bare_offset_cast）。
+
+
+---
+
+## 2026-12-15 第 12 轮更新（Batch54 之后）
+
+```
+targets     1675（全部可识别函数）
+known        345（//@witness 已声明 = P1 目标）
+unmatched   1330
+  含 call    1085（其中 718 个不带 8bff；长度 ≤70 的 106 个、≤120 的 202 个）
+  叶子（无 call）171（非 8bff）
+```
+
+- P1 = **320 / 345 = 92.8%**；剩余 25 个 DIFF 集合不变（fsincos 19 / 8bff 5 / and [mem],0 1）。
+- 本轮 1 批新增 **1 个地址**（Batch54）：`0x41F860`（`MinFinderProbe54::findMin`，54 字节，/O2）。
+- 新规则：helper 只声明不定义才保留 call；`if (best > v && v != 0)` 得 cmp/jle/test/cmovne。
+- 0x490571 仅多 noreturn 后的 cc（33 vs 32）；0x49BAFE/0x4778F0 仍未解。
