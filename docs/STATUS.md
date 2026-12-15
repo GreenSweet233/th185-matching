@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-15（第 50 批匹配后更新）
+> 生成时间：2026-12-15（第 51 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,64 +9,59 @@
 
 ## 一、一句话现状
 
-**341 个函数有源码，其中 316 个通过 P1 逐字节比对（92.7%）。**
+**342 个函数有源码，其中 317 个通过 P1 逐字节比对（92.7%）。**
 **剩余 25 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        316 / 341  = 92.7%
-G1         PASS（270 definitions / 278 instances）
+P1        317 / 342  = 92.7%
+G1         PASS（271 definitions / 281 instances）
 G3         FAIL（5 项 source_fully_unrolled，全是 U21 共享尾部块误报）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（341 / 1675 = 20.36%）
+G2         INCOMPLETE（342 / 1675 = 20.42%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
 
-### 进展轨迹（第 236 轮 → 第 50 批）
+### 进展轨迹（第 236 轮 → 第 51 批）
 
 ```
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
-    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 316 / 341
-    （Batch50，本轮 +1 个地址）
+    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 317 / 342
+    （Batch51，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch50，1 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch51，1 个地址，P1 MATCH /O2）
 
-| 地址 | 长度 | 内容 | flags |
-|---|---:|---|---|
-| `0x0045ADC0` | 73 | `LogProbe50::toggle`：若 flags bit4 则先记 4，再记 2，最后把表 `[idx+0x262ee]` 置 1 | /O2 |
+| 地址 | 长度 | 形态 |
+|---|---:|---|
+| `0x0045AE40` | 59 | `FloatLogProbe51::run`：`__vectorcall`，第 2 个 float(xmm1) 按全局系数修正后截断，再记日志 5 |
 
-源码要点：
+源码：
 
 ```cpp
-int __stdcall LogProbe50::toggle(int a, int idx) {
-    if (g_flags_4d54e4 & 0x10) g_log_sink_573ea0.log(4, 0, g_msg_4b9470);
-    g_log_sink_573ea0.log(2, a, g_msg_4b9470);
-    g_table_4d7c48[idx + 0x262ee] = 1;
+int __vectorcall FloatLogProbe51::run(float unused, float x) {
+    float g = g_scale_4d0fe0;
+    if (g != 0.0f && !(g > 1.0f)) x = x / g;
+    int n = (int)x;
+    g_log_sink_573ea0.log(5, n, g_msg_4b9087);
     return 0;
 }
 ```
 
 新验证的规则：
 
-- 日志 sink 是**全局对象**（`mov ecx, abs; call`）而不是全局指针；`extern Logger g_logger; g_logger.log(...)` 才生成目标调用。
-- `0x0045ADC0` 是 **__stdcall**（结尾 `ret 8`）；`0x0045AE10` 是 int 返回（结尾 `xor eax,eax; ret`）。
-- 表格指针 `0x4D7C48` 声明为 `char*`（先 `mov eax,[abs]` 再 `[eax+idx+0x262ee]`）；声明成 `char[]` 会变绝对基址，差 8 字节。
-- 自由函数要用 hpp 的类型时，做成 `static` 成员（走成员路径带入 hpp 类型）；否则 `check_bytes` 的 hpp 前缀只抄 `constexpr/static const/extern` 行。
+- **`g <= 1.0f` 不行，要写 `!(g > 1.0f)`**：目标比较序列是 `ucomiss xmm0,0; lahf; test ah,0x44; jnp; comiss xmm0,1.0; ja; divss`；用 `<=` 得到 63 字节的另一套 load/xmm2 比较。
+- `__vectorcall` 第 1 个 float 参数未用时仍要在签名里保留（xmm0 占位），函数使用 xmm1；`extern float` 全局系数直接来自 [0x4d0fe0]=1.0f。
+- 日志调用后写 `return 0;`（int）才生成末尾 `xor eax,eax; ret`。
+- Batch51.hpp 通过 `#include "Batch50.hpp"` 复用 `LogSink50` 与 `g_log_sink_573ea0`，避免重复类型定义导致 G1 冲突。
 
-### 重要去重：`0x0045AE10` 不是新匹配
+### 上轮保留
 
-- 本轮初版 Batch50 同时写了 `0x0045AE10` 的 witness，但 `parse_witnesses` 显示它**早已在 Batch39.cpp** 有 witness 并且已匹配（此前 `P1 315/340` 的 315 里包含它）。
-- 重复 witness 不会增加目标数（解析结果 341 只 +1）；为保持单一来源，已从 Batch50 删除 `0x0045AE10` 的源码/声明，仅保留 `0x0045ADC0`。
-- 这也说明：写新批次前应先用 `parse_witnesses` 查地址是否已存在。
-
-### 未收入 / 待续
-
-- 相邻的 `0x45AE40`（59 字节浮点比较后调用同一日志 sink）未收入；`0x45AD40`（124 字节）未分析完。
-- 上两轮的近失配仍保留在 ledger：`0x4415A0`、`0x471080/4710B0/4710F0`、`0x48F6D3`、`0x424000`、`0x43FE00`、`0x49443F`、`0x490B8B` 等。
+- Batch50：`0x0045ADC0`（73 字节 `__stdcall` 日志包装）仍在 src；重复 witness 的 `0x45AE10` 已在 Batch39。
+- 未收入近失配继续在 ledger：`0x4415A0`、`0x471080/4710B0/4710F0`、`0x48F6D3`、`0x424000`、`0x43FE00`、`0x49443F`、`0x490B8B` 等。
 
 ---
 
@@ -115,17 +110,17 @@ int __stdcall LogProbe50::toggle(int a, int idx) {
 
 ---
 
-## 五、候选地图（2026-12-15 第 8 轮重算）
+## 五、候选地图（2026-12-15 第 9 轮重算）
 
 ```
 targets     1675（全部可识别函数）
-known        341（//@witness 已声明 = P1 目标）
-unmatched   1334
-  含 call    1088（其中 721 个不带 8bff；长度 ≤70 的 109 个、≤120 的 205 个）
+known        342（//@witness 已声明 = P1 目标）
+unmatched   1333
+  含 call    1087（其中 720 个不带 8bff；长度 ≤70 的 108 个、≤120 的 204 个）
   叶子（无 call）172（非 8bff）
 ```
 
-本轮 1 个新匹配是日志包装函数 `0x0045ADC0`（73 字节，__stdcall），见 ledger/STATUS 的本轮说明。
+本轮 1 个新匹配是浮点缩放日志包装 `0x0045AE40`（59 字节，__vectorcall），见 STATUS 本轮说明。
 
 ---
 
@@ -161,14 +156,14 @@ unmatched   1334
 
 ### 已达到
 
-- **P1 316/341 = 92.7%**（第 8 轮 1 批新增 1 个地址，首次通过）
+- **P1 317/342 = 92.7%**（第 9 轮 1 批新增 1 个地址，首次通过）
 - 剩余 25 个 DIFF 仍为原已知不可得集合，**无既有匹配退化**
-- G1 PASS（270 definitions / 278 instances）；G4 18 项、0 parse error（108 files）；G3 仍为 5 项（与上轮相同）
-- 第 8 轮收入 `0x45ADC0`（日志包装，__stdcall）；另发现 `0x45AE10` 早已在 Batch39 中匹配（witness 重复），已从 Batch50 移除该重复项，P1 未虚增
+- G1 PASS（271 definitions / 281 instances）；G4 18 项、0 parse error（110 files）；G3 仍为 5 项（与上轮相同）
+- 第 9 轮收入 `0x45AE40`（浮点缩放日志包装，__vectorcall）；第 8 轮 `0x45ADC0` 仍在 Batch50
 
 ### 未解决
 
-- 含 call 仍占 unmatched 的 82%（1088/1334）；非 8bff 含 call ≤70 字节 109 个
+- 含 call 仍占 unmatched 的 82%（1087/1333）；非 8bff 含 call ≤70 字节 108 个
 - U27 近失配：`0x004914BA`、`0x004282B0`、`0x004283B0`、`0x00471080` 三族、`0x0048F6D3`、`0x0043FE00` 等只差 1-2 条指令/寄存器分配
 - 第 7 轮 `0x004415A0`（26 字节 `__vectorcall` 差角包装）：目标 call+pop ecx+ret，v142 生成 tail-jmp（23 字节）——待补充 U27
 - U26 整族、U27 若干、U7 帧缺口、U22/U24/U29 工具边界、U28 两项被拒候选均未收录，需裁决

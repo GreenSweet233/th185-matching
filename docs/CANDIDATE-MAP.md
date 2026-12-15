@@ -266,3 +266,20 @@ unmatched   1334
 - P1 = **316 / 341 = 92.7%**；剩余 25 个 DIFF 集合不变（fsincos 19 / 8bff 5 / and [mem],0 1）。
 - 本轮 1 批新增 **1 个地址**（Batch50）：`0x45ADC0`（`LogProbe50::toggle`，73 字节，/O2）。
 - 经验：先查 parse_witnesses 地址是否已存在——`0x45AE10` 已在 Batch39 匹配，Batch50 初版的重复 witness 已删除。
+
+
+---
+
+## 2026-12-15 第 9 轮更新（Batch51 之后）
+
+```
+targets     1675（全部可识别函数）
+known        342（//@witness 已声明 = P1 目标）
+unmatched   1333
+  含 call    1087（其中 720 个不带 8bff；长度 ≤70 的 108 个、≤120 的 204 个）
+  叶子（无 call）172（非 8bff）
+```
+
+- P1 = **317 / 342 = 92.7%**；剩余 25 个 DIFF 集合不变（fsincos 19 / 8bff 5 / and [mem],0 1）。
+- 本轮 1 批新增 **1 个地址**（Batch51）：`0x45AE40`（`FloatLogProbe51::run`，59 字节，/O2）。
+- 关键规则：`g != 0.0f && !(g > 1.0f)` 才生成目标 `ucomiss/lahf/test/jnp/comiss/ja/divss` 序列；写 `g <= 1.0f` 得 63 字节。
