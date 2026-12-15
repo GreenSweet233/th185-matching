@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-15（第 60 批匹配后更新）
+> 生成时间：2026-12-15（第 61 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,55 +9,55 @@
 
 ## 一、一句话现状
 
-**351 个函数有源码，其中 326 个通过 P1 逐字节比对（92.9%）。**
+**352 个函数有源码，其中 327 个通过 P1 逐字节比对（92.9%）。**
 **剩余 25 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        326 / 351  = 92.9%
-G1         PASS（281 definitions / 291 instances）
+P1        327 / 352  = 92.9%
+G1         PASS（282 definitions / 292 instances）
 G3         FAIL（5 项 source_fully_unrolled，全是 U21 共享尾部块误报）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（351 / 1675 = 20.96%）
+G2         INCOMPLETE（352 / 1675 = 21.01%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
 
-### 进展轨迹（第 236 轮 → 第 60 批）
+### 进展轨迹（第 236 轮 → 第 61 批）
 
 ```
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
-    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 326 / 351
-    （Batch60，本轮 +1 个地址）
+    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 327 / 352
+    （Batch61，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch60，1 个地址，P1 MATCH /O1 /arch:IA32）
+## 二、本轮新增（Batch61，1 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x0048F92E` | 45 | `LazyChooseProbe60`：g==-1 时 helper1(value)，否则 helper2(&g,value)；helper 返回 0 则返回 value，否则返回 0 |
+| `0x0049443F` | 31 | `BitFlagProbe61::check`：bool bit=flags&0x20；bit 为真则 flags|=0x80；return helper(8,0) |
 
 源码：
 
 ```cpp
-int __cdecl LazyChooseProbe60(int value) {
-    if (g_4d6f8c == -1) return helper1_49e998(value) ? 0 : value;
-    return helper2_49ea04(&g_4d6f8c, value) ? 0 : value;
+bool BitFlagProbe61::check() {
+    bool bit = flags & 0x20;
+    if (bit) flags |= 0x80;
+    return helper_49427a(8, 0);
 }
 ```
 
 关键点（U27 近失配转 MATCH）：
 
-- 条件必须写 `g == -1` 的正序（helper1 分支在前），才会得到目标 `jne +7; call helper1; jmp; push &g; call helper2; pop ecx` 布局。
-- 必须 `/O1 /arch:IA32`：/O1 默认走 cmovne（48B）；IA32 禁用 CMOV 后用 `neg eax; sbb eax,eax; not eax; and eax,[ebp+8]` 实现 `r ? 0 : value`，正好 45 字节 MATCH。
-- FLAG_OVERRIDES 给该地址 `/MT /O1 /GS- /Oy- /arch:IA32`。
+- 必须先把位测试存成 `bool bit = flags & 0x20;` 再 `if (bit)`，才会生成目标 `mov eax,edx; shr eax,5; test al,1; je` 的移位测试形态；
+- 直接写 `if (flags & 0x20)` 只生成 25 字节的 `test dword [ecx+0x20],0x20`；
+- helper 为 `bool __stdcall helper_49427a(int first, int second)`，参数 (8,0) 由 push 顺序反推。
 
 ### 上一轮保留
 
-- Batch59：`0x493C07`（38 字节，同 /O1 /arch:IA32）仍在 src。
-- 第 19–21 轮无新增（调查见 ledger）。
+- 第 24 轮无新增（IA32 复验/0x4A99B5 `_fldcw` 未成，见 ledger）；第 23 轮 Batch60 `0x48F92E` 仍在 src，且已推送。
 
 ---
 
@@ -107,17 +107,17 @@ int __cdecl LazyChooseProbe60(int value) {
 
 ---
 
-## 五、候选地图（2026-12-15 第 23 轮重算）
+## 五、候选地图（2026-12-15 第 25 轮重算）
 
 ```
 targets     1675（全部可识别函数）
-known        351（//@witness 已声明 = P1 目标）
-unmatched   1324
-  含 call    1080（其中 713 个不带 8bff；长度 ≤70 的 101 个、≤120 的 197 个）
+known        352（//@witness 已声明 = P1 目标）
+unmatched   1323
+  含 call    1079（其中 712 个不带 8bff；长度 ≤70 的 100 个、≤120 的 196 个）
   叶子（无 call）170（非 8bff）
 ```
 
-本轮 1 个新匹配是 lazy-init 二选一 helper `0x0048F92E`（45 字节，cdecl，/O1 /arch:IA32），见 STATUS 本轮说明。
+本轮 1 个新匹配是 bool 位域检查 + helper(8,0) `0x0049443F`（31 字节，thiscall，/O2），见 STATUS 本轮说明。
 
 ---
 
@@ -153,10 +153,10 @@ unmatched   1324
 
 ### 已达到
 
-- **P1 326/351 = 92.9%**（第 23 轮 1 批新增 1 个地址，首次通过）
+- **P1 327/352 = 92.9%**（第 25 轮 1 批新增 1 个地址，首次通过）
 - 剩余 25 个 DIFF 仍为原已知不可得集合，**无既有匹配退化**
-- G1 PASS（281 definitions / 291 instances）；G4 18 项、0 parse error（128 files）；G3 仍为 5 项（与上轮相同）
-- 第 23 轮收入 `0x48F92E`（lazy-init 二选一 helper + 零值判断，/O1 /arch:IA32）；`0x45AD40` 仍记 U30
+- G1 PASS（282 definitions / 292 instances）；G4 18 项、0 parse error（130 files）；G3 仍为 5 项（与上轮相同）
+- 第 25 轮收入 `0x49443F`（bool 位域检查 + helper(8,0)）；`0x45AD40` 仍记 U30
 
 ### 未解决
 

@@ -438,3 +438,20 @@ unmatched   1324
 - P1 = **326 / 351 = 92.9%**；剩余 25 个 DIFF 集合不变（fsincos 19 / 8bff 5 / and [mem],0 1）。
 - 本轮 1 批新增 **1 个地址**（Batch60）：`0x48F92E`（`LazyChooseProbe60`，45 字节，/O1 /arch:IA32）。
 - 关键：`g==-1` 正序 + `/arch:IA32` 禁用 CMOV + `r ? 0 : value` → neg;sbb;not;and，逐字节 MATCH。
+
+
+---
+
+## 2026-12-15 第 25 轮更新（Batch61 之后）
+
+```
+targets     1675（全部可识别函数）
+known        352（//@witness 已声明 = P1 目标）
+unmatched   1323
+  含 call    1079（其中 712 个不带 8bff；长度 ≤70 的 100 个、≤120 的 196 个）
+  叶子（无 call）170（非 8bff）
+```
+
+- P1 = **327 / 352 = 92.9%**；剩余 25 个 DIFF 集合不变（fsincos 19 / 8bff 5 / and [mem],0 1）。
+- 本轮 1 批新增 **1 个地址**（Batch61）：`0x49443F`（`BitFlagProbe61::check`，31 字节，/O2）。
+- 关键：`bool bit=flags&0x20; if(bit)` 才能得 `shr eax,5; test al,1`（直接 `flags&0x20` 得 25B 短版）。
