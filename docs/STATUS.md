@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-15（第 73 批匹配后更新）
+> 生成时间：2026-12-15（第 74 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,47 +9,46 @@
 
 ## 一、一句话现状
 
-**375 个函数有源码，其中 351 个通过 P1 逐字节比对（93.6%）。**
+**376 个函数有源码，其中 352 个通过 P1 逐字节比对（93.6%）。**
 **剩余 24 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        351 / 375  = 93.6%
+P1        352 / 376  = 93.6%
 G1         PASS（309 definitions / 325 instances）
 G3         FAIL（5 项 source_fully_unrolled，全是 U21 共享尾部块误报）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（375 / 1675 = 22.39%）
+G2         INCOMPLETE（376 / 1675 = 22.45%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
 
-### 进展轨迹（第 236 轮 → 第 73 批）
+### 进展轨迹（第 236 轮 → 第 74 批）
 
 ```
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
-    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 351 / 375
-    （Batch73，本轮 +1 个地址）
+    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 352 / 376
+    （Batch74，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch73，1 个地址，P1 MATCH /O1）
+## 二、本轮新增（Batch74，1 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x0049E665` | 55 | `init_49e665`：两个全局对象 init(fn) + 两个全局指针释放调用 |
+| `0x004A3275` | 72 | `init_4a3275`：静态初始化保护，设置三个全局指针后调用注册 helper |
 
 关键点：
 
-- `/O1` 下 55B 精确匹配（`/O2` 56B，使用 `add esp,8`；目标为 `pop ecx; pop ecx`）；
-- 两个全局对象分别有成员 `init(void (*fn)())`；调用顺序 `g_4d74d0.init(fn_49e62a); g_4d74d4.init(fn_49e645);`；
-- 两个 cdecl helper 调用 `helper_49e4fd(g_4d74dc); helper_49e52c(g_4d74d8);`；
-- 自由函数路径不带 hpp 的 struct 定义；类型/全局对象定义在 cpp 匿名 namespace（仅 `extern` 会触发 C7631）；
-- fn/helper 的 `extern` 声明放 hpp，由 check_bytes prefix 带入。
+- `if (g_4d7a4c) return true;` 的早退；
+- 三个全局指针写入：`g_4d7a44 = (int*)&g_4c8db8; g_4d7a40 = (int*)&g_4c90e0; g_4d7a3c = (int*)&g_4c8fd8;`；
+- `int h = helper_49fb96(); helper_4a30c1(kInitState, 1, h, &g_4d7a44);`，其中 `kInitState=-3` 为 hpp constexpr；
+- 最后 `g_4d7a4c = true; return true;`；默认 `/O2`、`/O1` 都同样 72B。
 
 ### 上一轮保留
 
-- 第 85 轮 Batch72 的 `0x492438`、Batch71 的 `0x4923FC`、Batch70 的 `0x417B70`、Batch69 的 `0x48A7D0/0x48A810`、Batch68 的 `0x433980`、Batch67 的 `0x409D80` 均在 src。
+- 第 86 轮 Batch73 的 `0x49E665`、Batch72 的 `0x492438`、Batch71 的 `0x4923FC`、Batch70 的 `0x417B70`、Batch69 的 `0x48A7D0/0x48A810`、Batch68 的 `0x433980`、Batch67 的 `0x409D80` 均在 src。
 - 第 72 轮工具链版本 conflict proposal（ledger/toolchain-version-conflict-proposal.md，待裁决）。
 - DIFF 仍 24（fsincos 19 / 8bff 5）。
 
@@ -100,13 +99,13 @@ G5 / G6    INCOMPLETE
 
 ---
 
-## 五、候选地图（2026-12-15 第 86 轮重算）
+## 五、候选地图（2026-12-15 第 87 轮重算）
 
 ```
 targets     1675（全部可识别函数）
-known        375（//@witness 已声明 = P1 目标）
-unmatched   1300
-  含 call    1072（其中 705 个不带 8bff；长度 ≤70 的 93 个、≤120 的 189 个）
+known        376（//@witness 已声明 = P1 目标）
+unmatched   1299
+  含 call    1071（其中 704 个不带 8bff；长度 ≤70 的 93 个、≤120 的 188 个）
   叶子（无 call）154（非 8bff）
 ```
 
@@ -146,14 +145,14 @@ unmatched   1300
 
 ### 已达到
 
-- **P1 351/375 = 93.6%**（第 86 轮 Batch73 新增 1 个静态初始化调用序列 0x49E665）
+- **P1 352/376 = 93.6%**（第 87 轮 Batch74 新增 1 个静态初始化保护 0x4A3275）
 - 剩余 24 个 DIFF（fsincos 19 / 8bff 5），**无既有匹配退化**
-- G1 PASS（309 definitions / 325 instances）；G4 18 项、0 parse error（152 files）；G3 仍为 5 项（与上轮相同）
-- 第 86 轮 Batch73 新增静态初始化调用序列：`0x49E665`（55B）转 MATCH。`0x45AD40` 仍记 U30
+- G1 PASS（309 definitions / 325 instances）；G4 18 项、0 parse error（154 files）；G3 仍为 5 项（与上轮相同）
+- 第 87 轮 Batch74 新增静态初始化保护：`0x4A3275`（72B）转 MATCH。`0x45AD40` 仍记 U30
 
 ### 未解决
 
-- 含 call 仍占 unmatched 的 82%（1072/1300）；非 8bff 含 call ≤70 字节 93 个
+- 含 call 仍占 unmatched 的 82%（1071/1299）；非 8bff 含 call ≤70 字节 93 个
 - U27 近失配：`0x004914BA`、`0x004282B0`、`0x004283B0`、`0x00471080` 三族、`0x0048F6D3`、`0x0043FE00` 等只差 1-2 条指令/寄存器分配
 - 第 7 轮 `0x004415A0`（26 字节 `__vectorcall` 差角包装）：目标 call+pop ecx+ret，v142 生成 tail-jmp（23 字节）——待补充 U27
 - U26 整族、U27 若干、U7 帧缺口、U22/U24/U29 工具边界、U28 两项被拒候选均未收录，需裁决
