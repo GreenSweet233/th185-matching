@@ -370,3 +370,20 @@ unmatched   1328
 - P1 = **322 / 347 = 92.8%**；剩余 25 个 DIFF 集合不变（fsincos 19 / 8bff 5 / and [mem],0 1）。
 - 本轮 1 批新增 **1 个地址**（Batch56）：`0x4179B0`（`DispatchTableProbe56::set`，57 字节，/O2）。
 - 新规则：fastcall 函数表 `void (__fastcall*)(void*,int)` + `if(index!=0) table[index](this,v); value=v;`。
+
+
+---
+
+## 2026-12-15 第 16 轮更新（Batch57 之后）
+
+```
+targets     1675（全部可识别函数）
+known        348（//@witness 已声明 = P1 目标）
+unmatched   1327
+  含 call    1083（其中 716 个不带 8bff；长度 ≤70 的 104 个、≤120 的 200 个）
+  叶子（无 call）170（非 8bff）
+```
+
+- P1 = **323 / 348 = 92.8%**；剩余 25 个 DIFF 集合不变（fsincos 19 / 8bff 5 / and [mem],0 1）。
+- 本轮 1 批新增 **1 个地址**（Batch57）：`0x440C20`（`SlotSetProbe57::set`，21 字节，/O2）。
+- 关键：void 版 idx=eax/value=edx；改成 `int set(...)` + `return value;` 后 idx=edx/value=eax，逐字节 MATCH（U27 近失配转正）。

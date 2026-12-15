@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-15（第 56 批匹配后更新）
+> 生成时间：2026-12-15（第 57 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,58 +9,56 @@
 
 ## 一、一句话现状
 
-**347 个函数有源码，其中 322 个通过 P1 逐字节比对（92.8%）。**
+**348 个函数有源码，其中 323 个通过 P1 逐字节比对（92.8%）。**
 **剩余 25 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        322 / 347  = 92.8%
-G1         PASS（279 definitions / 289 instances）
+P1        323 / 348  = 92.8%
+G1         PASS（280 definitions / 290 instances）
 G3         FAIL（5 项 source_fully_unrolled，全是 U21 共享尾部块误报）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（347 / 1675 = 20.72%）
+G2         INCOMPLETE（348 / 1675 = 20.78%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
 
-### 进展轨迹（第 236 轮 → 第 56 批）
+### 进展轨迹（第 236 轮 → 第 57 批）
 
 ```
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
-    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 322 / 347
-    （Batch56，本轮 +1 个地址）
+    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 323 / 348
+    （Batch57，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch56，1 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch57，1 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x004179B0` | 57 | `DispatchTableProbe56::set`：index 非 0 时用 g_dispatch_table[index](this, v)，然后 value=v |
+| `0x00440C20` | 21 | `SlotSetProbe57::set`：flags|=1，values[idx]=value，return value |
 
 源码：
 
 ```cpp
-typedef void (__fastcall *DispatchFn56)(void* self, int v);
-extern DispatchFn56 g_dispatch_table56_4b5cf8[];
-
-void DispatchTableProbe56::set(int v) {
-    if (index != 0) g_dispatch_table56_4b5cf8[index](this, v);
-    value = v;
+int SlotSetProbe57::set(int idx, int value) {
+    flags |= 1;
+    values[idx] = value;
+    return value;
 }
 ```
 
-新验证的规则：
+关键点（把 U27 近失配转为 MATCH）：
 
-- 布局：value 在 this+0x494，index 在 this+0x5e0，表在 0x4B5CF8；每个元素是 `void (__fastcall *)(void* self, int v)`（this 在 ecx、参数在 edx）。
-- `if (index != 0) table[index](this, v); value = v;` 在 /O2 下把 value=v 复制进两条路径（je 直落路径用 arg），正好得到目标 57 字节。
-- 顺手复验了 0x4480A0（同族常量 4 的 setter）：它**早已在 Batch7 有 witness 并匹配**，本轮未重复添加（重复 witness 不会增加目标数）。
+- void 版本 21 字节但寄存器角色相反：idx 在 eax、value 在 edx；目标 `8b5508`（idx=edx）、`8b450c`（value=eax）。
+- 把返回类型改成 `int` 并 `return value;` 后，/O2 将 value 放 eax、idx 放 edx，逐字节 MATCH。
+- 布局：values 从 this+0x54 起（4 个 int），flags 在 this+0x64。
 
-### 上一轮保留
+### 上一轮（第 15 轮）与保留
 
-- Batch55：`0x490598`（29 字节 64 位 OR 包装）仍在 src。
-- U30：`0x45AD40` 仍因 G3 source_fully_unrolled 未收入；第 12 轮 U27 补充在 ledger。
+- 第 15 轮无新增（重复族扫描，调查已入 ledger）；第 14 轮 Batch56 `0x4179B0` 仍在 src。
+- 第 15 轮 U27 近失配里 `0x405a90/405ad0`（setter 族，push esi 残留）与 `0x4925c0`（__fastcall 包装）仍未解。
 
 ---
 
@@ -110,17 +108,17 @@ void DispatchTableProbe56::set(int v) {
 
 ---
 
-## 五、候选地图（2026-12-15 第 14 轮重算）
+## 五、候选地图（2026-12-15 第 16 轮重算）
 
 ```
 targets     1675（全部可识别函数）
-known        347（//@witness 已声明 = P1 目标）
-unmatched   1328
+known        348（//@witness 已声明 = P1 目标）
+unmatched   1327
   含 call    1083（其中 716 个不带 8bff；长度 ≤70 的 104 个、≤120 的 200 个）
-  叶子（无 call）171（非 8bff）
+  叶子（无 call）170（非 8bff）
 ```
 
-本轮 1 个新匹配是表分发 setter `0x004179B0`（57 字节，thiscall），见 STATUS 本轮说明。
+本轮 1 个新匹配是槽位 setter `0x00440C20`（21 字节，thiscall），见 STATUS 本轮说明。
 
 ---
 
@@ -156,10 +154,10 @@ unmatched   1328
 
 ### 已达到
 
-- **P1 322/347 = 92.8%**（第 14 轮 1 批新增 1 个地址，首次通过）
+- **P1 323/348 = 92.8%**（第 16 轮 1 批新增 1 个地址，首次通过）
 - 剩余 25 个 DIFF 仍为原已知不可得集合，**无既有匹配退化**
-- G1 PASS（279 definitions / 289 instances）；G4 18 项、0 parse error（120 files）；G3 仍为 5 项（与上轮相同）
-- 第 14 轮收入 `0x4179B0`（表分发 setter）；`0x45AD40` 仍记 U30
+- G1 PASS（280 definitions / 290 instances）；G4 18 项、0 parse error（122 files）；G3 仍为 5 项（与上轮相同）
+- 第 16 轮收入 `0x440C20`（带返回值的槽位 setter，U27 转 MATCH）；`0x45AD40` 仍记 U30
 
 ### 未解决
 
