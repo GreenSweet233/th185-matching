@@ -375,6 +375,8 @@ def main():
         "0x00492738": "/MT /O1 /GS- /Oy-",
         "0x00492773": "/MT /O1 /GS- /Oy-",
         "0x004927B1": "/MT /O1 /GS- /Oy-",
+        # ★ Batch76：0x00492677 线程创建包装目标为 /O1 形态
+        "0x00492677": "/MT /O1 /GS- /Oy-",
     }
 
     def _func_name_after(lines, marker_idx, fn_hint=None):
