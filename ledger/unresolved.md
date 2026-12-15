@@ -1735,6 +1735,8 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 | `0x0049E2D2` | 78 | locale init 源 `/O1` 78B | 目标 p 在 esi、result 在 edi（`8bf0`/`33ff`/`8bc7`）；v142 为 p 在 edi、result 在 esi（`8bf8`/`33f6`/`8bc6`），长度/控制流一致但寄存器角色互换 |
 | `0x00490505` | 78 | security cookie 初始化源码（含尾部 `33c0 c3` 是下一函数）| `function_extent` 把后继 `xor eax,eax; ret` 3 字节吞入，无法用单函数源复现 |
 
+| `0x004048F0` / `0x00404930` / `0x00404970` | 43/55/57 | `sqrtf`/`tanf`/`atan2f` 包装（TH16 同源模板）| 目标把 float 参数放在 xmm0/xmm1；单函数编译无论普通 cdecl 还是显式 `__vectorcall` 都把 float 实参放在栈上（`movss xmm0,[ebp+8]`），疑似 LTCG custom convention，单函数无法复现 |
+
 以上均未写入 src；`0x4915B2` 仍见 U21 补充 2。
 
 
