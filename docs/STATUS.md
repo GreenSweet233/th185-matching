@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-15（第 58 批匹配后更新）
+> 生成时间：2026-12-15（第 59 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,59 +9,59 @@
 
 ## 一、一句话现状
 
-**349 个函数有源码，其中 324 个通过 P1 逐字节比对（92.8%）。**
+**350 个函数有源码，其中 325 个通过 P1 逐字节比对（92.9%）。**
 **剩余 25 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        324 / 349  = 92.8%
-G1         PASS（280 definitions / 290 instances）
+P1        325 / 350  = 92.9%
+G1         PASS（281 definitions / 291 instances）
 G3         FAIL（5 项 source_fully_unrolled，全是 U21 共享尾部块误报）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（349 / 1675 = 20.84%）
+G2         INCOMPLETE（350 / 1675 = 20.90%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
 
-### 进展轨迹（第 236 轮 → 第 58 批）
+### 进展轨迹（第 236 轮 → 第 59 批）
 
 ```
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
-    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 324 / 349
-    （Batch58，本轮 +1 个地址）
+    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 325 / 350
+    （Batch59，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch58，1 个地址，P1 MATCH /O1）
+## 二、本轮新增（Batch59，1 个地址，P1 MATCH /O1 /arch:IA32）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x0048F795` | 57 | `BootOkProbe58`：flag==0 时置全局字节；f1()，若 !f2() return false；若 !f3() 则 f4(0) return false；return true |
+| `0x00493C07` | 38 | `CursorClsProbe59::step`：游标 +4 后取上一 int 结果，负数钳 -1，返回 true |
 
 源码：
 
 ```cpp
-extern volatile unsigned char g_4d6f88;
-bool __cdecl BootOkProbe58(int flag) {
-    if (flag == 0) g_4d6f88 = 1;
-    f1_490084();
-    if (!f2_49117e()) return false;
-    if (!f3_49eb60()) { f4_49119d(0); return false; }
+bool CursorClsProbe59::step() {
+    if (tag != 0x2a) return helper_493995(&result);
+    cursor += 4;
+    int value = *reinterpret_cast<int*>(cursor - 4);
+    result = value;
+    if (value < 0) result = -1;
     return true;
 }
 ```
 
-新验证的规则：
+关键点（U27 近失配转 MATCH）：
 
-- 全局字节必须是 `volatile`：非 volatile 会被折成条件传送（`0f44c1` + `a2`），volatile 得到目标的 `jne +7; mov byte [0x4d6f88],1`。
-- 必须 `/O1`（FLAG_OVERRIDES 给该地址 `/MT /O1 /GS- /Oy-`）：/O2 合并早退并用 `add esp,4`，/O1 保留目标逐分支 `xor al,al; ret` / `b001; ret` 与 `pop ecx`。
-- bool 返回类型 + 四个声明的 cdecl helper 即可，不需构造任何类型。
+- 默认/SSE2 的 `/O1`、`/O2` 都把 `if (value<0) result=-1` 编成 `cmovs`（39B），与目标 38B 的 `test eax,eax; jns +3; or dword [edx],-1` 不符。
+- 给该地址 FLAG_OVERRIDES 配 `/MT /O1 /GS- /Oy- /arch:IA32`（禁用 CMOV 走 branch）即逐字节 MATCH。
+- 布局：cursor 在 this+0x14，result 在 this+0x28，tag 在 this+0x31；helper 是 `bool __stdcall helper_493995(int*)`（压栈参数后 callee 清栈，故 branch 路径 call 后直接 ret）。
 
-### 第 17 轮与上一轮保留
+### 第 19–21 轮与上一轮保留
 
-- 第 17 轮无新增（return 类型复验 `0x45DE30/45DE80/404CE0/405930/49CD9B/49CDBB` 均未成）。
-- 第 16 轮 Batch57 `0x440C20` 仍在 src。
+- 第 19–21 轮无新增（noreturn 尾 cc、移位 helper、0x434150 U7、0x45DE80 volatile、0x405a90 volatile、0x48F92E、0x493C07 等调查见 ledger）。
+- 第 18 轮 Batch58 `0x48F795` 仍在 src。
 
 ---
 
@@ -111,17 +111,17 @@ bool __cdecl BootOkProbe58(int flag) {
 
 ---
 
-## 五、候选地图（2026-12-15 第 18 轮重算）
+## 五、候选地图（2026-12-15 第 22 轮重算）
 
 ```
 targets     1675（全部可识别函数）
-known        349（//@witness 已声明 = P1 目标）
-unmatched   1326
-  含 call    1082（其中 715 个不带 8bff；长度 ≤70 的 103 个、≤120 的 199 个）
+known        350（//@witness 已声明 = P1 目标）
+unmatched   1325
+  含 call    1081（其中 714 个不带 8bff；长度 ≤70 的 102 个、≤120 的 198 个）
   叶子（无 call）170（非 8bff）
 ```
 
-本轮 1 个新匹配是四段 bool 分支函数 `0x0048F795`（57 字节，cdecl，/O1），见 STATUS 本轮说明。
+本轮 1 个新匹配是游标推进 + 结果钳位 `0x00493C07`（38 字节，thiscall，/O1 /arch:IA32），见 STATUS 本轮说明。
 
 ---
 
@@ -157,10 +157,10 @@ unmatched   1326
 
 ### 已达到
 
-- **P1 324/349 = 92.8%**（第 18 轮 1 批新增 1 个地址，首次通过）
+- **P1 325/350 = 92.9%**（第 22 轮 1 批新增 1 个地址，首次通过）
 - 剩余 25 个 DIFF 仍为原已知不可得集合，**无既有匹配退化**
-- G1 PASS（280 definitions / 290 instances）；G4 18 项、0 parse error（124 files）；G3 仍为 5 项（与上轮相同）
-- 第 18 轮收入 `0x48F795`（四段 bool 分支函数，/O1 + volatile 全局）；`0x45AD40` 仍记 U30
+- G1 PASS（281 definitions / 291 instances）；G4 18 项、0 parse error（126 files）；G3 仍为 5 项（与上轮相同）
+- 第 22 轮收入 `0x493C07`（游标推进 + 负数钳位，/O1 /arch:IA32）；`0x45AD40` 仍记 U30
 
 ### 未解决
 

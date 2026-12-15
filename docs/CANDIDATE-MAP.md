@@ -404,3 +404,20 @@ unmatched   1326
 - P1 = **324 / 349 = 92.8%**；剩余 25 个 DIFF 集合不变（fsincos 19 / 8bff 5 / and [mem],0 1）。
 - 本轮 1 批新增 **1 个地址**（Batch58）：`0x48F795`（`BootOkProbe58`，57 字节，/O1）。
 - 关键：volatile 全局字节保 branch；/O1 保早退布局（/O2 合并）。
+
+
+---
+
+## 2026-12-15 第 22 轮更新（Batch59 之后）
+
+```
+targets     1675（全部可识别函数）
+known        350（//@witness 已声明 = P1 目标）
+unmatched   1325
+  含 call    1081（其中 714 个不带 8bff；长度 ≤70 的 102 个、≤120 的 198 个）
+  叶子（无 call）170（非 8bff）
+```
+
+- P1 = **325 / 350 = 92.9%**；剩余 25 个 DIFF 集合不变（fsincos 19 / 8bff 5 / and [mem],0 1）。
+- 本轮 1 批新增 **1 个地址**（Batch59）：`0x493C07`（`CursorClsProbe59::step`，38 字节，/O1 /arch:IA32）。
+- 关键：`/arch:IA32` 禁用 CMOV，把 U27 的 cmovs（39B）改成目标 branch（38B）逐字节 MATCH。
