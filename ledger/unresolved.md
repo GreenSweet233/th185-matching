@@ -1525,9 +1525,10 @@ f10 = 0; f14 = 0; fc = -1;
 | `0x00405930` | 49 | 成员 `__vectorcall`：`mov ecx,eax; mov eax,[ecx+0x5bc]` | 只差 1 字节：`mov eax,[eax+0x5bc]`（语义相同）；while/for/break 多种写法都是编译器重排 |
 | `0x00441550` | 39 | `mul` 后把和放 eax、钳位常量 999999999 放 edx，`cmovae eax,edx` | 38 字节：常量先落 eax、和放 edx（方向相反）；5 种候选写法均如此 |
 | `0x0045DE30` | 65 | value 走 edi、`push edi` 在前、esi 只做临时 | 65 字节但 value 走 esi、`push esi` 在前；寄存器分配不同 |
-| `0x00433F60` | 70 | 计数循环用 `lea eax,[edx+1]; cmovne eax,edx` | 47–58 字节：条件计数被折成 `inc`/`add`，控制流更短 |
 
 处置同上：保持 unmatched。
+
+> **已解决（Batch79）**：`0x00433F60` 的 70B 死敌计数已匹配；关键为 `int alive = (n->enemy->flags & 0x31) != 0 || n->enemy->hp > 0;`、先取 `next=n->next`，以及 `for (;;) { if (!n) break; ... }` 写法，得到目标 ecx/edx/esi/eax 寄存器布局。源码见 `src/Batch79.cpp`。
 ---
 
 ## U28：G3 `loop_count_mismatch` 误报导致被拒的 P1 候选（2 个，2026-12-15 第 4 轮）
@@ -1731,7 +1732,6 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 | `0x00428050` / `0x00440800` / `0x00440B50` | 50 | U26 reset 源（f10 volatile）49B | 目标 `mov edx,[ecx+24] / test dl,1`，v142/v141/v143 都生成 `mov eax,[ecx+24] / test al,1`（差 1 字节；flags 偏移 0x24/0x38/0x4c）|
 | `0x00405930` | 49 | `__vectorcall` 成员/自由函数 49B | 唯一差异：循环更新 `next=current->head` 时目标用 `mov eax,[ecx+0x5bc]`，v142 用 `[eax+0x5bc]`（base 寄存器差）|
 | `0x0048F6BB` | 24 | 构造函数源 23–30B | 目标两处零写为 `and dword [mem],0` 且保留死的 field4 零写；v142 生成 `mov` 并合并/调整顺序 |
-| `0x00433F60` | 70 | 敌人链表计数源 47–50B | 目标用 `push esi` + `cmovne`（count 在 edx、next 在 esi）；v142/v141/v143 用更短分支循环 |
 | `0x00490571` | 32 | noreturn 初始化源 33B | 目标 `0x490591` 有尾部 `cc`（下一函数在 0x490592）但 `function_extent` 只取到 32B；编译结果含该 `cc`，无法比对 |
 | `0x0048FB43` | 129 | WinAPI GetProcAddress loader；`/O1` 源 130B 与目标前缀一致 | 目标 129B 后 `0x48FBC4` 为尾部 `cc`，`function_extent` 不取它；编译结果含 `cc`（差 1 字节）；源需要 `void* zero=0` 传给 g_4af1b0 才得到 `xor eax; push` 形态，fail_490268 声明 noreturn |
 | `0x0049E2D2` | 78 | locale init 源 `/O1` 78B | 目标 p 在 esi、result 在 edi（`8bf0`/`33ff`/`8bc7`）；v142 为 p 在 edi、result 在 esi（`8bf8`/`33f6`/`8bc6`），长度/控制流一致但寄存器角色互换 |
