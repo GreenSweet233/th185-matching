@@ -49,6 +49,34 @@ next = 0; prev = 0;
 - v142：41B（使用 edx、无 push/pop）；
 - v142 的 `/O1`、`/arch`、局部变量、调用约定、`volatile` 字段等写法均未复现 43B。
 
+`0x0045DE30`（65B，interval/advance 除法方法）：
+
+```cpp
+if (field74 <= 0) return 0;
+field74 -= delta;
+if (field74 < 0) field74 = field7c;
+return (field74 + delta) / field7c != field74 / field7c;
+```
+
+- v143 `/MT /O2 /GS- /Oy-`：**65B MATCH**；
+- v142 同源：69B（把 `field7c` 提到 `ecx`，并多出分支）；
+- v141 同源：71B；
+- v142 尝试 `/O1`、局部变量、直接字段/局部 cur、`volatile field7c` 等写法，仍为 68–71B，无法得到目标的 65B。
+
+`0x0045DE80`（62B，计数器推进/钳位方法）：
+
+```cpp
+if (cur >= limit) zeroed = 0;
+++counter;
+++cur;
+if (cur > limit) { cur = limit; zeroed = 0; }
+```
+
+- v143 `/MT /O2 /GS- /Oy-`：**62B MATCH**（含 `push/pop esi`，`limit` 放 `esi`）；
+- v142：60B（`limit` 放 `edx`，无 `push/pop esi`）；
+- v141：60B；
+- v142 尝试 `unsigned`、局部 `cur/limit`、直接字段等写法仍为 60–62B，但寄存器角色不对。
+
 ### 3. v143 不能作为全局编译器
 
 用 v143 对当前 367 个 witness 全量重跑：**325 / 367 MATCH（42 DIFF）**；
@@ -64,14 +92,14 @@ next = 0; prev = 0;
 2. `tools/check_bytes.py` 增加 `COMPILER_OVERRIDES`（地址 → 编译器路径/包含目录）；默认仍是 v142；
 3. 只为已实测匹配的地址添加 override：
    - v141：`0x0049CD9B`、`0x0049CDBB`
-   - v143：`0x00404CE0`
-4. P1 从 343/367 变为 **346/370**（三个地址新增 witness），其余已有 witness 的编译器路径不变。
+   - v143：`0x00404CE0`、`0x0045DE30`、`0x0045DE80`
+4. 以当前基线 365/389 计，获批后 P1 变为 **370/394**（五个地址新增 witness），其余已有 witness 的编译器路径不变。
 
 ## 不实施的理由 / 当前风险
 
 - 当前工具链锁定 v142；未经人类批准，不得改 `tools/check_bytes.py` / `toolchain.lock`。
 - 该提案只增加 3 个已实测可匹配的函数；潜在收益有限，但能证明原版二进制混有不同 MSVC 版本产物。
-- 在获批前，`0x49CD9B`、`0x49CDBB`、`0x404CE0` 保持 unmatched，不写入 `src/`。
+- 在获批前，`0x49CD9B`、`0x49CDBB`、`0x404CE0`、`0x45DE30`、`0x45DE80` 保持 unmatched，不写入 `src/`。
 
 ### 4. TH16 仓库的独立证据：`/GL` + `/LTCG` 会改变寄存器约定
 
