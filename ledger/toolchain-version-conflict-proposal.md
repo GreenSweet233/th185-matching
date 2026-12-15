@@ -72,3 +72,17 @@ next = 0; prev = 0;
 - 当前工具链锁定 v142；未经人类批准，不得改 `tools/check_bytes.py` / `toolchain.lock`。
 - 该提案只增加 3 个已实测可匹配的函数；潜在收益有限，但能证明原版二进制混有不同 MSVC 版本产物。
 - 在获批前，`0x49CD9B`、`0x49CDBB`、`0x404CE0` 保持 unmatched，不写入 `src/`。
+
+### 4. TH16 仓库的独立证据：`/GL` + `/LTCG` 会改变寄存器约定
+
+同工作区的 `D:\Windows\GreenSweet\Game\Tasks\thvip\th16` 是已完成的 TH16 匹配反编译；其 README 明确记录：
+
+- 编译器：**MSVC 19.10.25017（v141）**；
+- 链接：**full `/LTCG`**、`/OPT:NOICF`；
+- `docs/findings.md` 记录了 LTCG 的跨函数/自定义寄存器约定、帧重排、保留未用栈槽等现象。
+
+这与 TH185 当前的残差高度一致：例如 `0x45E0A0` 目标在 `call` 之后继续使用 `edx`，
+`0x48A7D0`/`0x48A810`/`0x417BB0` 目标在 `call` 后继续使用 `eax`；单函数 `extern` 编译（无 `/GL`、无链接期 LTCG）无法让编译器知道被调函数不破坏这些 volatile 寄存器。
+`0x48A7D0`/`0x48A810`/`0x417B70` 能通过声明一个返回 `Node*` 的假接口绕过，但 `0x45E0A0`/`0x417BB0` 仍无法用单函数源复现。
+
+因此更完整的工具链候选不只是按函数换 compiler，而是让 `check_bytes.py` 能对 **同一 TU / 链接期** 使用 `/GL` 并最终 `/LTCG` 链接后再提取字节；这需要工具链/门槛变更，当前未实施。TH16 的 `scripts/build.py` / `scripts/compare.py` / `docs/findings.md` 可作为实现参考。
