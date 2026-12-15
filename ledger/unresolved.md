@@ -1534,6 +1534,53 @@ f10 = 0; f14 = 0; fc = -1;
 - 按「新增硬门失败不收」原则，两者已从 `src/Batch46.cpp` 与 hpp 中剔除，P1 回到 308/333，G3 失败集合保持上轮的 5 项（仅 U21）。
 - 如未来修正 G3 的循环计数口径（区分循环折叠为 `rep movsd` / 把共享尾声短跳计为回边），这两个函数可按上述源码直接恢复并验证。
 
+### U27 补充（2026-12-15 第 5 轮）
+
+| 地址 | 长度 | 目标 | v142 产出 |
+|---|---:|---|---|
+| `0x004914BA` | 60 | 跳过 5 字节、2 字节展开的无符号字符串比较；不 push ebx，`mov dl,[eax]; cmp dl,[ecx]`；差异路径 `sbb eax,eax; or eax,1` | 最接近的 `unsigned char` 手写展开 62 字节：多 `push ebx`，只差 `and eax,-2; inc eax` 与无用的 ebx 保存/恢复；简单 while 写法被自动 2 倍展开但寄存器/顺序不同 |
+| `0x004282B0` | 106 | 成员 `__vectorcall`：4 个 float(xmm0..xmm3) + 一个占 edx 的未用 int + 栈上 out 指针；用 xmm2 缩放 6 个 float；最后两次乘法都算完才 store | 带一个未用 int 的签名已做到 106 字节、除末尾两条外全同：目标 `mul v4; mul v5; store v4; store v5`，我们 `mul v4; store v4; mul v5; store v5`；6 种循环/手写顺序都没改过来 |
+| `0x004283B0` | 88 | 成员 `__vectorcall`：目标用 xmm1、xmm2、xmm3 + 3 个栈 float 填 6 个字段（xmm0 未用）| 7 个 float 参数时 v142 用 xmm1..xmm5 + 1 个栈 float（72 字节）；寄存器/栈分配与目标不同 |
+
+处置同上：保持 unmatched。另：`0x00473650` 已 P1 字节级验证通过但被 `function_extent` 的回溯吞掉——见 U29。
+
+---
+
+## U29：`function_extent` 回溯吞掉前置跳转表，24 字节构造体无法做 P1 比较（0x00473650）
+
+### 事实
+
+- `0x00473650` 的真实函数体是 24 字节（/O2）：
+  `0f57c0 8bc1 660fd64104 c7410410b24b00 c70164f94a00 c3`
+- 但 `check_witness.function_extent` 先调用 `find_function_start`，会一路回溯到 `0x47361b`，
+  把 `0x47361b..0x47364f` 的前置跳转表数据也算进来 → P1 看到 `orig=77` 字节，`prefix 0`，
+  新增 witness 后 P1 由 310/335 变成 310/336 并多一个 DIFF。
+
+### 已编译验证的源模型（24 字节 MATCH，/O2）
+
+```cpp
+struct CtorMsgPairX { const char* text; int count; };
+struct CtorTextBaseX { CtorMsgPairX msg; CtorTextBaseX(); };
+CtorTextBaseX::CtorTextBaseX() : msg() { msg.text = "bad array new length"; }
+struct CtorTextObjectX : CtorTextBaseX { virtual void vmethod(); CtorTextObjectX(); };
+CtorTextObjectX::CtorTextObjectX() {}
+```
+
+- 非虚基类的 8 字节聚合成员 `msg` 用 `: msg()` 零初始化 → `xorps xmm0,xmm0; movq [ecx+4],xmm0`；
+  再写 `msg.text` → 原版 0x4BB210 处实测就是字符串 `"bad array new length"`；
+  派生类加 `virtual` 后 vftable 在最后写入 → `mov [ecx], 0x4AF964`（该地址实测是 vtable）。
+- 这条源模型只差**工具定位**，不是字节差异。
+
+### 处置
+
+- 从 `src/Batch47.cpp` 与 `include/Batch47.hpp` 剔除 witness，P1 回到 310/335、G3 保持 5 项。
+- `function_extent` 的 `+0xNN` 显式长度语法目前只存在于函数内部，但 `parse_witnesses` 会把 `+` 当作
+  多地址分隔符，不能直接写 `func=0x00473650+0x18`。
+- 修复方向：`find_function_start` 对真正的 call 目标（0x473650 被 0x49006b call）不要继续回溯，
+  或让 `function_extent` 遇到前置跳转表数据就停下。修好后可直接恢复上述源码。
+
+
+
 
 
 

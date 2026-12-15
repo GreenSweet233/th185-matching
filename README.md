@@ -11,14 +11,14 @@
 
 | 指标 | 值 |
 |---|---|
-| 已匹配函数 | **308 / 333**（92.5%）|
-| 二进制函数覆盖 | **333 / 1675**（19.88%）|
+| 已匹配函数 | **310 / 335**（92.5%）|
+| 二进制函数覆盖 | **335 / 1675**（20.00%）|
 | 门禁 PASS | G1 |
 | 门禁 FAIL（均为已登记误报）| G3（U21，5 项）/ G4（U13，18 项）|
 | 门禁 INCOMPLETE | G2 / G5 / G6 |
 | 行为验证（G2+）| 51 / 51 PASS |
 
-详见 [`docs/STATUS.md`](docs/STATUS.md)（现状与决策）、[`docs/CANDIDATE-MAP.md`](docs/CANDIDATE-MAP.md)（候选构成）和 [`ledger/unresolved.md`](ledger/unresolved.md)（U5–U28）。
+详见 [`docs/STATUS.md`](docs/STATUS.md)（现状与决策）、[`docs/CANDIDATE-MAP.md`](docs/CANDIDATE-MAP.md)（候选构成）和 [`ledger/unresolved.md`](ledger/unresolved.md)（U5–U29）。
 
 ---
 
