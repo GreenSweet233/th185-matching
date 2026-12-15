@@ -455,3 +455,13 @@ unmatched   1323
 - P1 = **327 / 352 = 92.9%**；剩余 25 个 DIFF 集合不变（fsincos 19 / 8bff 5 / and [mem],0 1）。
 - 本轮 1 批新增 **1 个地址**（Batch61）：`0x49443F`（`BitFlagProbe61::check`，31 字节，/O2）。
 - 关键：`bool bit=flags&0x20; if(bit)` 才能得 `shr eax,5; test al,1`（直接 `flags&0x20` 得 25B 短版）。
+
+
+---
+
+## 2026-12-15 第 35 轮更新（修复既有 DIFF `0x490463`）
+
+- P1 = **328 / 352 = 93.2%**；DIFF 25 -> **24**（fsincos 19 / 8bff 5）。
+- 修复的是既有 witness `0x490463`（`zero_global_4D72F4`，`and dword [0x4D72F4],0` 8B）：给它配 `/MT /O1 /GS- /Oy- /arch:IA32` 后，从 `mov [mem],0`（11B）变成目标 `and [mem],0`（8B），P1 MATCH。
+- 该地址原来已有 witness，所以 target 数仍 352、known 349->352？不，known 一直 352；本轮 MATCH +1、DIFF -1。
+- 注：`0x00492815` 的 /arch:IA32 修正也确认 MATCH（它已在 Batch44 且此前已是 MATCH，未计新增）。
