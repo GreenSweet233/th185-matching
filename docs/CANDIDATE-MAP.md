@@ -226,6 +226,24 @@ unmatched   1339
 - 新规则：自由函数的 helper 声明在 hpp 里必须写 `extern`，否则 check_bytes 的 hpp 前缀不会带入；被调函数按相对地址命名。
 - 第 6 轮试了 15 个候选族：`0x471080/4710B0/4710F0`（解密三族，同长度但指针寄存器角色互换）、`0x48F6D3`（13 vs 14 字节）、`0x424000`、`0x43FE00`、`0x49443F`、`0x490B8B`（extent 吞后继 jmp）均未收入，详见 ledger。
 
+---
+
+## 2026-12-15 第 7 轮更新（Batch49 之后）
+
+```
+targets     1675（全部可识别函数）
+known        340（//@witness 已声明 = P1 目标）
+unmatched   1335
+  含 call    1089（其中 722 个不带 8bff；长度 ≤70 的 109 个、≤120 的 206 个）
+  叶子（无 call）172（非 8bff）
+```
+
+- P1 = **315 / 340 = 92.6%**；剩余 25 个 DIFF 集合不变（fsincos 19 / 8bff 5 / and [mem],0 1）。
+- 本轮 1 批新增 **4 个地址**（Batch49，全部 /O2）：`0x45AE80`、`0x45AEC0`、`0x45AF00`、`0x45AF40`，同族状态 setter（55 字节，flagB28/flagB2c × 0/1）。
+- 新规则：`child->doThing(...)` 不先存局部指针才得到 eax=child、ecx=vtable；`if(flag!=old){helper();flag=new;return child->doThing(a,new);}return 0;` 得到目标 store 调度；`virtual int __stdcall doThing(int,int)` 放在第 57 槽（57 个 dummy virtual 之后）得到 `call [ecx+0xe4]`。
+- 第 7 轮未收入：`0x4415A0`（26 字节 `__vectorcall` 差角包装；目标 call+pop ecx+ret，v142 tail-jmp 23 字节）；`0x471080/4710B0/4710F0` 解密三族仍差寄存器角色。
+
+
 
 
 

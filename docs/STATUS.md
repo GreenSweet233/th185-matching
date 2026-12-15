@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-15（第 48 批匹配后更新）
+> 生成时间：2026-12-15（第 49 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,53 +9,68 @@
 
 ## 一、一句话现状
 
-**336 个函数有源码，其中 311 个通过 P1 逐字节比对（92.6%）。**
+**340 个函数有源码，其中 315 个通过 P1 逐字节比对（92.6%）。**
 **剩余 25 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        311 / 336  = 92.6%
-G1         PASS（265 definitions / 273 instances）
+P1        315 / 340  = 92.6%
+G1         PASS（268 definitions / 276 instances）
 G3         FAIL（5 项 source_fully_unrolled，全是 U21 共享尾部块误报）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（336 / 1675 = 20.06%）
+G2         INCOMPLETE（340 / 1675 = 20.30%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
 
-### 进展轨迹（第 236 轮 → 第 48 批）
+### 进展轨迹（第 236 轮 → 第 49 批）
 
 ```
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
-    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 / 336
-    （Batch48，本轮 +1 个地址）
+    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 315 / 340
+    （Batch49，本轮 +4 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch48，1 个地址，P1 MATCH）
+## 二、本轮新增（Batch49，4 个地址，全部 P1 MATCH /O2）
 
-| 地址 | 长度 | 内容 | flags |
-|---|---:|---|---|
-| `0x00491512` | 14 | `guard_init_491512`：调用 `ensure_state_491520()`，返回 0 时再调用 `fail_state_49EF20()` | /O2 |
+四个「状态标志 setter」成员函数，每个 55 字节：
 
-目标字节：`e809000000 85c0 0f8401da0000 c3` = call / test eax,eax / je（远目标 0x49EF20）/ ret。
+| 地址 | 字段 | 旧值条件 | 新值 | 虚拟方法第 2 参 |
+|---|---|---:|---:|---:|
+| `0x0045AE80` | `flagB28` | 1 | 1 | 0x1c |
+| `0x0045AEC0` | `flagB28` | 0 | 0 | 0x1c |
+| `0x0045AF00` | `flagB2c` | 1 | 1 | 0x0e |
+| `0x0045AF40` | `flagB2c` | 0 | 0 | 0x0e |
+
+共同源码形状（以 `0x0045AE80` 为例）：
+
+```cpp
+int StateOwner49::set1() {
+    if (flagB28 != 1) {
+        g_state_global_529e88->helper();
+        flagB28 = 1;
+        return child->doThing(0x1c, 1);
+    }
+    return 0;
+}
+```
+
+目标机器码：`56 8bf1 83be 280b0000 01 7427 8b0d 889e5200 e8 ... 8b4608 6a01 c786 280b0000 01000000 6a1c 8b08 50 ff91 e4000000 5e c3 / 33c0 5e c3`。
 
 ### 本轮新增的已验证规则
 
 | # | 规则 | 说明 |
 |---|---|---|
-| 39 | `if (helper() == 0) fail();` 直接编译成 test + je 远目标 + ret | je 的目标 0x49EF20 在远处冷块；P1 把 rel32 归零后字节一致（`0x00491512`）|
-| 40 | 自由函数的 helper 声明要在 hpp 里写 `extern` | `check_bytes` 的 hpp 前缀只抄 `constexpr` / `static const` / `extern ...;` 行；写成 `int foo();` 会 C3861 找不到 |
+| 41 | 虚拟派发用 `child->doThing(...)`，不要先存局部指针 | 不存局部才会生成 eax=child、ecx=vtable、`push eax`、`call [ecx+0xe4]`；存 `Child* c` 后长度仍 55 但 child 落 edx、vtable 落 eax |
+| 42 | `if (flag != old) { helper(); flag = new; return child->doThing(a, new); } return 0;` | 让 `flag = new` 的 store 被调度到 `push new` 与 `push a` 之间；整体分支也变成 `je` 到末尾的 `xor eax,eax` 返回块 |
+| 43 | 虚函数要放在 vtable 第 57 槽时，写 57 个 dummy virtual + 目标 virtual | `doThing` 声明为 `virtual int __stdcall doThing(int,int);` 时 this 走栈参数；调用序列自然出现 `push eax; call [ecx+0xe4]` |
 
-### 本轮近失配（未收入，U27 / U24 补充）
+### 上轮（第 6 轮）保留的候选
 
-- `0x00471080` / `0x004710B0` / `0x004710F0`：44/64/87 字节 XOR 解密三族。做到同长度（44）但寄存器角色对称（base 指针放 eax 而非 ecx）。
-- `0x0048F6D3`：14 字节 singleton guard thunk。v142 给 13 字节 `jne helper(rel32); ret`，目标是 `jne short; ret; jmp helper`。
-- `0x00424000`：24 字节 cdecl 壳（ecx 值 + 3 stack 参数）。thiscall 模型得 `ret 0xc` 无 `add esp`，调用约定仍待解。
-- `0x0043FE00`：106 字节 0x88-byte 槽 setter，同长度但编译器把 0x6380 折进基址、push esi/edi 角色互换。
-- `0x0049443F`：31 字节 bit5→or 0x80 的 helper 调用，编译器走 `test mem` / `cmov`，没有目标的 shr/test 形态。
-- `0x00490B8B`：9 字节 `call; add eax,0x14; ret` 的 probe 与目标前 9 字节一致，但 P1 的 extent 是 14 字节（吞掉紧随的 `jmp 0x49EBA2` 下一 thunk）→ U24 补充。
+- Batch48：`0x00491512`（14 字节 cdecl 条件守卫包装）已入 src，本轮未改动。
+- 未收入近失配继续记录于 `ledger/unresolved.md`：`0x471080/4710B0/4710F0` 解密三族、`0x48F6D3`、`0x424000`、`0x43FE00`、`0x49443F`、`0x490B8B` 等。
 
 ---
 
@@ -104,17 +119,17 @@ G5 / G6    INCOMPLETE
 
 ---
 
-## 五、候选地图（2026-12-15 第 6 轮重算）
+## 五、候选地图（2026-12-15 第 7 轮重算）
 
 ```
 targets     1675（全部可识别函数）
-known        336（//@witness 已声明 = P1 目标）
-unmatched   1339
-  含 call    1093（其中 726 个不带 8bff；长度 ≤70 的 113 个、≤120 的 210 个）
+known        340（//@witness 已声明 = P1 目标）
+unmatched   1335
+  含 call    1089（其中 722 个不带 8bff；长度 ≤70 的 109 个、≤120 的 206 个）
   叶子（无 call）172（非 8bff）
 ```
 
-本轮 1 个新匹配是带 1 个调用的 cdecl 守卫函数（`0x00491512`）。
+本轮 4 个新匹配是同族状态 setter（`flagB28`/`flagB2c` × 0/1），共享同一份 vtable 调用源码形状。
 
 ---
 
@@ -131,7 +146,7 @@ unmatched   1339
 ### 裁决 3：U22 / U24 / U29 —— 是否允许修 `check_witness.function_extent`
 
 - U22：3 个函数指令序列一致，只差单函数 TU 末尾 1 个 `cc` 填充。
-- U24：3 个函数实际函数体与目标前 N 字节一致，但 extent 吞入后继小函数/`cc`；第 6 轮 `0x00490B8B` 又是被吞掉后继 `jmp 0x49EBA2` 的 5 字节。
+- U24：3 个函数实际函数体与目标前 N 字节一致，但 extent 吞入后继小函数/`cc`；第 6 轮 `0x00490B8B` 又被吞掉后继 `jmp 0x49EBA2` 的 5 字节。
 - U29：`0x00473650` 的 24 字节构造体已用 probe 做到字节一致，但 `function_extent` 回溯到 0x47361b 并吞掉前置跳转表，得到 77 字节。
 修它们属于改门槛语义，Agent 不自行改。
 
@@ -150,15 +165,16 @@ unmatched   1339
 
 ### 已达到
 
-- **P1 311/336 = 92.6%**（第 6 轮 1 批新增 1 个地址，首次通过）
+- **P1 315/340 = 92.6%**（第 7 轮 1 批新增 4 个地址，全部首次通过）
 - 剩余 25 个 DIFF 仍为原已知不可得集合，**无既有匹配退化**
-- G1 PASS（265 definitions / 273 instances）；G4 18 项、0 parse error（104 files）；G3 仍为 5 项（与上轮相同）
-- 第 6 轮试了 15 个候选族，只收入 1 个；其余都以 1-2 条指令/寄存器差异记入 U27/U24
+- G1 PASS（268 definitions / 276 instances）；G4 18 项、0 parse error（106 files）；G3 仍为 5 项（与上轮相同）
+- 本轮从 `0x45AE80` 一条源码形状推出同族 4 个地址；第 7 轮其他尝试（`0x4415A0` 向量差角包装、`0x490B8B` 等）未收入
 
 ### 未解决
 
-- 含 call 仍占 unmatched 的 82%（1093/1339）；非 8bff 含 call ≤70 字节 113 个
+- 含 call 仍占 unmatched 的 82%（1089/1335）；非 8bff 含 call ≤70 字节 109 个
 - U27 近失配：`0x004914BA`、`0x004282B0`、`0x004283B0`、`0x00471080` 三族、`0x0048F6D3`、`0x0043FE00` 等只差 1-2 条指令/寄存器分配
+- 第 7 轮 `0x004415A0`（26 字节 `__vectorcall` 差角包装）：目标 call+pop ecx+ret，v142 生成 tail-jmp（23 字节）——待补充 U27
 - U26 整族、U27 若干、U7 帧缺口、U22/U24/U29 工具边界、U28 两项被拒候选均未收录，需裁决
 
 ---

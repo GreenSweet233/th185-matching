@@ -1598,6 +1598,16 @@ CtorTextObjectX::CtorTextObjectX() {}
 - 用 `char* __cdecl f() { return helper() + 0x14; }` 的 probe 得到 9 字节，与目标前 9 字节完全一致，
   差的就是 extent 多出来的这 5 字节 jmp。属于 U24 的同一工具边界，未收入。
 
+### U27 补充（2026-12-15 第 7 轮）
+
+| 地址 | 长度 | 目标 | v142 最接近产出 |
+|---|---:|---|---|
+| `0x004415A0` | 26 | `push ecx; movss xmm1,[edx]; movss xmm0,[edx+4]; subss xmm1,[ecx]; subss xmm0,[ecx+4]; call 0x404970; pop ecx; ret`（`__vectorcall` 差角包装）| 同语义源码 23 字节，且编译器尾调用为 `jmp 0x404970`：`f30f100a...e900000000`，少了 push ecx/pop ecx 与 call；换局部结果/__fastcall/多种 /O 级均未变 |
+| helper `0x00404970` | — | `__vectorcall` 两 float 参数经 xmm0/xmm1，返回 float xmm0 | 已用 `extern float __vectorcall helper_404970(float,float)` 声明，调用处 xmm 形态正确 |
+
+处置同上：保持 unmatched。
+
+
 
 
 
