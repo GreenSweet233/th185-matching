@@ -634,3 +634,20 @@ unmatched   1301
 - P1 = **350 / 374 = 93.6%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch72 新增 **1 个全局数组清理循环**：`0x492438`（47B，/O1）。
 - 关键：offset = count * 0x18；while(count) 调 __stdcall 函数指针并递减全局计数。
+
+
+---
+
+## 2026-12-15 第 86 轮更新（Batch73 之后）
+
+```
+targets     1675（全部可识别函数）
+known        375（//@witness 已声明 = P1 目标）
+unmatched   1300
+  含 call    1072（其中 705 个不带 8bff；长度 ≤70 的 93 个、≤120 的 189 个）
+  叶子（无 call）154（非 8bff）
+```
+
+- P1 = **351 / 375 = 93.6%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch73 新增 **1 个静态初始化调用序列**：`0x49E665`（55B，/O1）。
+- 关键：两全局对象 init(fn) + 两 cdecl helper 释放；类型/对象定义在 cpp 匿名 namespace。
