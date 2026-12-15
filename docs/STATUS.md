@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-15（第 55 批匹配后更新）
+> 生成时间：2026-12-15（第 56 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,55 +9,58 @@
 
 ## 一、一句话现状
 
-**346 个函数有源码，其中 321 个通过 P1 逐字节比对（92.8%）。**
+**347 个函数有源码，其中 322 个通过 P1 逐字节比对（92.8%）。**
 **剩余 25 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        321 / 346  = 92.8%
-G1         PASS（278 definitions / 288 instances）
+P1        322 / 347  = 92.8%
+G1         PASS（279 definitions / 289 instances）
 G3         FAIL（5 项 source_fully_unrolled，全是 U21 共享尾部块误报）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（346 / 1675 = 20.66%）
+G2         INCOMPLETE（347 / 1675 = 20.72%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
 
-### 进展轨迹（第 236 轮 → 第 55 批）
+### 进展轨迹（第 236 轮 → 第 56 批）
 
 ```
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
-    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 321 / 346
-    （Batch55，本轮 +1 个地址）
+    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 322 / 347
+    （Batch56，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch55，1 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch56，1 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x00490598` | 29 | `FlagOrProbe55::run`：两次 64 位标志 OR（0x24 / 2） |
+| `0x004179B0` | 57 | `DispatchTableProbe56::set`：index 非 0 时用 g_dispatch_table[index](this, v)，然后 value=v |
 
 源码：
 
 ```cpp
-struct Q64Flag55 { unsigned long long v; };
-void __cdecl FlagOrProbe55::run() {
-    h1_404bd0()->v |= 0x24;
-    h2_45c9e0()->v |= 2;
+typedef void (__fastcall *DispatchFn56)(void* self, int v);
+extern DispatchFn56 g_dispatch_table56_4b5cf8[];
+
+void DispatchTableProbe56::set(int v) {
+    if (index != 0) g_dispatch_table56_4b5cf8[index](this, v);
+    value = v;
 }
 ```
 
 新验证的规则：
 
-- 必须使用 **64 位** `unsigned long long v |= 常量`（64 位 RMW），才生成 `mov ecx,[eax+4]; or [eax],imm; mov [eax+4],ecx`；写成 32 位位域只得到 17 字节的 `or dword [eax],imm`。
-- 两次调用 0x404bd0 / 0x45c9e0 的返回值均为 `Q64Flag55*`（与之前 Batch52 的 helperA 同地址）；helper 只声明不定义也可。
+- 布局：value 在 this+0x494，index 在 this+0x5e0，表在 0x4B5CF8；每个元素是 `void (__fastcall *)(void* self, int v)`（this 在 ecx、参数在 edx）。
+- `if (index != 0) table[index](this, v); value = v;` 在 /O2 下把 value=v 复制进两条路径（je 直落路径用 arg），正好得到目标 57 字节。
+- 顺手复验了 0x4480A0（同族常量 4 的 setter）：它**早已在 Batch7 有 witness 并匹配**，本轮未重复添加（重复 witness 不会增加目标数）。
 
 ### 上一轮保留
 
-- Batch54：`0x41F860`（54 字节 MinFinderProbe54::findMin）仍在 src。
-- U30：`0x45AD40` 仍因 G3 source_fully_unrolled 未收入；第 12 轮 U27 补充（0x490571/0x49BAFE/0x4778F0）在 ledger。
+- Batch55：`0x490598`（29 字节 64 位 OR 包装）仍在 src。
+- U30：`0x45AD40` 仍因 G3 source_fully_unrolled 未收入；第 12 轮 U27 补充在 ledger。
 
 ---
 
@@ -107,17 +110,17 @@ void __cdecl FlagOrProbe55::run() {
 
 ---
 
-## 五、候选地图（2026-12-15 第 13 轮重算）
+## 五、候选地图（2026-12-15 第 14 轮重算）
 
 ```
 targets     1675（全部可识别函数）
-known        346（//@witness 已声明 = P1 目标）
-unmatched   1329
-  含 call    1084（其中 717 个不带 8bff；长度 ≤70 的 105 个、≤120 的 201 个）
+known        347（//@witness 已声明 = P1 目标）
+unmatched   1328
+  含 call    1083（其中 716 个不带 8bff；长度 ≤70 的 104 个、≤120 的 200 个）
   叶子（无 call）171（非 8bff）
 ```
 
-本轮 1 个新匹配是 64 位标志 OR 包装 `0x00490598`（29 字节，cdecl），见 STATUS 本轮说明。
+本轮 1 个新匹配是表分发 setter `0x004179B0`（57 字节，thiscall），见 STATUS 本轮说明。
 
 ---
 
@@ -153,14 +156,14 @@ unmatched   1329
 
 ### 已达到
 
-- **P1 321/346 = 92.8%**（第 13 轮 1 批新增 1 个地址，首次通过）
+- **P1 322/347 = 92.8%**（第 14 轮 1 批新增 1 个地址，首次通过）
 - 剩余 25 个 DIFF 仍为原已知不可得集合，**无既有匹配退化**
-- G1 PASS（278 definitions / 288 instances）；G4 18 项、0 parse error（118 files）；G3 仍为 5 项（与上轮相同）
-- 第 13 轮收入 `0x490598`（两次 64 位 OR 包装）；`0x45AD40` 仍记 U30
+- G1 PASS（279 definitions / 289 instances）；G4 18 项、0 parse error（120 files）；G3 仍为 5 项（与上轮相同）
+- 第 14 轮收入 `0x4179B0`（表分发 setter）；`0x45AD40` 仍记 U30
 
 ### 未解决
 
-- 含 call 仍占 unmatched 的 82%（1084/1329）；非 8bff 含 call ≤70 字节 105 个
+- 含 call 仍占 unmatched 的 82%（1083/1328）；非 8bff 含 call ≤70 字节 104 个
 - U27 近失配：`0x004914BA`、`0x004282B0`、`0x004283B0`、`0x00471080` 三族、`0x0048F6D3`、`0x0043FE00` 等只差 1-2 条指令/寄存器分配
 - 第 7 轮 `0x004415A0`（26 字节 `__vectorcall` 差角包装）：目标 call+pop ecx+ret，v142 生成 tail-jmp（23 字节）——待补充 U27
 - U26 整族、U27 若干、U7 帧缺口、U22/U24/U29 工具边界、U28 两项被拒候选均未收录，需裁决
