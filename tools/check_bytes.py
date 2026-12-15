@@ -366,6 +366,8 @@ def main():
         "0x00490463": "/MT /O1 /GS- /Oy- /arch:IA32",
         # ★ Batch71：0x004923FC 目标为 /O1 形态（/O2 分支布局与长度不同）
         "0x004923FC": "/MT /O1 /GS- /Oy-",
+        # ★ Batch72：0x00492438 目标为 /O1 形态（/O2 用 lea 链且寄存器相反）
+        "0x00492438": "/MT /O1 /GS- /Oy-",
     }
 
     def _func_name_after(lines, marker_idx, fn_hint=None):
