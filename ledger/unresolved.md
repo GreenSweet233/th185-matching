@@ -1579,6 +1579,26 @@ CtorTextObjectX::CtorTextObjectX() {}
 - 修复方向：`find_function_start` 对真正的 call 目标（0x473650 被 0x49006b call）不要继续回溯，
   或让 `function_extent` 遇到前置跳转表数据就停下。修好后可直接恢复上述源码。
 
+### U27 补充（2026-12-15 第 6 轮）
+
+| 地址 | 长度 | 目标 | 最接近的 v142 产出 |
+|---|---:|---|---|
+| `0x00471080` / `0x004710B0` / `0x004710F0`（3 个同族）| 44 / 64 / 87 | 固定输出缓冲 0x57A2A0 的 XOR 解密循环（key=0x77 step=7 step+=0x10）：`be base; b277; b307; 2bf1`，循环 `8a01 8d4901 32c2 02d3 80c310 88440eff 84c0 75ec` | do-while 指针/index 版都做到 44 字节，但寄存器角色对称：我们 `8bf1 b8 base ... 2bf0`（base 指针放 eax、偏移放 esi），目标 base 指针放 ecx、偏移 esi；`unsigned char`/int key/const/non-const/返回 void 均不改变 |
+| `0x0048F6D3` | 14 | `cmp ecx,[g]; jne short; ret; jmp helper` | 我们 `cmp ecx,[g]; jne helper(rel32); ret`（13 字节）；改 early-return/this/全局指针比较都不变 |
+| `0x00424000` | 24 | `push &arg3; push ecx; push arg2; mov ecx,arg1; call 0x404BE0; add esp,0xc; ret`（cdecl 壳 + ecx 值）| thiscall 成员模型给 23 字节 `ret 0xc` 且无 `add esp`；该形状的调用约定/参数仍在分析 |
+| `0x0043FE00` | 106 | 0x88 字节槽数组的 setter：写 id/val，两处内联字符串拷贝，槽内偏移 0x6380/0x6384/0x6388/0x63c8 未折进指针 | 最接近 106 字节但编译器把 0x6380 折进基址（寄存器角色互换：push esi 而不是 push edi）；两种结构/显式指针写法都被折叠 |
+| `0x0049443F` | 31 | bit5 判断后 or 0x80 再 call helper(8,0)：`mov edx,[ecx+0x20]; mov eax,edx; shr eax,5; test al,1; ...` | bitfield/局部值写法给 25–33 字节：`test dword [ecx+0x20],0x20; or ...` 或 `cmov`，没有目标的 shr/test 形态 |
+
+处置同上：保持 unmatched。
+
+### U24 补充（2026-12-15 第 6 轮）：`function_extent` 把 ret 后的下一函数 jmp 吞入
+
+- `0x00490B8B`：真实体 9 字节 `e8 ...; 83c014; c3`（调用 `0x491512` 后 `+0x14` 返回）。P1 的 extent 是 14 字节，
+  还包含紧接着的 `e9 09e00000`（`jmp 0x49EBA2`，应为下一个独立 thunk）。
+- 用 `char* __cdecl f() { return helper() + 0x14; }` 的 probe 得到 9 字节，与目标前 9 字节完全一致，
+  差的就是 extent 多出来的这 5 字节 jmp。属于 U24 的同一工具边界，未收入。
+
+
 
 
 
