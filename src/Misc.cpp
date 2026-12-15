@@ -45,13 +45,9 @@ unsigned read_global_4D7824() { return g_at_4D7824; }
 
 // --- 0x00490463：`and dword [0x4D72F4], 0` ---
 //
-// ★ 这是一个**已知不可匹配**项（ledger/unresolved.md）。
-//   现代 MSVC 对 `g = 0` 一律生成 `mov dword [addr],0`（c705 + imm32），
-//   不会生成 `and [mem],0`（8325 + disp32 + imm8）。
-//   原版用 `and` 是当年更省字节的写法（8 字节 vs 10 字节），
-//   但 MSVC 前端在有 `and` 优化机会时选择了 `mov`。
-//   实测 45 种写法/选项组合均为 `mov`。
-//   保留源码形态（语义正确），但不声称字节匹配。
+// ★ 曾以为不可匹配；第 35 轮发现 `/O1 /arch:IA32` 会生成目标 8 字节 `and [mem],0`
+//   （/O2 或默认 arch 仍生成 `mov [mem],0` 的 11 字节版本）。该地址的 FLAG_OVERRIDES
+//   已配 `/MT /O1 /GS- /Oy- /arch:IA32`，源码形态不变即逐字节 MATCH。
 //@witness func=0x00490463 kind=cdecl
 void zero_global_4D72F4() { g_at_4D72F4 = 0; }
 

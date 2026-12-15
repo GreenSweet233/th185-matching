@@ -362,6 +362,8 @@ def main():
         "0x00493C07": "/MT /O1 /GS- /Oy- /arch:IA32",
         # ★ Batch60：0x0048F92E 需 /O1 + /arch:IA32（branch + neg;sbb;not;and）
         "0x0048F92E": "/MT /O1 /GS- /Oy- /arch:IA32",
+        # ★ U-类别3 修正：0x00490463 目标 and dword [mem],0；/O1 /arch:IA32 才生成 and
+        "0x00490463": "/MT /O1 /GS- /Oy- /arch:IA32",
     }
 
     def _func_name_after(lines, marker_idx, fn_hint=None):
