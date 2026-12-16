@@ -974,3 +974,18 @@ unmatched   1271
 
 - P1 = **380 / 404 = 94.1%**；二进制覆盖 **404 / 1675 = 24.12%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch93 新增 **1 个 Player::start_stage_options**：`0x41cb00`（120B，/O2），4+12 组 interrupt tree 循环；
+
+---
+
+## 2026-12-16 第 170 轮更新（Batch94 之后）
+
+```
+targets     1675（全部可识别函数）
+known        405（//@witness 已声明 = P1 目标）
+unmatched   1270
+  含 call    1048（其中 681 个不带 8bff；长度 ≤70 的 86 个、≤120 的 174 个）
+  叶子（无 call）148（非 8bff）
+```
+
+- P1 = **381 / 405 = 94.1%**；二进制覆盖 **405 / 1675 = 24.18%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch94 新增 **1 个 EclRunContext::pop_int_arg_given_value**：`0x48f100`（183B，/O2），EclStack 弹出路径与 VM 虚调用；
