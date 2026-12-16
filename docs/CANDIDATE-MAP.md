@@ -959,3 +959,18 @@ unmatched   1272
 
 - P1 = **379 / 403 = 94.0%**；二进制覆盖 **403 / 1675 = 24.06%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch92 新增 **1 个 Supervisor::swap_transform_matrices**：`0x45b000`（106B，/O2），COM vtable SetTransform + 2D 偏移；
+
+---
+
+## 2026-12-16 第 164 轮更新（Batch93 之后）
+
+```
+targets     1675（全部可识别函数）
+known        404（//@witness 已声明 = P1 目标）
+unmatched   1271
+  含 call    1049（其中 682 个不带 8bff；长度 ≤70 的 86 个、≤120 的 174 个）
+  叶子（无 call）148（非 8bff）
+```
+
+- P1 = **380 / 404 = 94.1%**；二进制覆盖 **404 / 1675 = 24.12%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch93 新增 **1 个 Player::start_stage_options**：`0x41cb00`（120B，/O2），4+12 组 interrupt tree 循环；
