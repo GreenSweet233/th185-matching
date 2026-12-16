@@ -914,3 +914,18 @@ unmatched   1275
 
 - P1 = **376 / 400 = 94.0%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch89 新增 **1 个 get_wav_chunk**：`0x478e70`（88B，/O2），WAV 块解析循环；
+
+---
+
+## 2026-12-16 第 160 轮更新（Batch90 之后）
+
+```
+targets     1675（全部可识别函数）
+known        401（//@witness 已声明 = P1 目标）
+unmatched   1274
+  含 call    1051（其中 684 个不带 8bff；长度 ≤70 的 86 个、≤120 的 176 个）
+  叶子（无 call）149（非 8bff）
+```
+
+- P1 = **377 / 401 = 94.0%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch90 新增 **1 个 Supervisor::start_thread**：`0x45af80`（126B，/O2），CS 保护下 join + 创建线程；

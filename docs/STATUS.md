@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-16（第 89 批匹配后更新）
+> 生成时间：2026-12-16（第 90 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,15 +9,15 @@
 
 ## 一、一句话现状
 
-**400 个函数有源码，其中 376 个通过 P1 逐字节比对（94.0%）。**
+**401 个函数有源码，其中 377 个通过 P1 逐字节比对（94.0%）。**
 **剩余 24 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        376 / 400  = 94.0%
-G1         PASS（334 definitions / 350 instances）
+P1        377 / 401  = 94.0%
+G1         PASS（337 definitions / 353 instances）
 G3         FAIL（6 项 source_fully_unrolled：U21 5 项共享尾部块 + 0x48F795）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（400 / 1675 = 23.88%）
+G2         INCOMPLETE（401 / 1675 = 23.94%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
@@ -28,27 +28,27 @@ G5 / G6    INCOMPLETE
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
     → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 360 / 384
-    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398 → 375 / 399 → 376 / 400（Batch89，本轮 +1 个地址）
+    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398 → 375 / 399 → 376 / 400 → 377 / 401（Batch90，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch89，1 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch90，1 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x00478E70` | 88 | WAV 块解析：逐块读取 chunk size，4 字节 tag 匹配则返回 data+8 |
+| `0x0045AF80` | 126 | Supervisor::start_thread：CS_SUPERVISOR_THREAD 下重启线程并返回 0 |
 
 关键点：
 
-- 对齐 TH16 `SoundManager.cpp` 的 `get_wav_chunk`：循环读取 `*(int*)(data+4)` 写入 `*chunk_size`，比较 tag 4 字节；不匹配时 `size -= chunk+8; data += chunk+8`；
-- 使用 `for (; size != 0; )` 保留 1 条循环回边并满足 G4；
-- 对比调用使用独立预声明 `compare4_495fc0`，避免编译器把 4 字节比较内联；返回类型用 `void*` 以规避未完整定义内部类型导致的 COFF 消失；
-- v142 `/O2` 生成 88B 逐字节 MATCH。
+- 对齐 TH16 `Supervisor.cpp` 的 `start_thread`：进入 `CS_SUPERVISOR_THREAD`（`cs[6]`），调用 `join_if_running`，设置 start/should_run/stop_requested，调用 `beginthreadex` 保存 handle，离开临界区；
+- 目标中 `arg` 被常量化为 0（LTCG 调用点只传 NULL），源码相应向 `beginthreadex_4947f2` 传 0；
+- `ThreadInf90` 按目标偏移布局；`g_sup_thread`/`g_CriticalSections90` 为独立符号；WinAPI 与 `join_if_running`/`_beginthreadex` 使用外部声明；
+- v142 `/O2` 生成 126B 逐字节 MATCH。
 
 ### 上一轮保留
 
-- Batch88 的 `0x402c30`、Batch87 的 `0x478750`、Batch86 的 `0x478690`、Batch85 的 `0x402800`、Batch84 的四个 FileSystem 函数（`0x4022f0`/`0x402430`/`0x4024f0`/`0x402560`）、Batch83 的 `0x402270`，以及 Batch82/81/80/79/78/77 的既有匹配仍在 src。
+- Batch89 的 `0x478e70`、Batch88 的 `0x402c30`、Batch87 的 `0x478750`、Batch86 的 `0x478690`、Batch85 的 `0x402800`、Batch84 的四个 FileSystem 函数（`0x4022f0`/`0x402430`/`0x4024f0`/`0x402560`）、Batch83 的 `0x402270`，以及 Batch82/81/80/79/78/77 的既有匹配仍在 src。
 - 第 72 轮工具链版本 conflict proposal（ledger/toolchain-version-conflict-proposal.md，待裁决）。
 - DIFF 仍 24（fsincos 19 / 8bff 5）。
 
@@ -103,13 +103,13 @@ G5 / G6    INCOMPLETE
 
 ```
 targets     1675（全部可识别函数）
-known        400（//@witness 已声明 = P1 目标）
-unmatched   1275
-  含 call    1052（其中 685 个不带 8bff；长度 ≤70 的 86 个、≤120 的 176 个）
+known        401（//@witness 已声明 = P1 目标）
+unmatched   1274
+  含 call    1051（其中 684 个不带 8bff；长度 ≤70 的 86 个、≤120 的 176 个）
   叶子（无 call）149（非 8bff）
 ```
 
-本轮 1 个新匹配是 TH16 `SoundManager.cpp` 的 `get_wav_chunk`（`0x478e70`，88B，/O2），见 STATUS 本轮说明。
+本轮 1 个新匹配是 TH16 `Supervisor.cpp` 的 `start_thread`（`0x45af80`，126B，/O2），见 STATUS 本轮说明。
 
 ---
 
