@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-17（第 96 批匹配后更新）
+> 生成时间：2026-12-17（第 97 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,15 +9,15 @@
 
 ## 一、一句话现状
 
-**412 个函数有源码，其中 388 个通过 P1 逐字节比对（94.2%）。**
+**414 个函数有源码，其中 390 个通过 P1 逐字节比对（94.2%）。**
 **剩余 24 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        388 / 412  = 94.2%
-G1         PASS（369 definitions / 385 instances）
+P1        390 / 414  = 94.2%
+G1         PASS（373 definitions / 389 instances）
 G3         FAIL（6 项 source_fully_unrolled：U21 5 项共享尾部块 + 0x48F795）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（412 / 1675 = 24.60%）
+G2         INCOMPLETE（414 / 1675 = 24.72%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
@@ -28,31 +28,27 @@ G5 / G6    INCOMPLETE
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
     → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 360 / 384
-    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398 → 375 / 399 → 376 / 400 → 377 / 401 → 378 / 402 → 379 / 403 → 380 / 404 → 381 / 405 → 382 / 406 → 388 / 412（Batch96，本轮 +6 个地址）
+    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398 → 375 / 399 → 376 / 400 → 377 / 401 → 378 / 402 → 379 / 403 → 380 / 404 → 381 / 405 → 382 / 406 → 388 / 412 → 390 / 414（Batch97，本轮 +2 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch96，6 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch97，2 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x0044CE20` | 202 | Manager 删除析构：两次 unregister_locked，清全局，common cleanup，delete size 0x180 |
-| `0x0045D350` | 202 | 同上：common cleanup，delete size 0x138 |
-| `0x00469A20` | 205 | 同上：+0x18 子对象析构，delete size 0x1044 |
-| `0x00459220` | 194 | 同上：无 common cleanup，delete size 0x74 |
-| `0x004218E0` | 197 | 同上：无 common cleanup，delete size 0x248 |
-| `0x00470B80` | 197 | 同上：无 common cleanup，delete size 0x244 |
+| `0x00441690` | 107 | 单回调 Manager 删除析构：+8 回调 unregister_locked，清全局，delete size 0x38 |
+| `0x004777B0` | 107 | 单回调 Manager 删除析构：+4 回调 unregister_locked，清全局，delete size 0x10 |
 
 关键点：
 
-- 复用 Batch86 的 UpdateFuncRegistry 内联 `unregister_locked` 模式（两次注册回调 + 临界区计数 + 调用 `unregister`）；
-- 按目标重建 Manager 的 +4/+8 回调字段，及全局 Manager 指针清零、可选 `common_45c930()`、+0x18 子对象析构、按目标大小 `operator delete`；
-- 6 个目标的全局地址、清理调用与 delete 大小不同，但同一结构模板在 v142 `/O2` 下全部逐字节 MATCH。
+- 目标无 `push ebp` 帧：直接 `mov ebx,[g_UpdateFuncRegistry]`，保存 esi/edi，内联一次 `unregister_locked`；
+- 全局指针清零夹在 `push 0x38/0x10; push esi` 与 `operator delete` 调用之间，与目标序列一致；
+- v142 `/O2` 两个目标均逐字节 MATCH。
 
 ### 上一轮保留
 
-- Batch95 的 `0x440100`、Batch94 的 `0x48f100`、Batch93 的 `0x41cb00`、Batch92 的 `0x45b000`、Batch91 的 `0x48a700`、Batch90 的 `0x45af80`、Batch89 的 `0x478e70`、Batch88 的 `0x402c30`、Batch87 的 `0x478750`、Batch86 的 `0x478690`、Batch85 的 `0x402800`、Batch84 的四个 FileSystem 函数（`0x4022f0`/`0x402430`/`0x4024f0`/`0x402560`）、Batch83 的 `0x402270`，以及 Batch82/81/80/79/78/77 的既有匹配仍在 src。
+- Batch96 的 `0x44ce20`/`0x45d350`/`0x469a20`/`0x459220`/`0x4218e0`/`0x470b80` 6 个 Manager 删除析构、Batch95 的 `0x440100`、Batch94 的 `0x48f100`、Batch93 的 `0x41cb00`、Batch92 的 `0x45b000`、Batch91 的 `0x48a700`、Batch90 的 `0x45af80`、Batch89 的 `0x478e70`、Batch88 的 `0x402c30`、Batch87 的 `0x478750`、Batch86 的 `0x478690`、Batch85 的 `0x402800`、Batch84 的四个 FileSystem 函数（`0x4022f0`/`0x402430`/`0x4024f0`/`0x402560`）、Batch83 的 `0x402270`，以及 Batch82/81/80/79/78/77 的既有匹配仍在 src。
 - 第 72 轮工具链版本 conflict proposal（ledger/toolchain-version-conflict-proposal.md，待裁决）。
 - DIFF 仍 24（fsincos 19 / 8bff 5）。
 
@@ -107,13 +103,13 @@ G5 / G6    INCOMPLETE
 
 ```
 targets     1675（全部可识别函数）
-known        412（//@witness 已声明 = P1 目标）
-unmatched   1263
-  含 call    1041（其中 674 个不带 8bff；长度 ≤70 的 86 个、≤120 的 174 个）
+known        414（//@witness 已声明 = P1 目标）
+unmatched   1261
+  含 call    1039（其中 672 个不带 8bff；长度 ≤70 的 86 个、≤120 的 172 个）
   叶子（无 call）148（非 8bff）
 ```
 
-本轮 6 个新匹配是 Manager 删除析构族（`0x44ce20`/`0x45d350`/`0x469a20`/`0x459220`/`0x4218e0`/`0x470b80`，194–205B，/O2），见 STATUS 本轮说明。
+本轮 2 个新匹配是单回调 Manager 删除析构（`0x441690`/`0x4777b0`，107B，/O2），见 STATUS 本轮说明。
 
 ---
 
