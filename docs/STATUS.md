@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-17（第 99 批匹配后更新）
+> 生成时间：2026-12-17（第 100 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,15 +9,15 @@
 
 ## 一、一句话现状
 
-**416 个函数有源码，其中 392 个通过 P1 逐字节比对（94.2%）。**
+**417 个函数有源码，其中 393 个通过 P1 逐字节比对（94.2%）。**
 **剩余 24 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        392 / 416  = 94.2%
-G1         PASS（380 definitions / 396 instances）
+P1        393 / 417  = 94.2%
+G1         PASS（382 definitions / 398 instances）
 G3         FAIL（6 项 source_fully_unrolled：U21 5 项共享尾部块 + 0x48F795）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（416 / 1675 = 24.84%）
+G2         INCOMPLETE（417 / 1675 = 24.90%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
@@ -28,28 +28,28 @@ G5 / G6    INCOMPLETE
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
     → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 360 / 384
-    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398 → 375 / 399 → 376 / 400 → 377 / 401 → 378 / 402 → 379 / 403 → 380 / 404 → 381 / 405 → 382 / 406 → 388 / 412 → 390 / 414 → 391 / 415 → 392 / 416（Batch99，本轮 +1 个地址）
+    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398 → 375 / 399 → 376 / 400 → 377 / 401 → 378 / 402 → 379 / 403 → 380 / 404 → 381 / 405 → 382 / 406 → 388 / 412 → 390 / 414 → 391 / 415 → 392 / 416 → 393 / 417（Batch100，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch99，1 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch100，1 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x0048BFE0` | 128 | CSound::Stop：停止全部 DirectSound 缓冲、复位播放状态、可选关闭 WAV 文件 |
+| `0x0048C680` | 244 | CWaveFile::ResetFile：内存/文件模式按 loop/offset 重置读取位置与 ck_size |
 
 关键点：
 
-- 按目标 vtable 槽位声明 DirectSound 缓冲接口：`+0x34 SetCurrentPosition`、`+0x48 Stop`，均为 `__stdcall`；
-- 目标调用形态为 `push this; mov ecx,[this]; call [ecx+slot]`，虚拟接口类在 MSVC x86 下精确复现；
-- `m_apDSBuffer` +0x8、`m_pWaveFile` +0x10、`m_dwNumBuffers` +0x14、`m_fade_mode` +0x20、`m_playing` +0x58、`m_paused` +0x5c；
-- 循环内依次调用 Stop/SetCurrentPosition 并 `or` 返回值；文件关闭走 `WaveFile::Close`（+0x78 状态、+0x8c handle）；
-- v142 `/O2` 生成 128B 逐字节 MATCH。
+- `reading_from_memory +0x7c`、`pbData +0x80`、`pbDataCur +0x84`、`ulDataSize +0x88`、`file +0x8c`、`track +0x90`；
+- `ThBgmFormat`：`start_offset +0x10`、`intro_size +0x18`、`total_size +0x1c`；
+- 文件模式校验 INVALID_HANDLE_VALUE/NULL 返回 `CO_E_NOTINITIALIZED`；loop 分支与普通 offset 分支分别调用 `SetFilePointer`（`__stdcall`，IAT），并更新 `ck_size +8`；
+- 全局 `g_SoundManager.bgm_file_offset` 加入文件指针偏移；
+- v142 `/O2` 生成 244B 逐字节 MATCH。
 
 ### 上一轮保留
 
-- Batch98 的 `0x45e320`、Batch97 的 `0x441690`/`0x4777b0`、Batch96 的 `0x44ce20`/`0x45d350`/`0x469a20`/`0x459220`/`0x4218e0`/`0x470b80`、Batch95 的 `0x440100`、Batch94 的 `0x48f100`、Batch93 的 `0x41cb00`、Batch92 的 `0x45b000`、Batch91 的 `0x48a700`、Batch90 的 `0x45af80`、Batch89 的 `0x478e70`、Batch88 的 `0x402c30`、Batch87 的 `0x478750`、Batch86 的 `0x478690`、Batch85 的 `0x402800`、Batch84 的四个 FileSystem 函数（`0x4022f0`/`0x402430`/`0x4024f0`/`0x402560`）、Batch83 的 `0x402270`，以及 Batch82/81/80/79/78/77 的既有匹配仍在 src。
+- Batch99 的 `0x48bfe0`、Batch98 的 `0x45e320`、Batch97 的 `0x441690`/`0x4777b0`、Batch96 的 `0x44ce20`/`0x45d350`/`0x469a20`/`0x459220`/`0x4218e0`/`0x470b80`、Batch95 的 `0x440100`、Batch94 的 `0x48f100`、Batch93 的 `0x41cb00`、Batch92 的 `0x45b000`、Batch91 的 `0x48a700`、Batch90 的 `0x45af80`、Batch89 的 `0x478e70`、Batch88 的 `0x402c30`、Batch87 的 `0x478750`、Batch86 的 `0x478690`、Batch85 的 `0x402800`、Batch84 的四个 FileSystem 函数（`0x4022f0`/`0x402430`/`0x4024f0`/`0x402560`）、Batch83 的 `0x402270`，以及 Batch82/81/80/79/78/77 的既有匹配仍在 src。
 - 第 72 轮工具链版本 conflict proposal（ledger/toolchain-version-conflict-proposal.md，待裁决）。
 - DIFF 仍 24（fsincos 19 / 8bff 5）。
 
@@ -104,13 +104,13 @@ G5 / G6    INCOMPLETE
 
 ```
 targets     1675（全部可识别函数）
-known        416（//@witness 已声明 = P1 目标）
-unmatched   1259
-  含 call    1037（其中 670 个不带 8bff；长度 ≤70 的 86 个、≤120 的 172 个）
+known        417（//@witness 已声明 = P1 目标）
+unmatched   1258
+  含 call    1036（其中 669 个不带 8bff；长度 ≤70 的 86 个、≤120 的 172 个）
   叶子（无 call）148（非 8bff）
 ```
 
-本轮 1 个新匹配是 CSound::Stop（`0x48bfe0`，128B，/O2），DirectSound 接口虚调用与 WAV 文件关闭，见 STATUS 本轮说明。
+本轮 1 个新匹配是 CWaveFile::ResetFile（`0x48c680`，244B，/O2），内存/文件模式复位与 SetFilePointer，见 STATUS 本轮说明。
 
 ---
 

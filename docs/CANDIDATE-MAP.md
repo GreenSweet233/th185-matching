@@ -1064,3 +1064,18 @@ unmatched   1259
 
 - P1 = **392 / 416 = 94.2%**；二进制覆盖 **416 / 1675 = 24.84%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch99 新增 **1 个 CSound::Stop**：`0x48bfe0`（128B，/O2），DirectSound 接口 +0x34/+0x48 vtable 调用、WAV 关闭；
+
+---
+
+## 2026-12-17 第 182 轮更新（Batch100 之后）
+
+```
+targets     1675（全部可识别函数）
+known        417（//@witness 已声明 = P1 目标）
+unmatched   1258
+  含 call    1036（其中 669 个不带 8bff；长度 ≤70 的 86 个、≤120 的 172 个）
+  叶子（无 call）148（非 8bff）
+```
+
+- P1 = **393 / 417 = 94.2%**；二进制覆盖 **417 / 1675 = 24.90%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch100 新增 **1 个 CWaveFile::ResetFile**：`0x48c680`（244B，/O2），内存/文件模式重置、SetFilePointer、ck_size；
