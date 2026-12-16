@@ -1774,5 +1774,14 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 
 - `0x00473810`（126B，`AnmManager::release_textures`）：按 TH16 `AnmTextures.cpp` 重建后，v141 与 v143 `/MT /O2 /GS- /Oy-` 均 **126B MATCH**；v142 同源 130B（内层循环 d3d/texture 寄存器角色为 edx/ecx，多保留 anm 的 mov）；未写入 src，提案候选（记入 v143 侧）。
 
+### 31.9 第 167 轮新增近失配（2026-12-16）
+
+| 地址 | 目标 | 最佳结果 | 残差 |
+|---|---:|---|---|
+| `0x004314C0` | 162 | TH16 `InputState::update` 源 v142 163B（显式 count 局部时 158B） | 目标将 bits 放 ebx、mask 放 edx、hold 计数放 ecx，并在 inc total 前把 hold 读入 ecx；v142 源分配为 bits=edx/mask=ecx/hold=esi 或 bits=ebx/mask=ecx/count=edx；v141 157B、v143 159B，均不匹配 |
+| `0x0048AA10` | 133 | TH16 `AnmVm::search_children` v142 142B / `return child` 136B | 目标递归后 reload child 到 ecx 并复用返回；v142 把 `return node->entry` 单独发射 `mov eax,[esi]` 尾路径，换 `return child` 则寄存器重排（esi/edi 对调）|
+
+以上均未写入 src。
+
 
 
