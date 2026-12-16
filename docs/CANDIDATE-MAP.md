@@ -828,12 +828,12 @@ unmatched   1284
 
 ```
 targets     1675（全部可识别函数）
-known        394（//@witness 已声明 = P1 目标）
-unmatched   1281
-  含 call    1058（其中 691 个不带 8bff；长度 ≤70 的 86 个、≤120 的 178 个）
+known        395（//@witness 已声明 = P1 目标）
+unmatched   1280
+  含 call    1057（其中 690 个不带 8bff；长度 ≤70 的 86 个、≤120 的 177 个）
   叶子（无 call）149（非 8bff）
 ```
 
-- P1 = **370 / 394 = 93.9%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
-- Batch84 新增 **3 个 FileSystem 函数**：`0x4022f0` file_write（310B）、`0x402430` file_create（182B）、`0x402560` file_read（87B），全部来自 TH16 `FileSystem.cpp` 源码。
+- P1 = **371 / 395 = 93.9%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch84 新增 **4 个 FileSystem 函数**：`0x4022f0` file_write（310B）、`0x402430` file_create（182B）、`0x4024f0` write_to_file（99B）、`0x402560` file_read（87B），全部来自 TH16 `FileSystem.cpp` 源码。
 - 关键：`g_CriticalSections84` / `Section84` 使用独立类型名避免 G1 跨 TU 名称冲突；WinAPI 调用的重定位字节由比较器忽略；Batch84 不包含 windows.h/cstdlib，避免 G3 按行号误计头文件内联函数分支。

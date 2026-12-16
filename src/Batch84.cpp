@@ -91,6 +91,25 @@ int __fastcall file_create_402430(const char* path) {
 }
 
 // ===========================================================================
+// 向 g_file 写缓冲（0x004024F0，99 字节，/O2）
+// ===========================================================================
+//@witness func=0x004024F0 kind=free
+int __fastcall file_write_buffered_4024f0(const void* data, int size) {
+    if (g_file == (void*)-1) return -1;
+    unsigned long written;
+    WriteFile(g_file, data, (unsigned long)size, &written, 0);
+    if ((unsigned long)size != written) {
+        CloseHandle(g_file);
+        if (g_CriticalSections84.enabled) {
+            LeaveCriticalSection(&g_CriticalSections84.cs[2]);
+            g_CriticalSections84.depth[2]--;
+        }
+        return -2;
+    }
+    return 0;
+}
+
+// ===========================================================================
 // 读取文件（0x00402560，87 字节，/O2）
 // ===========================================================================
 //@witness func=0x00402560 kind=free

@@ -9,15 +9,15 @@
 
 ## 一、一句话现状
 
-**394 个函数有源码，其中 370 个通过 P1 逐字节比对（93.9%）。**
+**395 个函数有源码，其中 371 个通过 P1 逐字节比对（93.9%）。**
 **剩余 24 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        370 / 394  = 93.9%
+P1        371 / 395  = 93.9%
 G1         PASS（325 definitions / 341 instances）
 G3         FAIL（6 项 source_fully_unrolled：U21 5 项共享尾部块 + 0x48F795）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（394 / 1675 = 23.52%）
+G2         INCOMPLETE（395 / 1675 = 23.58%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
@@ -28,17 +28,18 @@ G5 / G6    INCOMPLETE
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
     → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 360 / 384
-    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394（Batch84，本轮 +3 个地址）
+    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395（Batch84，本轮 +4 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch84，3 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch84，4 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
 | `0x004022F0` | 310 | file_write：CreateFileA + WriteFile，失败/写入不完整分支打印日志 |
 | `0x00402430` | 182 | file_create：清除错误后创建全局 g_file，失败打印 FormatMessage 日志 |
+| `0x004024F0` | 99 | write_to_file：向已打开的 g_file 写入，短写时 CloseHandle/LEAVE_CS 并返回 -2 |
 | `0x00402560` | 87 | file_read：按 size 分配并 ReadFile 到缓冲区 |
 
 关键点：
@@ -47,7 +48,7 @@ G5 / G6    INCOMPLETE
 - 文件写入/创建把 `ENTER_CS(2)` / `LEAVE_CS(2)` 展开为显式 if 块；`zun_log` 声明在 hpp 的 extern 行，保证 check_bytes 提取时可见；
 - `g_file` 与 `g_CriticalSections84` 都用 `extern "C"` 单行声明；重定位字节由比较器忽略，但结构偏移和指令顺序必须一致；
 - 为避免 G3 按行号统计时把 `<windows.h>`/`<cstdlib>` 内联函数的分支误算进本函数，Batch84 不包含这些头文件，改为自声明 WinAPI 原型和数值常量；
-- 三个函数在 v142 `/O2` 下分别达到 310/182/87 字节 P1 MATCH。
+- 四个函数在 v142 `/O2` 下分别达到 310/182/99/87 字节 P1 MATCH。
 
 ### 上一轮保留
 
@@ -106,13 +107,13 @@ G5 / G6    INCOMPLETE
 
 ```
 targets     1675（全部可识别函数）
-known        394（//@witness 已声明 = P1 目标）
-unmatched   1281
-  含 call    1058（其中 691 个不带 8bff；长度 ≤70 的 86 个、≤120 的 178 个）
+known        395（//@witness 已声明 = P1 目标）
+unmatched   1280
+  含 call    1057（其中 690 个不带 8bff；长度 ≤70 的 86 个、≤120 的 177 个）
   叶子（无 call）149（非 8bff）
 ```
 
-本轮 3 个新匹配是 TH16 `FileSystem.cpp` 的 `file_write`/`file_create`/`file_read`（`0x4022f0`/`0x402430`/`0x402560`，/O2），见 STATUS 本轮说明。
+本轮 4 个新匹配是 TH16 `FileSystem.cpp` 的 `file_write`/`file_create`/`write_to_file`/`file_read`（`0x4022f0`/`0x402430`/`0x4024f0`/`0x402560`，/O2），见 STATUS 本轮说明。
 
 ---
 
