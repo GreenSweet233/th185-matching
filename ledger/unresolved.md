@@ -1808,6 +1808,15 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 | `0x0048F230` | 135 | 按 TH16 `get_float_arg_ptr` 源重建；**v143 MATCH 135B**；v142 135B | v143 与目标一致：目标把 `ins` 指针直接构造成 `edi=bytecode+0x10+offset`；v142 先 `lea edi,[edx+0x10]` 再 `add edi,bytecode`；v141 139B；未收入 src，提案 v143 候选 |
 | `0x0048F1C0` | 109 | 按目标固定 index=0 的 `get_int_arg_ptr` 源重建，v142 109B | 长度相同；目标把 `&variable_mask` 折叠进 `edi`、args 指针放 `edx`（`lea edi,[esi+0x18]` / `lea edx,[esi+0x20]`）并 push edi；v142 用 eax 保存 var_mask 指针、无 push edi |
 
+### 31.14 第 180 轮新增近失配（2026-12-17）
+
+| 地址 | 目标 | 最佳结果 | 残差 |
+|---|---:|---|---|
+| `0x00424490` | 172 | TH16 `StageInner::set_sky_interp` 重建（CameraSky 28B 布局 + ZunTimer reset）v142 171B | 仅剩 reset 的 control 寄存器：目标 `mov edx,[ecx+0x1e8]; test dl,1; or edx,1; ... mov [ecx+0x1e8],edx`，v142 用 eax（`test al,1` 2B vs 目标 3B）；使用 volatile current 才能保留目标的两处 current=0 store；v141/v143 同样 171B |
+| `0x0046A0C0` | 228 | TH16 `PopupManager::generate_small_score_popup` 重建（next_index +0x10、strings +0x624 stride 0x48、digits +0、active +0x3c、num_digits +0x3d、time +0x20..0x30）v142 219B | 数字循环中 n 在 v142 为 edx、目标为 eax（导致 `test eax`/`880430`/`inc eax` 与 `42` 等序列不同）；另 reset 初始化分支目标保留重复 current=0 store（volatile current 可保留），且目标用 4-byte nop 对齐循环 |
+
+以上均未写入 src。
+
 以上均未写入 src。
 
 以上均未写入 src。
