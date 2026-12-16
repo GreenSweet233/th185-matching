@@ -1795,6 +1795,14 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 |---|---:|---|---|
 | `0x0048F100` | 183 | 按目标偏移重建 `EclRunContext::get_int_arg_given_value`；原始 TH16 双 bound 源 v142 173B，简化为 `value >= -100` 后 v142 163B | 目标将 `ins` 折叠为 `&variable_mask`（invalid 时 eax=8，读 `[eax]`）并按 `value` 单次范围检查；简化源已得到该折叠，但目标还有额外的 `lea ecx,[esi+0xc]` 与栈槽/尾路径形态，v142 仍相差约 20B，未能收入 |
 
+### 31.12 第 172 轮新增近失配（2026-12-17）
+
+| 地址 | 目标 | 最佳结果 | 残差 |
+|---|---:|---|---|
+| `0x0048F010` | 233 | 按 TH16 `EclRunContext::get_float_arg`（target 实际为单参数 float 版本）重建，v142 242B | 目标无局部栈槽、用 xmm0/xmm1 完成 float 返回及 cvtdq2ps；v142 多 `push ecx` 帧、float union 返回走 x87 `fld/fstp`，且 global 虚调用返回路径不同 |
+
+以上均未写入 src。
+
 以上均未写入 src。
 
 以上均未写入 src。
