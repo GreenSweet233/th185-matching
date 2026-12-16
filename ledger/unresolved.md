@@ -1827,6 +1827,14 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 |---|---:|---|---|
 | `0x0048C060` | 90 | TH16 `CStreamingSound` 构造函数（基类 CSound 调用 + notify/状态字段）v142 继承与外部基构造两种写法 84/85B | 目标基构造调用第三参为 `push ecx`（this）而非常量1，且带局部帧、this 溢出 `[ebp-4]` 与 `mov esp,ebp`；v142 无帧，第三参按实参生成 `6a01` 或缺帧，压缩尺寸 84/85B |
 
+### 31.17 第 187 轮新增近失配（2026-12-17）
+
+| 地址 | 目标 | 最佳结果 | 残差 |
+|---|---:|---|---|
+| `0x0046BED0` | 110 | TH16 `TitleInf::create` 重建（`new TitleInf` + g_frame_pacing.mode=0 + 内联 ThreadInf::restart + _beginthreadex）v142 100B（raw alloc+construct）/108B（new） | 主体已逐条对齐；目标带 `push ebp/mov ebp,esp/push ecx` 帧并把 new 结果溢出 `[ebp-4]`（未见后续 load），且 new 无空指针检查；v142 无帧、无该溢出，new 版本还带 `test eax; je` 与空指针分支 |
+
+以上均未写入 src。
+
 以上均未写入 src。
 
 以上均未写入 src。
