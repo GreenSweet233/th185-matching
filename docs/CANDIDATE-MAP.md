@@ -1004,3 +1004,18 @@ unmatched   1269
 
 - P1 = **382 / 406 = 94.1%**；二进制覆盖 **406 / 1675 = 24.24%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch95 新增 **1 个 wrapper EclRunContext::get_int_arg_given_value**：`0x440100`（172B，/O2），wrapper +0x5590 → Inner +0xc → ctx；
+
+---
+
+## 2026-12-17 第 177 轮更新（Batch96 之后）
+
+```
+targets     1675（全部可识别函数）
+known        412（//@witness 已声明 = P1 目标）
+unmatched   1263
+  含 call    1041（其中 674 个不带 8bff；长度 ≤70 的 86 个、≤120 的 174 个）
+  叶子（无 call）148（非 8bff）
+```
+
+- P1 = **388 / 412 = 94.2%**；二进制覆盖 **412 / 1675 = 24.60%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch96 新增 **6 个 Manager 删除析构**：`0x44ce20`、`0x45d350`、`0x469a20`、`0x459220`、`0x4218e0`、`0x470b80`（194–205B，/O2），复用 unregister_locked 模板；
