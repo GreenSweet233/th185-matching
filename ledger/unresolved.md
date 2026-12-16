@@ -1845,6 +1845,12 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 |---|---:|---|---|
 | `0x00401150` / `0x00401200` | 171 | TH16 `UpdateFuncRegistry::register_on_tick/draw` 重建；**v143 均 171B MATCH**；v142 171B | v143 精确匹配目标 `f` 在 `edi`、`priority` 在 `esi`；v142 相反（esi=f、edi=priority）；v141 172B；未收入 src，加入 v143 提案候选 |
 
+### 31.20 第 194 轮新增近失配（2026-12-17）
+
+| 地址 | 目标 | 最佳结果 | 残差 |
+|---|---:|---|---|
+| `0x00467BF0` | 78 | TH16 `ReplayManager::set_end_stage` 重建（`_time64(&info->timestamp)`、`info->stage = extra_stage ? extra_stage+8 : g_Globals.stage_num`、return 0）v142 73B | 指令序列与分支完全一致；目标多 `push ecx` 帧、两端均有 `mov esp,ebp`；v142 无帧（push ecx 局部槽无写入，推测帧/对齐决策差异），73B vs 78B |
+
 以上均未写入 src。
 
 以上均未写入 src。

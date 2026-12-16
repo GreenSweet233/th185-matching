@@ -48,6 +48,7 @@
 - `0x0048BF60` `CSound::SetVolume`（目标 114B）：目标在非零分支先加载 `m_apDSBuffer`，调用形态 `push eax(volume); push ecx(buffer); call [edx+0x3c]`、else 直接 `push -10000`；v142 同源要么把数组指针提升出分支（111B）、要么把 volume+5000 提前并交换 buffer/vtable 寄存器（116B）。
 - `0x00424490` `StageInner::set_sky_interp`（目标 172B）：`ZunTimer::reset` 的 control 变量目标用 `edx`（`test dl,1`），v142/v141/v143 均用 `eax`（`test al,1`），171B vs 172B。
 - `0x00463650` `ZunTimer::set(60)`（目标 81B）：同上，目标用 `edx`，v142/v141/v143 均用 `eax`，80B vs 81B。
+- `0x00467BF0` `ReplayManager::set_end_stage`（目标 78B）：指令与分支已一致，目标多 `push ecx` 帧与两处 `mov esp,ebp`；v142 73B（无帧）。
 - 注：`0x00401150` / `0x00401200`（`register_on_tick/draw`，目标 171B）已实测 **v143 MATCH**，归入工具链版本提案，不归 LTCG。
 
 这些残差都指向「跨函数可见性 / 全局寄存器分配 / LTCG 优化」而非单函数源码缺失，支持本提案的验证模式。
