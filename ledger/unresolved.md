@@ -1821,6 +1821,14 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 |---|---:|---|---|
 | `0x0048BF60` | 114 | 按 TH16 `CSound::SetVolume` 重建（DSBuffer 虚接口 `+0x3c SetVolume`，bgm_volume/100 曲线 +5000/-5000），v142 111B / 116B | 分支返回/公共返回两种写法均差：目标先加载 `m_apDSBuffer[0]` 再算 volume+5000，调用形态 `push eax(volume); push ecx(buffer); call [edx+0x3c]`、else 直接 `push -10000`；v142 将数组指针提前到分支外（111B）或把 volume+5000 提前、buffer 后置且寄存器对调（116B） |
 
+### 31.16 第 185 轮新增近失配（2026-12-17）
+
+| 地址 | 目标 | 最佳结果 | 残差 |
+|---|---:|---|---|
+| `0x0048C060` | 90 | TH16 `CStreamingSound` 构造函数（基类 CSound 调用 + notify/状态字段）v142 继承与外部基构造两种写法 84/85B | 目标基构造调用第三参为 `push ecx`（this）而非常量1，且带局部帧、this 溢出 `[ebp-4]` 与 `mov esp,ebp`；v142 无帧，第三参按实参生成 `6a01` 或缺帧，压缩尺寸 84/85B |
+
+以上均未写入 src。
+
 以上均未写入 src。
 
 以上均未写入 src。
