@@ -1079,3 +1079,18 @@ unmatched   1258
 
 - P1 = **393 / 417 = 94.2%**；二进制覆盖 **417 / 1675 = 24.90%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch100 新增 **1 个 CWaveFile::ResetFile**：`0x48c680`（244B，/O2），内存/文件模式重置、SetFilePointer、ck_size；
+
+---
+
+## 2026-12-17 第 184 轮更新（Batch101 之后）
+
+```
+targets     1675（全部可识别函数）
+known        418（//@witness 已声明 = P1 目标）
+unmatched   1257
+  含 call    1035（其中 668 个不带 8bff；长度 ≤70 的 86 个、≤120 的 172 个）
+  叶子（无 call）148（非 8bff）
+```
+
+- P1 = **394 / 418 = 94.3%**；二进制覆盖 **418 / 1675 = 24.96%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch101 新增 **1 个 CStreamingSound::Reset**：`0x48c480`（224B，/O2），内联 DSoundBufferRestore 循环、FillBufferWithSound、ResetFile、SetCurrentPosition；
