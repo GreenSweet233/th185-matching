@@ -899,3 +899,18 @@ unmatched   1276
 
 - P1 = **375 / 399 = 94.0%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch88 新增 **1 个 ThreadInf::join_if_running**：`0x402c30`（126B，/O2），一个 WaitForSingleObject 等待循环；
+
+---
+
+## 2026-12-16 第 159 轮更新（Batch89 之后）
+
+```
+targets     1675（全部可识别函数）
+known        400（//@witness 已声明 = P1 目标）
+unmatched   1275
+  含 call    1052（其中 685 个不带 8bff；长度 ≤70 的 86 个、≤120 的 176 个）
+  叶子（无 call）149（非 8bff）
+```
+
+- P1 = **376 / 400 = 94.0%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch89 新增 **1 个 get_wav_chunk**：`0x478e70`（88B，/O2），WAV 块解析循环；
