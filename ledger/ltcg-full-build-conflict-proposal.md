@@ -41,6 +41,17 @@
 - `0x4915B2`（51B）：源与目标基本一致，但 G3 因共享返回块回跳多报 1 个循环，暂不能收。
 - `0x428050/0x440800/0x440B50`、`0x405930`、`0x49E2D2` 等的 1 字节/寄存器角色差异，也符合「编译器/链接器全局决策」而非源码缺口。
 
+### 4. 新表达式 / 参数常量 / 寄存器选择残差（第 184–190 轮补充）
+
+- `0x0046BED0` `TitleInf::create`（目标 110B）：目标 `new TitleInf` 后无空指针检查，带 `push ebp/mov ebp,esp/push ecx` 帧并把分配结果写入 `[ebp-4]`（未见 load），结尾 `mov esp,ebp`；v142 `new` 源 108B（有 `test eax; je` 空指针分支，无帧、无 spill），raw alloc+construct 源 100B。
+- `0x0048C060` `CStreamingSound` 构造（目标 90B）：源基类参数第三参为常量 `1`，目标基类调用实际 `push ecx`（this）；并带局部帧、this 溢出 `[ebp-4]`、`mov esp,ebp`；v142 对应写法为 84B（this）或 85B（字面量 `1`），无帧。
+- `0x0048BF60` `CSound::SetVolume`（目标 114B）：目标在非零分支先加载 `m_apDSBuffer`，调用形态 `push eax(volume); push ecx(buffer); call [edx+0x3c]`、else 直接 `push -10000`；v142 同源要么把数组指针提升出分支（111B）、要么把 volume+5000 提前并交换 buffer/vtable 寄存器（116B）。
+- `0x00424490` `StageInner::set_sky_interp`（目标 172B）：`ZunTimer::reset` 的 control 变量目标用 `edx`（`test dl,1`），v142/v141/v143 均用 `eax`（`test al,1`），171B vs 172B。
+- `0x00463650` `ZunTimer::set(60)`（目标 81B）：同上，目标用 `edx`，v142/v141/v143 均用 `eax`，80B vs 81B。
+- 注：`0x00401150` / `0x00401200`（`register_on_tick/draw`，目标 171B）已实测 **v143 MATCH**，归入工具链版本提案，不归 LTCG。
+
+这些残差都指向「跨函数可见性 / 全局寄存器分配 / LTCG 优化」而非单函数源码缺失，支持本提案的验证模式。
+
 ## 若获批的最小实现路径
 
 1. 新增只读校验脚本（如 `tools/check_bytes_ltcg.py`）或 `check_bytes.py` 的显式 `--ltcg` 模式；
@@ -51,5 +62,5 @@
 ## 当前状态
 
 - 本提案**未改动**任何 `tools/`、`toolchain.lock` 或 `src/`；
-- 当前 P1 保持 **360 / 384（93.8%）**，DIFF 24；
+- 当前 P1 保持 **395 / 419（94.3%）**，DIFF 24；
 - 等待人类决定是否允许扩展 LTCG 校验模式。
