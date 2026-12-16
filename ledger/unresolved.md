@@ -1815,6 +1815,14 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 | `0x00424490` | 172 | TH16 `StageInner::set_sky_interp` 重建（CameraSky 28B 布局 + ZunTimer reset）v142 171B | 仅剩 reset 的 control 寄存器：目标 `mov edx,[ecx+0x1e8]; test dl,1; or edx,1; ... mov [ecx+0x1e8],edx`，v142 用 eax（`test al,1` 2B vs 目标 3B）；使用 volatile current 才能保留目标的两处 current=0 store；v141/v143 同样 171B |
 | `0x0046A0C0` | 228 | TH16 `PopupManager::generate_small_score_popup` 重建（next_index +0x10、strings +0x624 stride 0x48、digits +0、active +0x3c、num_digits +0x3d、time +0x20..0x30）v142 219B | 数字循环中 n 在 v142 为 edx、目标为 eax（导致 `test eax`/`880430`/`inc eax` 与 `42` 等序列不同）；另 reset 初始化分支目标保留重复 current=0 store（volatile current 可保留），且目标用 4-byte nop 对齐循环 |
 
+### 31.15 第 183 轮新增近失配（2026-12-17）
+
+| 地址 | 目标 | 最佳结果 | 残差 |
+|---|---:|---|---|
+| `0x0048BF60` | 114 | 按 TH16 `CSound::SetVolume` 重建（DSBuffer 虚接口 `+0x3c SetVolume`，bgm_volume/100 曲线 +5000/-5000），v142 111B / 116B | 分支返回/公共返回两种写法均差：目标先加载 `m_apDSBuffer[0]` 再算 volume+5000，调用形态 `push eax(volume); push ecx(buffer); call [edx+0x3c]`、else 直接 `push -10000`；v142 将数组指针提前到分支外（111B）或把 volume+5000 提前、buffer 后置且寄存器对调（116B） |
+
+以上均未写入 src。
+
 以上均未写入 src。
 
 以上均未写入 src。
