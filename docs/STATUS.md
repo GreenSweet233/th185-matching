@@ -92,7 +92,7 @@ G5 / G6    INCOMPLETE
 | U27 | 寄存器分配 / 条件返回布局差异 | 第 4-6 轮新增 `0x00405930`、`0x0045DE30`、`0x00433F60`、`0x004914BA`、`0x004282B0`、`0x004283B0`、`0x004710B0`（`0x00471080`/`F0` 已在 Batch78 匹配）、`0x0048F6D3`、`0x00424000`、`0x0043FE00`、`0x0049443F` 等 |
 | U28 | **G3 `loop_count_mismatch` 误报（被拒候选）** | `0x0048F71F`（共享尾声回跳）；`0x00421CF0` 已在 Batch82 用 memcpy 解决 |
 | U29 | **`function_extent` 回溯吞掉前置跳转表**（工具边界）| `0x00473650`（24 字节构造体与源模型字节一致，但 extent 从 0x47361b 起算 77 字节）|
-| U30 | **G3 对 strcpy/strlen 内联的 source_fully_unrolled 误报（被拒候选）** | `0x0045AD40`（P1 MATCH 124 字节，但源码 0 循环 vs 二进制 2 回边）|
+| U30 | **G3 对 strcpy/strlen 内联的 source_fully_unrolled 误报（被拒候选）** | `0x0045AD40`（P1 MATCH 124 字节）、`0x00471750`（P1 MATCH 68 字节）；源码 0 循环 vs 二进制 2 回边 |
 
 > 各类详情见 `ledger/unresolved.md`。U22/U24/U29 修 `check_witness.function_extent` 即可验证；
 > U23/U25/U26/U27 指向「另一版编译器/选项」的整族差异；U28 是 G3 对 rep movsd / 共享尾声回跳的误报。

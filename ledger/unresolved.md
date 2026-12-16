@@ -1621,7 +1621,7 @@ CtorTextObjectX::CtorTextObjectX() {}
 
 ---
 
-## U30：G3 `source_fully_unrolled` 对 `strcpy`/`strlen` 内联的误报（0x0045AD40，2026-12-15 第 10 轮）
+## U30：G3 `source_fully_unrolled` 对 `strcpy`/`strlen` 内联的误报（0x0045AD40 / 0x00471750，2026-12-15 第 10 轮）
 
 - `0x0045AD40`（124 字节，__stdcall，原版带 /GS 栈 cookie）已用 probe 做到逐字节 MATCH：
   `/MT /O2 /GS /Oy-`，源码为局部 `char buf[0x100]` + `strcpy(buf, name)` + `int n = (int)strlen(buf);`
@@ -1633,6 +1633,13 @@ CtorTextObjectX::CtorTextObjectX() {}
 - 按「不新增硬门失败不收」原则，未收入 src，已撤掉该地址的 /GS FLAG_OVERRIDE。
   （之后改为收入 P1+G1+G3+G4 全过的 0x0045C9F0 两段转发包装，见 Batch52。）
 - 如未来 G3 能识别「外部 helper 内联产生的回边」，则该函数可按上述源码 + /GS 直接恢复。
+
+- 第二个同源案例 `0x00471750`（68 字节，`__stdcall`，**默认 /O2 无 /GS**）也 P1 MATCH：
+  源码 `char* p = (char*)malloc(strlen(s) + 1); if (p) strcpy(p, s); return p;`，
+  其中 `strlen` 和 `strcpy` 被编译器分别内联成两个循环；
+- 源码循环 0 vs 二进制 2 条回边，会被 G3 判 `source_fully_unrolled`；
+  手写 strlen/strcpy 循环在 P1 中分别得到 59–67 字节，未能复现目标的 68 字节循环形态；
+- 按同样原则不收入 src，保留为 G3 误报候选。
 
 
 ---
