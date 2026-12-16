@@ -35,6 +35,12 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 
 目标首部（`0x49CD9B`）：`8b4120 83f802 7504 c6412400 83f803 740a 83f804 7405 83f808 7504 c6412401 c3`。
 
+`0x0048C780`（133B，`CWaveFile::open_bgm`）：
+
+- 按目标重建 `Outer93::open_bgm`：读取 `wave = this->wave`；检查 is_reading_from_memory；file 无效时 `Open(filename, track, this)`；设置 `looped=0`、`track`，调用 `debug_log_48c910`、`ResetFile(0,offset)`、复制 `ck_size` 到 `dwSize`；
+- v141 `/MT /O2 /GS- /Oy-`：**133B MATCH**（`push edi` 在首个早退检查之后，shrink-wrap 与目标一致）；
+- v142/v143 同源：123B（`push edi` 被提前到函数入口，两处早退都需 pop edi）。
+
 ### 2. v143 精确匹配、v142 少 2 字节
 
 `0x00404CE0`（43B，双向链表 unlink）：
@@ -150,15 +156,15 @@ unsigned short Rng::rand_u16() {
 1. `toolchain.lock` 记录 v141、v143 的路径/版本/hash（只读证据）；
 2. `tools/check_bytes.py` 增加 `COMPILER_OVERRIDES`（地址 → 编译器路径/包含目录）；默认仍是 v142；
 3. 只为已实测匹配的地址添加 override：
-   - v141：`0x0049CD9B`、`0x0049CDBB`
+   - v141：`0x0049CD9B`、`0x0049CDBB`、`0x0048C780`
    - v143：`0x00404CE0`、`0x0045DE30`、`0x0045DE80`、`0x00470FD0`、`0x00402790`、`0x00401610`、`0x00468AF0`
-4. 以当前基线 380/404 计，获批后 P1 变为 **389/413**（九个地址新增 witness），其余已有 witness 的编译器路径不变。
+4. 以当前基线 380/404 计，获批后 P1 变为 **390/414**（十个地址新增 witness），其余已有 witness 的编译器路径不变。
 
 ## 不实施的理由 / 当前风险
 
 - 当前工具链锁定 v142；未经人类批准，不得改 `tools/check_bytes.py` / `toolchain.lock`。
-- 该提案只增加 9 个已实测可匹配的函数；潜在收益有限，但能证明原版二进制混有不同 MSVC 版本产物。
-- 在获批前，`0x49CD9B`、`0x49CDBB`、`0x404CE0`、`0x45DE30`、`0x45DE80`、`0x470FD0`、`0x402790`、`0x401610`、`0x468AF0` 保持 unmatched，不写入 `src/`。
+- 该提案只增加 10 个已实测可匹配的函数；潜在收益有限，但能证明原版二进制混有不同 MSVC 版本产物。
+- 在获批前，`0x49CD9B`、`0x49CDBB`、`0x48C780`、`0x404CE0`、`0x45DE30`、`0x45DE80`、`0x470FD0`、`0x402790`、`0x401610`、`0x468AF0` 保持 unmatched，不写入 `src/`。
 
 ### 4. TH16 仓库的独立证据：`/GL` + `/LTCG` 会改变寄存器约定
 

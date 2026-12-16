@@ -1766,5 +1766,9 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 
 以上均未写入 src。
 
+### 31.7 第 165 轮新增工具链版本证据（2026-12-16）
+
+- `0x0048C780`（133B，`CWaveFile::open_bgm`）：按 `CWaveFile::Open` 行为重建目标函数后，v141 `/MT /O2 /GS- /Oy-` **133B MATCH**；v142/v143 同源 123B（`push edi` 提前，两处早退都需 pop edi）；未写入 src，提案候选。
+
 
 
