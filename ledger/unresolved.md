@@ -1805,7 +1805,7 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 
 | 地址 | 目标 | 最佳结果 | 残差 |
 |---|---:|---|---|
-| `0x0048F230` | 135 | 按 TH16 `get_float_arg_ptr` 源重建，v142 135B | 长度相同；目标把 `ins` 指针直接构造成 `edi=bytecode+0x10+offset`（`mov edi,[...]; add edi,0x10; add edi,edx`），v142 先 `lea edi,[edx+0x10]` 再 `add edi,bytecode`；语义等价但字节序不同 |
+| `0x0048F230` | 135 | 按 TH16 `get_float_arg_ptr` 源重建；**v143 MATCH 135B**；v142 135B | v143 与目标一致：目标把 `ins` 指针直接构造成 `edi=bytecode+0x10+offset`；v142 先 `lea edi,[edx+0x10]` 再 `add edi,bytecode`；v141 139B；未收入 src，提案 v143 候选 |
 | `0x0048F1C0` | 109 | 按目标固定 index=0 的 `get_int_arg_ptr` 源重建，v142 109B | 长度相同；目标把 `&variable_mask` 折叠进 `edi`、args 指针放 `edx`（`lea edi,[esi+0x18]` / `lea edx,[esi+0x20]`）并 push edi；v142 用 eax 保存 var_mask 指针、无 push edi |
 
 以上均未写入 src。
