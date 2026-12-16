@@ -869,3 +869,18 @@ unmatched   1278
 
 - P1 = **373 / 397 = 93.9%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch86 新增 **1 个回调注销方法**：`0x478690`（176B，/O2），对齐 TH16 `UpdateFunc.h` 的 `unregister_locked` 内联逻辑；
+
+---
+
+## 2026-12-16 第 157 轮更新（Batch87 之后）
+
+```
+targets     1675（全部可识别函数）
+known        398（//@witness 已声明 = P1 目标）
+unmatched   1277
+  含 call    1054（其中 687 个不带 8bff；长度 ≤70 的 86 个、≤120 的 177 个）
+  叶子（无 call）149（非 8bff）
+```
+
+- P1 = **374 / 398 = 93.9%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch87 新增 **1 个 SoundManager::stop_threads**：`0x478750`（170B，/O2），两个等待循环与线程句柄关闭；
