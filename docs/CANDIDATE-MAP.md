@@ -929,3 +929,18 @@ unmatched   1274
 
 - P1 = **377 / 401 = 94.0%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch90 新增 **1 个 Supervisor::start_thread**：`0x45af80`（126B，/O2），CS 保护下 join + 创建线程；
+
+---
+
+## 2026-12-16 第 161 轮更新（Batch91 之后）
+
+```
+targets     1675（全部可识别函数）
+known        402（//@witness 已声明 = P1 目标）
+unmatched   1273
+  含 call    1051（其中 684 个不带 8bff；长度 ≤70 的 86 个、≤120 的 176 个）
+  叶子（无 call）148（非 8bff）
+```
+
+- P1 = **378 / 402 = 94.0%**；二进制覆盖 **402 / 1675 = 24.00%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch91 新增 **1 个 AnmManager::disable_vms_from_anm_file**：`0x48a700`（131B，/O2），world/ui 双链表遍历；
