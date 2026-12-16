@@ -1858,6 +1858,15 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 | `0x00401E90` | 272 | TH16 `zun_decrypt`（`__fastcall`，data/size 在 ecx/edx，其余栈参）重建；调整 `out`/`copy_size` 声明顺序后 v142 273B | 主体接近；目标帧 `sub esp,0x14`（5 个局部槽：data/out/remaining/copy_size/tmp），v142 帧 `sub esp,0x10`（少 1 槽）；`copy_size`/`tmp` 槽复用与 `in`/`limit` 寄存器分配不同 |
 | `0x00401FA0` | 271 | TH16 `zun_encrypt` 同源重建，v142 273B | 同 zun_decrypt：目标帧 `sub esp,0x14`，v142 `sub esp,0x10`；data/out 已接近，copy_size/tmp 槽与 limit 寄存器分配不同 |
 
+### 31.22 第 199 轮新增近失配（2026-12-17）
+
+| 地址 | 目标 | 最佳结果 | 残差 |
+|---|---:|---|---|
+| `0x00434080` | 27 | 全局 Manager 指针读取后对 +0x4f54/+0x4f55 两个字节清 0；字段用 `volatile unsigned char` 时 v142 20B | 指令体完全一致（`a1` 取全局 + 两条 `c680` 字节存储）；目标另有 `push ebp; mov ebp,esp; push ecx` 与 `mov esp,ebp; pop ebp` 帧（7B），v142 无帧，20B vs 27B |
+| `0x00434180` | 17 | 全局 Manager 指针读取后 `or dword [ptr+0x78],8`；v142 16B | 同样差 `push ecx` 帧（7B）；另目标用 `a1` 直取全局并与内存 OR，v142 使用 `8b0d` 载入指针、读到寄存器再 OR 回写，字段 volatile 与否均不同 |
+
+以上均未写入 src。
+
 以上均未写入 src。
 
 以上均未写入 src。
