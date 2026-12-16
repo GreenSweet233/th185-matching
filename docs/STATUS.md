@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-16（第 85 批匹配后更新）
+> 生成时间：2026-12-16（第 86 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,15 +9,15 @@
 
 ## 一、一句话现状
 
-**396 个函数有源码，其中 372 个通过 P1 逐字节比对（93.9%）。**
+**397 个函数有源码，其中 373 个通过 P1 逐字节比对（93.9%）。**
 **剩余 24 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        372 / 396  = 93.9%
-G1         PASS（328 definitions / 344 instances）
+P1        373 / 397  = 93.9%
+G1         PASS（332 definitions / 348 instances）
 G3         FAIL（6 项 source_fully_unrolled：U21 5 项共享尾部块 + 0x48F795）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（396 / 1675 = 23.64%）
+G2         INCOMPLETE（397 / 1675 = 23.70%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
@@ -28,27 +28,27 @@ G5 / G6    INCOMPLETE
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
     → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 360 / 384
-    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396（Batch85，本轮 +1 个地址）
+    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397（Batch86，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch85，1 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch86，1 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x00402800` | 139 | Rng::rand_u32：两次 16 位步进并返回 `a<<16|b`，CS_RNG 临界区保护 |
+| `0x00478690` | 176 | 注销两个 UpdateFunc 回调：内联 unregister_locked 的 CS_UPDATE_FUNC_REGISTRY 保护 |
 
 关键点：
 
-- 对齐 TH16 `Rng::rand_u32` 源码：`generation_count` 在 `+4`，`seed` 在 `+0`；两次 `(seed ^ 0x9630) - 0x6553` 并旋转 2 位；
-- 临界区使用 `g_CriticalSections85.cs[10]`；Batch85.hpp 定义 24B `Section85` 与 `CriticalSections85`，WinAPI 只用自声明原型，避免 G3 行号误计头文件分支；
-- `Rng` 仅含 `seed`/`generation_count`/`rand_u32` 三个元素，v142 `/O2` 生成 139B 逐字节 MATCH；
-- 同族 `0x402790` Rng::rand_u16 在 v141/v143 下匹配 103B，v142 为 101B（已记录为工具链版本证据）。
+- 对齐 TH16 `ScreenEffect` 类析构逻辑：对 `on_tick` 和 `on_draw` 分别执行 `unregister_locked`；
+- `unregister_locked` 内联：若回调非空则进入 `CS_UPDATE_FUNC_REGISTRY`（`cs[0]`），调用 `unregister(f)`，再离开临界区；
+- 目标函数由 thiscall 成员实现，但源码采用 `Owner86::cleanup()` 方法形式，v142 `/O2` 生成与目标一致的 176B；此前以析构函数名写入会因 check_bytes 的成员识别正则不识别 `~` 而无法带入 hpp 类型；
+- 使用独立 `Owner86` / `UpdateFuncRegistry86` 类型名，调用 `unregister` 外部方法的相对地址由重定位掩码处理。
 
 ### 上一轮保留
 
-- Batch84 的四个 FileSystem 函数（`0x4022f0`/`0x402430`/`0x4024f0`/`0x402560`）、Batch83 的 `0x402270`，以及 Batch82/81/80/79/78/77 的既有匹配仍在 src。
+- Batch85 的 `0x402800`、Batch84 的四个 FileSystem 函数（`0x4022f0`/`0x402430`/`0x4024f0`/`0x402560`）、Batch83 的 `0x402270`，以及 Batch82/81/80/79/78/77 的既有匹配仍在 src。
 - 第 72 轮工具链版本 conflict proposal（ledger/toolchain-version-conflict-proposal.md，待裁决）。
 - DIFF 仍 24（fsincos 19 / 8bff 5）。
 
@@ -103,13 +103,13 @@ G5 / G6    INCOMPLETE
 
 ```
 targets     1675（全部可识别函数）
-known        396（//@witness 已声明 = P1 目标）
-unmatched   1279
-  含 call    1056（其中 689 个不带 8bff；长度 ≤70 的 86 个、≤120 的 177 个）
+known        397（//@witness 已声明 = P1 目标）
+unmatched   1278
+  含 call    1055（其中 688 个不带 8bff；长度 ≤70 的 86 个、≤120 的 177 个）
   叶子（无 call）149（非 8bff）
 ```
 
-本轮 1 个新匹配是 TH16 `Rng.cpp` 的 `Rng::rand_u32`（`0x402800`，139B，/O2），见 STATUS 本轮说明。
+本轮 1 个新匹配是 TH16 `UpdateFunc.h` 的 `unregister_locked` 内联析构逻辑（`0x478690`，176B，/O2），见 STATUS 本轮说明。
 
 ---
 

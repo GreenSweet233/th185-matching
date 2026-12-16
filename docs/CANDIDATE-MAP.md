@@ -844,9 +844,9 @@ unmatched   1280
 
 ```
 targets     1675（全部可识别函数）
-known        396（//@witness 已声明 = P1 目标）
-unmatched   1279
-  含 call    1056（其中 689 个不带 8bff；长度 ≤70 的 86 个、≤120 的 177 个）
+known        397（//@witness 已声明 = P1 目标）
+unmatched   1278
+  含 call    1055（其中 688 个不带 8bff；长度 ≤70 的 86 个、≤120 的 177 个）
   叶子（无 call）149（非 8bff）
 ```
 
@@ -854,3 +854,18 @@ unmatched   1279
 - Batch85 新增 **1 个 Rng::rand_u32**：`0x402800`（139B，/O2），对齐 TH16 `Rng.cpp` 源；
   临界区使用 `CriticalSections85`/`Section85`，WinAPI 自声明以避开 G3 行号误计头文件分支。
 - 同族 `0x402790` Rng::rand_u16 在 v141/v143 下精确匹配 103B，v142 为 101B，作为工具链版本证据保留。
+
+---
+
+## 2026-12-16 第 156 轮更新（Batch86 之后）
+
+```
+targets     1675（全部可识别函数）
+known        397（//@witness 已声明 = P1 目标）
+unmatched   1278
+  含 call    1055（其中 688 个不带 8bff；长度 ≤70 的 86 个、≤120 的 177 个）
+  叶子（无 call）149（非 8bff）
+```
+
+- P1 = **373 / 397 = 93.9%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch86 新增 **1 个回调注销方法**：`0x478690`（176B，/O2），对齐 TH16 `UpdateFunc.h` 的 `unregister_locked` 内联逻辑；
