@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-16（第 87 批匹配后更新）
+> 生成时间：2026-12-16（第 88 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,15 +9,15 @@
 
 ## 一、一句话现状
 
-**398 个函数有源码，其中 374 个通过 P1 逐字节比对（93.9%）。**
+**399 个函数有源码，其中 375 个通过 P1 逐字节比对（94.0%）。**
 **剩余 24 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        374 / 398  = 93.9%
-G1         PASS（333 definitions / 349 instances）
+P1        375 / 399  = 94.0%
+G1         PASS（334 definitions / 350 instances）
 G3         FAIL（6 项 source_fully_unrolled：U21 5 项共享尾部块 + 0x48F795）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（398 / 1675 = 23.76%）
+G2         INCOMPLETE（399 / 1675 = 23.82%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
@@ -28,27 +28,27 @@ G5 / G6    INCOMPLETE
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
     → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 360 / 384
-    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398（Batch87，本轮 +1 个地址）
+    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398 → 375 / 399（Batch88，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch87，1 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch88，1 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x00478750` | 170 | SoundManager::stop_threads：等待 init/load 线程退出并关闭句柄 |
+| `0x00402C30` | 126 | ThreadInf::join_if_running：设置停止标志并等待线程退出，关闭句柄、清空 start |
 
 关键点：
 
-- 对齐 TH16 `SoundManager.cpp` 的 `stop_threads`：`init_thread`/`load_thread` 为空返回 0；将 thread_state 从 0 置 1；两个 `WaitForSingleObject(...,100)==WAIT_TIMEOUT` 循环中 `Sleep(1)`；随后 CloseHandle 并清零；
-- 用 `for (;;) { if (...) break; ... }` 替代 TH16 的 while，保持循环回边数为 2 同时满足 G4；
-- 全局 `SoundManager87` 字段按目标偏移排列（init/load/保留4B/thread_state），WinAPI 使用自声明 `__declspec(dllimport)` 原型；
-- v142 `/O2` 下生成 170B 逐字节 MATCH，包含两个等待循环和函数指针缓存序列。
+- 对齐 TH16 `Thread.cpp` 的 `join_if_running`：handle 为空直接返回；`stop_requested=1`、`should_run=0`；循环等待 `WaitForSingleObject(handle,200)==WAIT_TIMEOUT` 时继续设置标志并 `Sleep(1)`；随后 `CloseHandle`、handle/start 清零；
+- 用 `for (;;) { if (...) break; ... }` 保持 1 条循环回边并满足 G4；
+- `ThreadInf88` 字段按目标偏移（handle +4、stop_requested +0xc、should_run +0x10、start +0x18），WinAPI 自声明；
+- v142 `/O2` 生成 126B 逐字节 MATCH。
 
 ### 上一轮保留
 
-- Batch86 的 `0x478690`、Batch85 的 `0x402800`、Batch84 的四个 FileSystem 函数（`0x4022f0`/`0x402430`/`0x4024f0`/`0x402560`）、Batch83 的 `0x402270`，以及 Batch82/81/80/79/78/77 的既有匹配仍在 src。
+- Batch87 的 `0x478750`、Batch86 的 `0x478690`、Batch85 的 `0x402800`、Batch84 的四个 FileSystem 函数（`0x4022f0`/`0x402430`/`0x4024f0`/`0x402560`）、Batch83 的 `0x402270`，以及 Batch82/81/80/79/78/77 的既有匹配仍在 src。
 - 第 72 轮工具链版本 conflict proposal（ledger/toolchain-version-conflict-proposal.md，待裁决）。
 - DIFF 仍 24（fsincos 19 / 8bff 5）。
 
@@ -103,13 +103,13 @@ G5 / G6    INCOMPLETE
 
 ```
 targets     1675（全部可识别函数）
-known        398（//@witness 已声明 = P1 目标）
-unmatched   1277
-  含 call    1054（其中 687 个不带 8bff；长度 ≤70 的 86 个、≤120 的 177 个）
+known        399（//@witness 已声明 = P1 目标）
+unmatched   1276
+  含 call    1053（其中 686 个不带 8bff；长度 ≤70 的 86 个、≤120 的 177 个）
   叶子（无 call）149（非 8bff）
 ```
 
-本轮 1 个新匹配是 TH16 `SoundManager.cpp` 的 `stop_threads`（`0x478750`，170B，/O2），见 STATUS 本轮说明。
+本轮 1 个新匹配是 TH16 `Thread.cpp` 的 `ThreadInf::join_if_running`（`0x402c30`，126B，/O2），见 STATUS 本轮说明。
 
 ---
 

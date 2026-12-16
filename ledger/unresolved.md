@@ -1746,5 +1746,10 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 
 以上均未写入 src；`0x4915B2` 仍见 U21 补充 2。
 
+### 31.5 第 156-158 轮新增工具链版本证据（2026-12-16）
+
+- `0x00402790`（103B，`Rng::rand_u16`）：v141 与 v143 `/MT /O2 /GS- /Oy-` 均 **103B MATCH**；v142 同源 101B（返回尾路径被寄存器化）；仍未写入 src，提案候选。
+- `0x00401610`（164B，`UpdateFuncRegistry::unregister`）：对齐 TH16 `UpdateFunc.cpp` 源并用 for/break 替代 goto 后，v143 **164B MATCH**；v142 同源 162B（this 在 esi，缺 found 处 push esi），v141 169B；仍未写入 src，提案候选。
+
 
 

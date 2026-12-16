@@ -884,3 +884,18 @@ unmatched   1277
 
 - P1 = **374 / 398 = 93.9%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch87 新增 **1 个 SoundManager::stop_threads**：`0x478750`（170B，/O2），两个等待循环与线程句柄关闭；
+
+---
+
+## 2026-12-16 第 158 轮更新（Batch88 之后）
+
+```
+targets     1675（全部可识别函数）
+known        399（//@witness 已声明 = P1 目标）
+unmatched   1276
+  含 call    1053（其中 686 个不带 8bff；长度 ≤70 的 86 个、≤120 的 177 个）
+  叶子（无 call）149（非 8bff）
+```
+
+- P1 = **375 / 399 = 94.0%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch88 新增 **1 个 ThreadInf::join_if_running**：`0x402c30`（126B，/O2），一个 WaitForSingleObject 等待循环；

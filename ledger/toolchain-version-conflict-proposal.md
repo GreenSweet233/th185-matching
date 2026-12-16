@@ -124,6 +124,12 @@ unsigned short Rng::rand_u16() {
 - v141 同样 **103B MATCH**；
 - v142 同源：101B（末尾返回路径被寄存器化，缺少两条 `mov ax` 尾路径）。
 
+`0x00401610`（164B，`UpdateFuncRegistry::unregister`）：
+
+- 来源 TH16 `UpdateFunc.cpp` 的 `unregister`，两层链表搜索 + unlink + heap flag delete；用 for/break 结构替代 goto 后，v143 `/MT /O2 /GS- /Oy-` **164B MATCH**；
+- v142 同源：162B（this 在 esi、无双 push esi 尾路径）；v141 同源：169B。
+- 该函数仍在 `ledger/unresolved.md` 保留，未写入 `src/`，等待工具链裁决。
+
 ### 3. v143 不能作为全局编译器
 
 用 v143 对当前 367 个 witness 全量重跑：**325 / 367 MATCH（42 DIFF）**；
@@ -139,14 +145,14 @@ unsigned short Rng::rand_u16() {
 2. `tools/check_bytes.py` 增加 `COMPILER_OVERRIDES`（地址 → 编译器路径/包含目录）；默认仍是 v142；
 3. 只为已实测匹配的地址添加 override：
    - v141：`0x0049CD9B`、`0x0049CDBB`
-   - v143：`0x00404CE0`、`0x0045DE30`、`0x0045DE80`、`0x00470FD0`、`0x00402790`
-4. 以当前基线 374/398 计，获批后 P1 变为 **381/405**（七个地址新增 witness），其余已有 witness 的编译器路径不变。
+   - v143：`0x00404CE0`、`0x0045DE30`、`0x0045DE80`、`0x00470FD0`、`0x00402790`、`0x00401610`
+4. 以当前基线 375/399 计，获批后 P1 变为 **383/407**（八个地址新增 witness），其余已有 witness 的编译器路径不变。
 
 ## 不实施的理由 / 当前风险
 
 - 当前工具链锁定 v142；未经人类批准，不得改 `tools/check_bytes.py` / `toolchain.lock`。
-- 该提案只增加 7 个已实测可匹配的函数；潜在收益有限，但能证明原版二进制混有不同 MSVC 版本产物。
-- 在获批前，`0x49CD9B`、`0x49CDBB`、`0x404CE0`、`0x45DE30`、`0x45DE80`、`0x470FD0`、`0x402790` 保持 unmatched，不写入 `src/`。
+- 该提案只增加 8 个已实测可匹配的函数；潜在收益有限，但能证明原版二进制混有不同 MSVC 版本产物。
+- 在获批前，`0x49CD9B`、`0x49CDBB`、`0x404CE0`、`0x45DE30`、`0x45DE80`、`0x470FD0`、`0x402790`、`0x401610` 保持 unmatched，不写入 `src/`。
 
 ### 4. TH16 仓库的独立证据：`/GL` + `/LTCG` 会改变寄存器约定
 
