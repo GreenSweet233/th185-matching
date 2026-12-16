@@ -1752,5 +1752,19 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 - `0x00401610`（164B，`UpdateFuncRegistry::unregister`）：对齐 TH16 `UpdateFunc.cpp` 源并用 for/break 替代 goto 后，v143 **164B MATCH**；v142 同源 162B（this 在 esi，缺 found 处 push esi），v141 169B；仍未写入 src，提案候选。
 - `0x00468AF0`（111B，`ReplayManager::free_chunks`）：对齐 TH16 `ReplayManager.cpp` 源后，v143 **111B MATCH**；v142/v141 同源 109B（临时指针用 edx，缺 edi）；仍未写入 src，提案候选。
 
+### 31.6 第 163 轮新增近失配（2026-12-16）
+
+| 地址 | 目标长度 | 最佳结果 | 残差 |
+|---|---:|---|---|
+| `0x00467BF0` | 78 | TH16 `ReplayManager::set_end_stage` 源（extra_stage+8）v142 73B | 目标多 `push ecx` 空局部槽与 `mov esp,ebp` 尾（+5B），局部管理不可复现 |
+| `0x004015A0` | 106 | TH16 `UpdateFunc::create_func` 源（raw alloc + volatile 构造）v142 105B | 目标多空帧/local spill，且指针在 ecx；v141 100B、v143 105B |
+| `0x004062B0` | 135 | TH16 `AnmVm::fade_alpha1`（u8 initial/goal 四参数版）v142 124–135B | 目标保留 timer `current=0` 分支内冗余 store，且 `control` 走 edx；无法同时满足寄存器/顺序 |
+| `0x00462B50` | 123 | TH16 `Player::angle_to_player` 源 v142 112B | 目标对齐栈帧 `and esp,-8; sub esp,8` 并用 x87 参数传 atan2；普通 cdecl 源生成 112B |
+| `0x0048AA10` | 133 | TH16 `AnmVm::search_children` 源 v142 142/136B | 目标递归后 reload child 到 ecx 且返回 child；换 `return child` 后寄存器重排为 ecx/ebx，无法同时满足 |
+| `0x0046BED0` | 110 | TH16 `TitleInf::create`（raw alloc 替代 new）v142 100B | 目标有 `push ecx`/local spill/`mov esp,ebp`（来自 new 异常路径），单函数 raw 源无此帧 |
+| `0x0048A5C0` | 134 | TH16 `AnmManager::interrupt_tree_and_run_out_of_line` v142 132B | 目标有 `and esp,-8; push ecx` 对齐帧，死 double 局部在单函数编译中被消除 |
+
+以上均未写入 src。
+
 
 
