@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-16（第 91 批匹配后更新）
+> 生成时间：2026-12-16（第 92 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,15 +9,15 @@
 
 ## 一、一句话现状
 
-**402 个函数有源码，其中 378 个通过 P1 逐字节比对（94.0%）。**
+**403 个函数有源码，其中 379 个通过 P1 逐字节比对（94.0%）。**
 **剩余 24 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        378 / 402  = 94.0%
-G1         PASS（341 definitions / 357 instances）
+P1        379 / 403  = 94.0%
+G1         PASS（346 definitions / 362 instances）
 G3         FAIL（6 项 source_fully_unrolled：U21 5 项共享尾部块 + 0x48F795）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（402 / 1675 = 24.00%）
+G2         INCOMPLETE（403 / 1675 = 24.06%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
@@ -28,27 +28,27 @@ G5 / G6    INCOMPLETE
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
     → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 360 / 384
-    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398 → 375 / 399 → 376 / 400 → 377 / 401 → 378 / 402（Batch91，本轮 +1 个地址）
+    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398 → 375 / 399 → 376 / 400 → 377 / 401 → 378 / 402 → 379 / 403（Batch92，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch91，1 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch92，1 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x0048A700` | 131 | AnmManager::disable_vms_from_anm_file：遍历 world/ui 链表并按 slot 标记删除 |
+| `0x0045B000` | 106 | Supervisor::swap_transform_matrices：设置 D3D VIEW/PROJECTION 矩阵并同步 2D 偏移 |
 
 关键点：
 
-- 对齐 TH16 `AnmManagerVms.cpp` 的 `disable_vms_from_anm_file`：anm 为空返回；分别遍历 `world_list_head`（+0x6f0）与 `ui_list_head`（+0x6f8）；节点 entry 命中 `field_1c` 或 `field_20` 时把 flags 字段改成 `(flags & ~0x100)|0x80`；
-- 使用显式 `next` 局部变量与 `for (; node != 0; )`，使节点在 ecx、next 在 edx，且保留 2 条循环回边满足 G3；
-- 目标链表头间隔为 8 字节（+0x6f0 / +0x6f8），结构体在两者间保留 4 字节；类型定义放 hpp 中以生成外部成员代码；
-- v142 `/O2` 生成 131B 逐字节 MATCH。
+- 对齐 TH16 `Supervisor.cpp` 的 `swap_transform_matrices`：`g_AnmManager` 非空时调用 `flush_sprites`；调用 D3D 设备 `SetTransform(2, &view_matrix)` 与 `SetTransform(3, &projection_matrix)`；最后把 `camera->shake_offset` 两项复制到 `AnmManager::camera_2d_offset`；
+- 用 44 个前置虚方法把 `SetTransform` 放到 vtable +0xb0，与目标 `call [edx+0xb0]` 对齐；接口方法按 `__stdcall` COM 约定声明；
+- 第二段使用本地 `anm` 指针，使两字段依次复制且编译器复用 ecx 中的 `g_AnmManager`；
+- v142 `/O2` 生成 106B 逐字节 MATCH。
 
 ### 上一轮保留
 
-- Batch90 的 `0x45af80`、Batch89 的 `0x478e70`、Batch88 的 `0x402c30`、Batch87 的 `0x478750`、Batch86 的 `0x478690`、Batch85 的 `0x402800`、Batch84 的四个 FileSystem 函数（`0x4022f0`/`0x402430`/`0x4024f0`/`0x402560`）、Batch83 的 `0x402270`，以及 Batch82/81/80/79/78/77 的既有匹配仍在 src。
+- Batch91 的 `0x48a700`、Batch90 的 `0x45af80`、Batch89 的 `0x478e70`、Batch88 的 `0x402c30`、Batch87 的 `0x478750`、Batch86 的 `0x478690`、Batch85 的 `0x402800`、Batch84 的四个 FileSystem 函数（`0x4022f0`/`0x402430`/`0x4024f0`/`0x402560`）、Batch83 的 `0x402270`，以及 Batch82/81/80/79/78/77 的既有匹配仍在 src。
 - 第 72 轮工具链版本 conflict proposal（ledger/toolchain-version-conflict-proposal.md，待裁决）。
 - DIFF 仍 24（fsincos 19 / 8bff 5）。
 
@@ -103,13 +103,13 @@ G5 / G6    INCOMPLETE
 
 ```
 targets     1675（全部可识别函数）
-known        402（//@witness 已声明 = P1 目标）
-unmatched   1273
-  含 call    1051（其中 684 个不带 8bff；长度 ≤70 的 86 个、≤120 的 176 个）
+known        403（//@witness 已声明 = P1 目标）
+unmatched   1272
+  含 call    1050（其中 683 个不带 8bff；长度 ≤70 的 86 个、≤120 的 175 个）
   叶子（无 call）148（非 8bff）
 ```
 
-本轮 1 个新匹配是 TH16 `AnmManagerVms.cpp` 的 `disable_vms_from_anm_file`（`0x48a700`，131B，/O2），见 STATUS 本轮说明。
+本轮 1 个新匹配是 TH16 `Supervisor.cpp` 的 `swap_transform_matrices`（`0x45b000`，106B，/O2），见 STATUS 本轮说明。
 
 ---
 

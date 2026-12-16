@@ -1750,6 +1750,7 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 
 - `0x00402790`（103B，`Rng::rand_u16`）：v141 与 v143 `/MT /O2 /GS- /Oy-` 均 **103B MATCH**；v142 同源 101B（返回尾路径被寄存器化）；仍未写入 src，提案候选。
 - `0x00401610`（164B，`UpdateFuncRegistry::unregister`）：对齐 TH16 `UpdateFunc.cpp` 源并用 for/break 替代 goto 后，v143 **164B MATCH**；v142 同源 162B（this 在 esi，缺 found 处 push esi），v141 169B；仍未写入 src，提案候选。
+- `0x00468AF0`（111B，`ReplayManager::free_chunks`）：对齐 TH16 `ReplayManager.cpp` 源后，v143 **111B MATCH**；v142/v141 同源 109B（临时指针用 edx，缺 edi）；仍未写入 src，提案候选。
 
 
 
