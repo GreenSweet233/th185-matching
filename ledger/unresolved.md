@@ -1801,6 +1801,15 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 |---|---:|---|---|
 | `0x0048F010` | 233 | 按 TH16 `EclRunContext::get_float_arg`（target 实际为单参数 float 版本）重建，v142 242B | 目标无局部栈槽、用 xmm0/xmm1 完成 float 返回及 cvtdq2ps；v142 多 `push ecx` 帧、float union 返回走 x87 `fld/fstp`，且 global 虚调用返回路径不同 |
 
+### 31.13 第 173-175 轮 Ecl 指针 getter 近失配（2026-12-17）
+
+| 地址 | 目标 | 最佳结果 | 残差 |
+|---|---:|---|---|
+| `0x0048F230` | 135 | 按 TH16 `get_float_arg_ptr` 源重建，v142 135B | 长度相同；目标把 `ins` 指针直接构造成 `edi=bytecode+0x10+offset`（`mov edi,[...]; add edi,0x10; add edi,edx`），v142 先 `lea edi,[edx+0x10]` 再 `add edi,bytecode`；语义等价但字节序不同 |
+| `0x0048F1C0` | 109 | 按目标固定 index=0 的 `get_int_arg_ptr` 源重建，v142 109B | 长度相同；目标把 `&variable_mask` 折叠进 `edi`、args 指针放 `edx`（`lea edi,[esi+0x18]` / `lea edx,[esi+0x20]`）并 push edi；v142 用 eax 保存 var_mask 指针、无 push edi |
+
+以上均未写入 src。
+
 以上均未写入 src。
 
 以上均未写入 src。
