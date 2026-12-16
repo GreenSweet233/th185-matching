@@ -804,3 +804,20 @@ unmatched   1285
 - P1 = **366 / 390 = 93.8%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch82 新增 **1 个固定容量队列 pop**：`0x421CF0`（40B，/O2）。
 - 关键：左移必须写 `memcpy(values, values + 1, 0x7f * 4)`；若写 `for` 循环会被折叠成 `rep movsd` 并触发 G3 `loop_count_mismatch`（原 U28），改用 memcpy 后 G3 恢复 6 项失败。
+
+---
+
+## 2026-12-16 第 152 轮更新（Batch83 之后）
+
+```
+targets     1675（全部可识别函数）
+known        391（//@witness 已声明 = P1 目标）
+unmatched   1284
+  含 call    1061（其中 694 个不带 8bff；长度 ≤70 的 86 个、≤120 的 179 个）
+  叶子（无 call）149（非 8bff）
+```
+
+- P1 = **367 / 391 = 93.8%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch83 新增 **1 个 file_exists**：`0x402270`（128B，/O2）；来自 TH16 `FileSystem.cpp` 的 `file_exists` 源码适配，
+  使用 `g_CriticalSections.cs[2]` 临界区 + `CreateFileA` / `CloseHandle`。
+- 关键：G1 对 `CRITICAL_SECTION` 报 unknown_type，本批用 24B `Section` 结构体占位并在调用 WinAPI 时转换；其余字节与目标一致。

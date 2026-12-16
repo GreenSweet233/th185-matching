@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-15（第 82 批匹配后更新）
+> 生成时间：2026-12-16（第 83 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,15 +9,15 @@
 
 ## 一、一句话现状
 
-**390 个函数有源码，其中 366 个通过 P1 逐字节比对（93.8%）。**
+**391 个函数有源码，其中 367 个通过 P1 逐字节比对（93.8%）。**
 **剩余 24 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        366 / 390  = 93.8%
-G1         PASS（321 definitions / 337 instances）
+P1        367 / 391  = 93.8%
+G1         PASS（323 definitions / 339 instances）
 G3         FAIL（6 项 source_fully_unrolled：U21 5 项共享尾部块 + 0x48F795）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（390 / 1675 = 23.28%）
+G2         INCOMPLETE（391 / 1675 = 23.34%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
@@ -28,27 +28,27 @@ G5 / G6    INCOMPLETE
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
     → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 360 / 384
-    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390（Batch82，本轮 +1 个地址）
+    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391（Batch83，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch82，1 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch83，1 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x00421CF0` | 40 | 固定容量队列 pop：有元素时弹出首项并调用 memcpy 左移 |
+| `0x00402270` | 128 | file_exists：临界区内 CreateFileA，存在则 CloseHandle 并返回 TRUE |
 
 关键点：
 
-- 结构体 `values[0x80]` 从偏移 0 开始，`count` 在 `+0x200`；
-- 源码用 `if (count > 0) { ... return v; } return 0;`，才会生成目标的两条返回路径布局；
-- **不能**把左移写成源码 `for` 循环：MSVC 会折叠成 `rep movsd`，二进制没有回边，G3 会把源码循环数与二进制回边数判为 1 vs 0（原 U28）；
-- 改为 `memcpy(values, values + 1, 0x7f * 4)` 后 P1 仍为 40B MATCH，且 G3 恢复为原 6 项失败，U28 的 0x421CF0 已解决。
+- 源码对齐 TH16 的 `file_exists`：`g_CriticalSections`（14 个 24B section + 14 字节 depth + enabled）位于本批匿名 struct；
+- 临界区宏展开成显式 `if (g_CriticalSections.enabled) { EnterCriticalSection(&cs[2]); depth[2]++; }` 等块，避免 check_bytes prefix 不带宏；
+- 为通过 G1 的未知类型检查，`cs` 使用本批的 24B `Section`（`int unknown[6]`），调用 WinAPI 时再转成 `CRITICAL_SECTION*`；
+- 这是跨用 TH16 源码（`FileSystem.cpp` 的 `file_exists`）得到的第一个新 P1 MATCH。
 
 ### 上一轮保留
 
-- Batch81 的 `0x441550`、Batch80 的 `0x409140`、Batch79 的 `0x433F60`、Batch78 的 `0x471080`/`0x4710F0`、Batch77 的 `0x4903BC`/`0x49DE3A` 仍在 src。
+- Batch82 的 `0x421CF0`、Batch81 的 `0x441550`、Batch80 的 `0x409140`、Batch79 的 `0x433F60`、Batch78 的 `0x471080`/`0x4710F0`、Batch77 的 `0x4903BC`/`0x49DE3A` 仍在 src。
 - 第 72 轮工具链版本 conflict proposal（ledger/toolchain-version-conflict-proposal.md，待裁决）。
 - DIFF 仍 24（fsincos 19 / 8bff 5）。
 
@@ -103,13 +103,13 @@ G5 / G6    INCOMPLETE
 
 ```
 targets     1675（全部可识别函数）
-known        390（//@witness 已声明 = P1 目标）
-unmatched   1285
-  含 call    1062（其中 695 个不带 8bff；长度 ≤70 的 86 个、≤120 的 179 个）
+known        391（//@witness 已声明 = P1 目标）
+unmatched   1284
+  含 call    1061（其中 694 个不带 8bff；长度 ≤70 的 86 个、≤120 的 179 个）
   叶子（无 call）149（非 8bff）
 ```
 
-本轮 1 个新匹配是队列弹出 `0x00421CF0`（40 字节，thiscall，/O2），用 memcpy 避开 G3 的 rep movsd 循环误报，见 STATUS 本轮说明。
+本轮 1 个新匹配是文件检查 `0x00402270`（128 字节，__fastcall，/O2），来自 TH16 `file_exists` 源码适配，见 STATUS 本轮说明。
 
 ---
 
