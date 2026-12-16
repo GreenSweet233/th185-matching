@@ -1789,6 +1789,14 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 |---|---:|---|---|
 | `0x0048EF60` | 170 | 按目标偏移重建 `EclRunContext::get_int_arg`（EclLocation +0x4/+0x8、stack_data +0xc、stack_offset +0x100c、base_offset +0x1010、vm +0x1018、EclRawInstr variable_mask +8/args +0x10）v142 166B | 目标把 ins 指针保留在 `edi`、arg value 在 `edx`、index 在 `ecx`，并复用栈槽 `[ebp+8]` 走 tail-jmp `[eax+4]`；v142 把 ins 放在 eax、value 放在 edi 并发 `push edi; call`；v141 167B、v143 165B，均不匹配 |
 
+### 31.11 第 169 轮新增近失配（2026-12-16）
+
+| 地址 | 目标 | 最佳结果 | 残差 |
+|---|---:|---|---|
+| `0x0048F100` | 183 | 按目标偏移重建 `EclRunContext::get_int_arg_given_value`；原始 TH16 双 bound 源 v142 173B，简化为 `value >= -100` 后 v142 163B | 目标将 `ins` 折叠为 `&variable_mask`（invalid 时 eax=8，读 `[eax]`）并按 `value` 单次范围检查；简化源已得到该折叠，但目标还有额外的 `lea ecx,[esi+0xc]` 与栈槽/尾路径形态，v142 仍相差约 20B，未能收入 |
+
+以上均未写入 src。
+
 以上均未写入 src。
 
 
