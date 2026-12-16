@@ -1843,7 +1843,7 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 
 | 地址 | 目标 | 最佳结果 | 残差 |
 |---|---:|---|---|
-| `0x00401150` / `0x00401200` | 171 | TH16 `UpdateFuncRegistry::register_on_tick/draw` 重建（on_registration 调用、临界区、按 priority 遍历链表并插入）v142 171B | 长度与整体指令序列一致；目标 `f` 在 `edi`、`priority` 在 `esi`（`mov edi,[ebp+8]; mov esi,[ebp+0xc]; mov [edi],esi`），v142 相反（esi=f、edi=priority）；自由 stdcall、成员 thiscall 及局部别名均未改变寄存器角色 |
+| `0x00401150` / `0x00401200` | 171 | TH16 `UpdateFuncRegistry::register_on_tick/draw` 重建；**v143 均 171B MATCH**；v142 171B | v143 精确匹配目标 `f` 在 `edi`、`priority` 在 `esi`；v142 相反（esi=f、edi=priority）；v141 172B；未收入 src，加入 v143 提案候选 |
 
 以上均未写入 src。
 
