@@ -837,3 +837,20 @@ unmatched   1280
 - P1 = **371 / 395 = 93.9%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch84 新增 **4 个 FileSystem 函数**：`0x4022f0` file_write（310B）、`0x402430` file_create（182B）、`0x4024f0` write_to_file（99B）、`0x402560` file_read（87B），全部来自 TH16 `FileSystem.cpp` 源码。
 - 关键：`g_CriticalSections84` / `Section84` 使用独立类型名避免 G1 跨 TU 名称冲突；WinAPI 调用的重定位字节由比较器忽略；Batch84 不包含 windows.h/cstdlib，避免 G3 按行号误计头文件内联函数分支。
+
+---
+
+## 2026-12-16 第 155 轮更新（Batch85 之后）
+
+```
+targets     1675（全部可识别函数）
+known        396（//@witness 已声明 = P1 目标）
+unmatched   1279
+  含 call    1056（其中 689 个不带 8bff；长度 ≤70 的 86 个、≤120 的 177 个）
+  叶子（无 call）149（非 8bff）
+```
+
+- P1 = **372 / 396 = 93.9%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch85 新增 **1 个 Rng::rand_u32**：`0x402800`（139B，/O2），对齐 TH16 `Rng.cpp` 源；
+  临界区使用 `CriticalSections85`/`Section85`，WinAPI 自声明以避开 G3 行号误计头文件分支。
+- 同族 `0x402790` Rng::rand_u16 在 v141/v143 下精确匹配 103B，v142 为 101B，作为工具链版本证据保留。

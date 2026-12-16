@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-16（第 84 批匹配后更新）
+> 生成时间：2026-12-16（第 85 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,15 +9,15 @@
 
 ## 一、一句话现状
 
-**395 个函数有源码，其中 371 个通过 P1 逐字节比对（93.9%）。**
+**396 个函数有源码，其中 372 个通过 P1 逐字节比对（93.9%）。**
 **剩余 24 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        371 / 395  = 93.9%
-G1         PASS（325 definitions / 341 instances）
+P1        372 / 396  = 93.9%
+G1         PASS（328 definitions / 344 instances）
 G3         FAIL（6 项 source_fully_unrolled：U21 5 项共享尾部块 + 0x48F795）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（395 / 1675 = 23.58%）
+G2         INCOMPLETE（396 / 1675 = 23.64%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
@@ -28,31 +28,27 @@ G5 / G6    INCOMPLETE
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
     → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 360 / 384
-    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395（Batch84，本轮 +4 个地址）
+    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396（Batch85，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch84，4 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch85，1 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x004022F0` | 310 | file_write：CreateFileA + WriteFile，失败/写入不完整分支打印日志 |
-| `0x00402430` | 182 | file_create：清除错误后创建全局 g_file，失败打印 FormatMessage 日志 |
-| `0x004024F0` | 99 | write_to_file：向已打开的 g_file 写入，短写时 CloseHandle/LEAVE_CS 并返回 -2 |
-| `0x00402560` | 87 | file_read：按 size 分配并 ReadFile 到缓冲区 |
+| `0x00402800` | 139 | Rng::rand_u32：两次 16 位步进并返回 `a<<16|b`，CS_RNG 临界区保护 |
 
 关键点：
 
-- 三个函数全部来自 TH16 `FileSystem.cpp` 的同一组源码；`g_CriticalSections` 的 24B Section 布局与 Batch83 一致，但本批使用 `CriticalSections84` / `Section84` 独立类型名，避免 G1 跨 TU 类型名冲突；
-- 文件写入/创建把 `ENTER_CS(2)` / `LEAVE_CS(2)` 展开为显式 if 块；`zun_log` 声明在 hpp 的 extern 行，保证 check_bytes 提取时可见；
-- `g_file` 与 `g_CriticalSections84` 都用 `extern "C"` 单行声明；重定位字节由比较器忽略，但结构偏移和指令顺序必须一致；
-- 为避免 G3 按行号统计时把 `<windows.h>`/`<cstdlib>` 内联函数的分支误算进本函数，Batch84 不包含这些头文件，改为自声明 WinAPI 原型和数值常量；
-- 四个函数在 v142 `/O2` 下分别达到 310/182/99/87 字节 P1 MATCH。
+- 对齐 TH16 `Rng::rand_u32` 源码：`generation_count` 在 `+4`，`seed` 在 `+0`；两次 `(seed ^ 0x9630) - 0x6553` 并旋转 2 位；
+- 临界区使用 `g_CriticalSections85.cs[10]`；Batch85.hpp 定义 24B `Section85` 与 `CriticalSections85`，WinAPI 只用自声明原型，避免 G3 行号误计头文件分支；
+- `Rng` 仅含 `seed`/`generation_count`/`rand_u32` 三个元素，v142 `/O2` 生成 139B 逐字节 MATCH；
+- 同族 `0x402790` Rng::rand_u16 在 v141/v143 下匹配 103B，v142 为 101B（已记录为工具链版本证据）。
 
 ### 上一轮保留
 
-- Batch83 的 `0x402270` 文件存在性检查，以及 Batch82/81/80/79/78/77 的既有匹配仍在 src。
+- Batch84 的四个 FileSystem 函数（`0x4022f0`/`0x402430`/`0x4024f0`/`0x402560`）、Batch83 的 `0x402270`，以及 Batch82/81/80/79/78/77 的既有匹配仍在 src。
 - 第 72 轮工具链版本 conflict proposal（ledger/toolchain-version-conflict-proposal.md，待裁决）。
 - DIFF 仍 24（fsincos 19 / 8bff 5）。
 
@@ -107,13 +103,13 @@ G5 / G6    INCOMPLETE
 
 ```
 targets     1675（全部可识别函数）
-known        395（//@witness 已声明 = P1 目标）
-unmatched   1280
-  含 call    1057（其中 690 个不带 8bff；长度 ≤70 的 86 个、≤120 的 177 个）
+known        396（//@witness 已声明 = P1 目标）
+unmatched   1279
+  含 call    1056（其中 689 个不带 8bff；长度 ≤70 的 86 个、≤120 的 177 个）
   叶子（无 call）149（非 8bff）
 ```
 
-本轮 4 个新匹配是 TH16 `FileSystem.cpp` 的 `file_write`/`file_create`/`write_to_file`/`file_read`（`0x4022f0`/`0x402430`/`0x4024f0`/`0x402560`，/O2），见 STATUS 本轮说明。
+本轮 1 个新匹配是 TH16 `Rng.cpp` 的 `Rng::rand_u32`（`0x402800`，139B，/O2），见 STATUS 本轮说明。
 
 ---
 
