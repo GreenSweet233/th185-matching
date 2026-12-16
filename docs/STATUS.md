@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-17（第 101 批匹配后更新）
+> 生成时间：2026-12-17（第 102 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,15 +9,15 @@
 
 ## 一、一句话现状
 
-**418 个函数有源码，其中 394 个通过 P1 逐字节比对（94.3%）。**
+**419 个函数有源码，其中 395 个通过 P1 逐字节比对（94.3%）。**
 **剩余 24 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        394 / 418  = 94.3%
-G1         PASS（385 definitions / 401 instances）
+P1        395 / 419  = 94.3%
+G1         PASS（387 definitions / 403 instances）
 G3         FAIL（6 项 source_fully_unrolled：U21 5 项共享尾部块 + 0x48F795）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（418 / 1675 = 24.96%）
+G2         INCOMPLETE（419 / 1675 = 25.01%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
@@ -28,28 +28,28 @@ G5 / G6    INCOMPLETE
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
     → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 360 / 384
-    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398 → 375 / 399 → 376 / 400 → 377 / 401 → 378 / 402 → 379 / 403 → 380 / 404 → 381 / 405 → 382 / 406 → 388 / 412 → 390 / 414 → 391 / 415 → 392 / 416 → 393 / 417 → 394 / 418（Batch101，本轮 +1 个地址）
+    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398 → 375 / 399 → 376 / 400 → 377 / 401 → 378 / 402 → 379 / 403 → 380 / 404 → 381 / 405 → 382 / 406 → 388 / 412 → 390 / 414 → 391 / 415 → 392 / 416 → 393 / 417 → 394 / 418 → 395 / 419（Batch102，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch101，1 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch102，1 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x0048C480` | 224 | CStreamingSound::Reset：校验缓冲/文件、重置播放字段、内联 DSoundBufferRestore 还原循环、复位 WAV 与缓冲位置 |
+| `0x0048C560` | 281 | CWaveFile::open_file：打开 BGM 文件，失败输出 FormatMessage，成功内联 ResetFile(false,0) 并回写 dwSize/looped |
 
 关键点：
 
-- `m_apDSBuffer +0x8`、`m_pWaveFile +0x10`；播放字段 +0x88/+0x8c/+0x90/+0x94/+0x98；
-- DSBuffer 虚接口：`GetStatus +0x24`、`SetCurrentPosition +0x34`、`Restore +0x50`（__stdcall）；
-- 内联还原逻辑：GetStatus 失败返回；状态 bit2 时循环 `Restore()`，`DSERR_BUFFERLOST` 时 `Sleep(10)`，成功后调用 FillBufferWithSound；
-- 调用 `CWaveFile::ResetFile(looped == 1, offset)`，最后 `SetCurrentPosition(0)`；
-- 曾用 lambda 内联（P1 匹配但 G3 将 lambda 计为多余循环/分支）；改为 Reset 函数体内直接书写后，v142 `/O2` 224B MATCH 且 G3 回基线。
+- `flags +0x78`、`reading_from_memory +0x7c`、`pbData +0x80`、`pbDataCur +0x84`、`ulDataSize +0x88`、`file +0x8c`、`track +0x90`、`filename +0x94`、`paused_position +0x98`、`looped +0x9c`、`dwSize +0x2c`；
+- 失败路径按目标顺序：CreateFileA 返回 -1 → GetLastError → FormatMessageA → dsutil_debug_log → LocalFree → E_FAIL；
+- 成功路径内联 `ResetFile(false,0)`，复用 Batch100 字段偏移与 SetFilePointer；最后 `dwSize = ck_size`、`looped = 0`；
+- G1 曾报 `DWORD/HANDLE/LPCSTR` 不可定长字段，改为 `unsigned int/void*/const char*` 后通过；
+- v142 `/O2` 生成 281B 逐字节 MATCH，G3 回基线。
 
 ### 上一轮保留
 
-- Batch100 的 `0x48c680`、Batch99 的 `0x48bfe0`、Batch98 的 `0x45e320`、Batch97 的 `0x441690`/`0x4777b0`、Batch96 的 `0x44ce20`/`0x45d350`/`0x469a20`/`0x459220`/`0x4218e0`/`0x470b80`、Batch95 的 `0x440100`、Batch94 的 `0x48f100`、Batch93 的 `0x41cb00`、Batch92 的 `0x45b000`、Batch91 的 `0x48a700`、Batch90 的 `0x45af80`、Batch89 的 `0x478e70`、Batch88 的 `0x402c30`、Batch87 的 `0x478750`、Batch86 的 `0x478690`、Batch85 的 `0x402800`、Batch84 的四个 FileSystem 函数（`0x4022f0`/`0x402430`/`0x4024f0`/`0x402560`）、Batch83 的 `0x402270`，以及 Batch82/81/80/79/78/77 的既有匹配仍在 src。
+- Batch101 的 `0x48c480`、Batch100 的 `0x48c680`、Batch99 的 `0x48bfe0`、Batch98 的 `0x45e320`、Batch97 的 `0x441690`/`0x4777b0`、Batch96 的 `0x44ce20`/`0x45d350`/`0x469a20`/`0x459220`/`0x4218e0`/`0x470b80`、Batch95 的 `0x440100`、Batch94 的 `0x48f100`、Batch93 的 `0x41cb00`、Batch92 的 `0x45b000`、Batch91 的 `0x48a700`、Batch90 的 `0x45af80`、Batch89 的 `0x478e70`、Batch88 的 `0x402c30`、Batch87 的 `0x478750`、Batch86 的 `0x478690`、Batch85 的 `0x402800`、Batch84 的四个 FileSystem 函数（`0x4022f0`/`0x402430`/`0x4024f0`/`0x402560`）、Batch83 的 `0x402270`，以及 Batch82/81/80/79/78/77 的既有匹配仍在 src。
 - 第 72 轮工具链版本 conflict proposal（ledger/toolchain-version-conflict-proposal.md，待裁决）。
 - DIFF 仍 24（fsincos 19 / 8bff 5）。
 
@@ -104,13 +104,13 @@ G5 / G6    INCOMPLETE
 
 ```
 targets     1675（全部可识别函数）
-known        418（//@witness 已声明 = P1 目标）
-unmatched   1257
-  含 call    1035（其中 668 个不带 8bff；长度 ≤70 的 86 个、≤120 的 172 个）
+known        419（//@witness 已声明 = P1 目标）
+unmatched   1256
+  含 call    1034（其中 667 个不带 8bff；长度 ≤70 的 86 个、≤120 的 172 个）
   叶子（无 call）148（非 8bff）
 ```
 
-本轮 1 个新匹配是 CStreamingSound::Reset（`0x48c480`，224B，/O2），内联缓冲还原循环与 WAV/缓冲复位，见 STATUS 本轮说明。
+本轮 1 个新匹配是 CWaveFile::open_file（`0x48c560`，281B，/O2），CreateFileA + FormatMessage + 内联 ResetFile，见 STATUS 本轮说明。
 
 ---
 
