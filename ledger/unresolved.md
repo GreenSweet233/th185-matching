@@ -1833,6 +1833,14 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 |---|---:|---|---|
 | `0x0046BED0` | 110 | TH16 `TitleInf::create` 重建（`new TitleInf` + g_frame_pacing.mode=0 + 内联 ThreadInf::restart + _beginthreadex）v142 100B（raw alloc+construct）/108B（new） | 主体已逐条对齐；目标带 `push ebp/mov ebp,esp/push ecx` 帧并把 new 结果溢出 `[ebp-4]`（未见后续 load），且 new 无空指针检查；v142 无帧、无该溢出，new 版本还带 `test eax; je` 与空指针分支 |
 
+### 31.18 第 188 轮新增近失配（2026-12-17）
+
+| 地址 | 目标 | 最佳结果 | 残差 |
+|---|---:|---|---|
+| `0x00463650` | 81 | `ZunTimer::set(60)` + `flag +0x47fac=1` 重建（time 位于 +0x634，control +0x644）v142 80B | 指令序列已完全一致；唯一差异为 control 临时寄存器：目标 `mov edx,[ecx+0x644]; test dl,1; or edx,1; ... mov [ecx+0x644],edx`（test dl 3B），v142 用 eax（test al 2B）导致 1 字节差；v141/v143 同为 eax |
+
+以上均未写入 src。
+
 以上均未写入 src。
 
 以上均未写入 src。
