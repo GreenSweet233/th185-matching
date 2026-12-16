@@ -1783,5 +1783,13 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 
 以上均未写入 src。
 
+### 31.10 第 168 轮新增近失配（2026-12-16）
+
+| 地址 | 目标 | 最佳结果 | 残差 |
+|---|---:|---|---|
+| `0x0048EF60` | 170 | 按目标偏移重建 `EclRunContext::get_int_arg`（EclLocation +0x4/+0x8、stack_data +0xc、stack_offset +0x100c、base_offset +0x1010、vm +0x1018、EclRawInstr variable_mask +8/args +0x10）v142 166B | 目标把 ins 指针保留在 `edi`、arg value 在 `edx`、index 在 `ecx`，并复用栈槽 `[ebp+8]` 走 tail-jmp `[eax+4]`；v142 把 ins 放在 eax、value 放在 edi 并发 `push edi; call`；v141 167B、v143 165B，均不匹配 |
+
+以上均未写入 src。
+
 
 
