@@ -1856,6 +1856,7 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 | 地址 | 目标 | 最佳结果 | 残差 |
 |---|---:|---|---|
 | `0x00401E90` | 272 | TH16 `zun_decrypt`（`__fastcall`，data/size 在 ecx/edx，其余栈参）重建；调整 `out`/`copy_size` 声明顺序后 v142 273B | 主体接近；目标帧 `sub esp,0x14`（5 个局部槽：data/out/remaining/copy_size/tmp），v142 帧 `sub esp,0x10`（少 1 槽）；`copy_size`/`tmp` 槽复用与 `in`/`limit` 寄存器分配不同 |
+| `0x00401FA0` | 271 | TH16 `zun_encrypt` 同源重建，v142 273B | 同 zun_decrypt：目标帧 `sub esp,0x14`，v142 `sub esp,0x10`；data/out 已接近，copy_size/tmp 槽与 limit 寄存器分配不同 |
 
 以上均未写入 src。
 
