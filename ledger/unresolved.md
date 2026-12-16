@@ -1770,5 +1770,9 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 
 - `0x0048C780`（133B，`CWaveFile::open_bgm`）：按 `CWaveFile::Open` 行为重建目标函数后，v141 `/MT /O2 /GS- /Oy-` **133B MATCH**；v142/v143 同源 123B（`push edi` 提前，两处早退都需 pop edi）；未写入 src，提案候选。
 
+### 31.8 第 166 轮新增工具链版本证据（2026-12-16）
+
+- `0x00473810`（126B，`AnmManager::release_textures`）：按 TH16 `AnmTextures.cpp` 重建后，v141 与 v143 `/MT /O2 /GS- /Oy-` 均 **126B MATCH**；v142 同源 130B（内层循环 d3d/texture 寄存器角色为 edx/ecx，多保留 anm 的 mov）；未写入 src，提案候选（记入 v143 侧）。
+
 
 
