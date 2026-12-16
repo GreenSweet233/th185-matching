@@ -1851,6 +1851,14 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 |---|---:|---|---|
 | `0x00467BF0` | 78 | TH16 `ReplayManager::set_end_stage` 重建（`_time64(&info->timestamp)`、`info->stage = extra_stage ? extra_stage+8 : g_Globals.stage_num`、return 0）v142 73B | 指令序列与分支完全一致；目标多 `push ecx` 帧、两端均有 `mov esp,ebp`；v142 无帧（push ecx 局部槽无写入，推测帧/对齐决策差异），73B vs 78B |
 
+### 31.21 第 197 轮新增近失配（2026-12-17）
+
+| 地址 | 目标 | 最佳结果 | 残差 |
+|---|---:|---|---|
+| `0x00401E90` | 272 | TH16 `zun_decrypt`（`__fastcall`，data/size 在 ecx/edx，其余栈参）重建；调整 `out`/`copy_size` 声明顺序后 v142 273B | 主体接近；目标帧 `sub esp,0x14`（5 个局部槽：data/out/remaining/copy_size/tmp），v142 帧 `sub esp,0x10`（少 1 槽）；`copy_size`/`tmp` 槽复用与 `in`/`limit` 寄存器分配不同 |
+
+以上均未写入 src。
+
 以上均未写入 src。
 
 以上均未写入 src。
