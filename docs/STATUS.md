@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-16（第 94 批匹配后更新）
+> 生成时间：2026-12-16（第 95 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,15 +9,15 @@
 
 ## 一、一句话现状
 
-**405 个函数有源码，其中 381 个通过 P1 逐字节比对（94.1%）。**
+**406 个函数有源码，其中 382 个通过 P1 逐字节比对（94.1%）。**
 **剩余 24 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        381 / 405  = 94.1%
-G1         PASS（355 definitions / 371 instances）
+P1        382 / 406  = 94.1%
+G1         PASS（365 definitions / 381 instances）
 G3         FAIL（6 项 source_fully_unrolled：U21 5 项共享尾部块 + 0x48F795）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（405 / 1675 = 24.18%）
+G2         INCOMPLETE（406 / 1675 = 24.24%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
@@ -28,28 +28,27 @@ G5 / G6    INCOMPLETE
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
     → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 360 / 384
-    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398 → 375 / 399 → 376 / 400 → 377 / 401 → 378 / 402 → 379 / 403 → 380 / 404 → 381 / 405（Batch94，本轮 +1 个地址）
+    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398 → 375 / 399 → 376 / 400 → 377 / 401 → 378 / 402 → 379 / 403 → 380 / 404 → 381 / 405 → 382 / 406（Batch95，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch94，1 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch95，1 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x0048F100` | 183 | EclRunContext::pop_int_arg_given_value：局部/弹出栈值/VM 全局变量的整数参数解析 |
+| `0x00440100` | 172 | EclRunContext wrapper 的 get_int_arg_given_value：给定 value 的整数参数解析 |
 
 关键点：
 
-- 按目标重建 TH185 EclRunContext 布局：EclLocation（sub_index +0x4、offset +0x8）、EclStack（data +0xc、stack_offset +0x100c、base_offset +0x1010）、vm +0x1018；
-- EclRawInstr：variable_mask +0x8，args +0x10；VM 虚调用 vtable +4 为 get_int_global；
-- `current_instr()` 内联后，编译器折叠为 `&variable_mask` 指针（invalid 时 eax=8），与目标一致；
-- 弹出路径使用 `old = stack.stack_offset` 局部缓存，使 `lea eax,[ecx-4]` / `[ecx-8]` 与目标序列一致；
-- v142 `/O2` 生成 183B 逐字节 MATCH。
+- 目标外层包装：`this->inner` 位于 +0x5590，Inner 的 `ctx` 指针位于 +0xc，之后使用 Batch94 的 EclRunContext 布局；
+- 使用非弹出路径：`value >= 0` 读 `stack.local_ptr(value)`；`value >= -100` 读取 `stack.data + stack.stack_offset + value*8` 的 value/type，type 'f' 时 `cvttss2si`；否则 `vm->get_int_global(value)`；
+- `EclStackEntry95` 的字段名使用 `unknown_1[3]`（避免 G4 的 pad_array 命名规则）；
+- v142 `/O2` 生成 172B 逐字节 MATCH。
 
 ### 上一轮保留
 
-- Batch93 的 `0x41cb00`、Batch92 的 `0x45b000`、Batch91 的 `0x48a700`、Batch90 的 `0x45af80`、Batch89 的 `0x478e70`、Batch88 的 `0x402c30`、Batch87 的 `0x478750`、Batch86 的 `0x478690`、Batch85 的 `0x402800`、Batch84 的四个 FileSystem 函数（`0x4022f0`/`0x402430`/`0x4024f0`/`0x402560`）、Batch83 的 `0x402270`，以及 Batch82/81/80/79/78/77 的既有匹配仍在 src。
+- Batch94 的 `0x48f100`、Batch93 的 `0x41cb00`、Batch92 的 `0x45b000`、Batch91 的 `0x48a700`、Batch90 的 `0x45af80`、Batch89 的 `0x478e70`、Batch88 的 `0x402c30`、Batch87 的 `0x478750`、Batch86 的 `0x478690`、Batch85 的 `0x402800`、Batch84 的四个 FileSystem 函数（`0x4022f0`/`0x402430`/`0x4024f0`/`0x402560`）、Batch83 的 `0x402270`，以及 Batch82/81/80/79/78/77 的既有匹配仍在 src。
 - 第 72 轮工具链版本 conflict proposal（ledger/toolchain-version-conflict-proposal.md，待裁决）。
 - DIFF 仍 24（fsincos 19 / 8bff 5）。
 
@@ -104,13 +103,13 @@ G5 / G6    INCOMPLETE
 
 ```
 targets     1675（全部可识别函数）
-known        405（//@witness 已声明 = P1 目标）
-unmatched   1270
-  含 call    1048（其中 681 个不带 8bff；长度 ≤70 的 86 个、≤120 的 174 个）
+known        406（//@witness 已声明 = P1 目标）
+unmatched   1269
+  含 call    1047（其中 680 个不带 8bff；长度 ≤70 的 86 个、≤120 的 174 个）
   叶子（无 call）148（非 8bff）
 ```
 
-本轮 1 个新匹配是 TH16 `EclRunContext.cpp` 的 `pop_int_arg_given_value` 重建（`0x48f100`，183B，/O2），见 STATUS 本轮说明。
+本轮 1 个新匹配是 TH16 `EclRunContext.cpp` 的 `get_int_arg_given_value` 包装器重建（`0x440100`，172B，/O2），见 STATUS 本轮说明。
 
 ---
 

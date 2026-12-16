@@ -989,3 +989,18 @@ unmatched   1270
 
 - P1 = **381 / 405 = 94.1%**；二进制覆盖 **405 / 1675 = 24.18%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch94 新增 **1 个 EclRunContext::pop_int_arg_given_value**：`0x48f100`（183B，/O2），EclStack 弹出路径与 VM 虚调用；
+
+---
+
+## 2026-12-16 第 171 轮更新（Batch95 之后）
+
+```
+targets     1675（全部可识别函数）
+known        406（//@witness 已声明 = P1 目标）
+unmatched   1269
+  含 call    1047（其中 680 个不带 8bff；长度 ≤70 的 86 个、≤120 的 174 个）
+  叶子（无 call）148（非 8bff）
+```
+
+- P1 = **382 / 406 = 94.1%**；二进制覆盖 **406 / 1675 = 24.24%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch95 新增 **1 个 wrapper EclRunContext::get_int_arg_given_value**：`0x440100`（172B，/O2），wrapper +0x5590 → Inner +0xc → ctx；
