@@ -1839,6 +1839,14 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 |---|---:|---|---|
 | `0x00463650` | 81 | `ZunTimer::set(60)` + `flag +0x47fac=1` 重建（time 位于 +0x634，control +0x644）v142 80B | 指令序列已完全一致；唯一差异为 control 临时寄存器：目标 `mov edx,[ecx+0x644]; test dl,1; or edx,1; ... mov [ecx+0x644],edx`（test dl 3B），v142 用 eax（test al 2B）导致 1 字节差；v141/v143 同为 eax |
 
+### 31.19 第 189 轮新增近失配（2026-12-17）
+
+| 地址 | 目标 | 最佳结果 | 残差 |
+|---|---:|---|---|
+| `0x00401150` / `0x00401200` | 171 | TH16 `UpdateFuncRegistry::register_on_tick/draw` 重建（on_registration 调用、临界区、按 priority 遍历链表并插入）v142 171B | 长度与整体指令序列一致；目标 `f` 在 `edi`、`priority` 在 `esi`（`mov edi,[ebp+8]; mov esi,[ebp+0xc]; mov [edi],esi`），v142 相反（esi=f、edi=priority）；自由 stdcall、成员 thiscall 及局部别名均未改变寄存器角色 |
+
+以上均未写入 src。
+
 以上均未写入 src。
 
 以上均未写入 src。
