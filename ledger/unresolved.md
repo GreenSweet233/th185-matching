@@ -2021,3 +2021,16 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 该函数依赖的 0x429ac0 本身尚未匹配（见 §31.28），`429B30` 的重建逻辑只做到近失配。
 
 以上均未写入 src。
+
+### 31.31 第 209 轮：417F60/434370 查表家族与 434110 分配器包装近失配（2026-12-17）
+
+> 第 209 轮未新增 `src/`、未改 `tools/`；P1 保持 **397 / 421**。未写入 src。
+
+| 地址 | 目标 | 最佳重建 | 残差 |
+|---|---:|---|---|
+| `0x00417F60` | 61 | 与 `434370`/`417F10`/`448260`/`448210`/`407F30` 等同一查找家族（Base 0x4d7c48、call 407e50、cmp [edi+0x26a05],al、cmovne ecx,-2 写 [0x571d58]）。重建：`Gadget105* g=g_4d7c48; char r=check_407e50(g->sub); if(g->f26a05!=r) g_571d58=-2; return g->f269e0;`。v142 52B（if/三元 50–52B） | 目标 61B 带 `push ebp;mov ebp,esp;push ecx;push esi;push edi` 帧 + 寄存器 esi/edi；v142 用 esi=global 一寄存器无帧，52B，指令 `cmp byte [esi+..],al` 而非 `[edi+..]`；/O1 50B、/Os 69B、volatile diff 68B；属 U7 帧差 + 寄存器差（家族其它地址未匹配同型，尚未逐一重建） |
+| `0x00434110` | 58 | `int put105(int v) { MgrB* m=g_4d7aec; int s=m->alloc(); if(s==-1||s>=0x400) return 0; m->slots[s]=v; return s|0x80000000; }`。v142 53B | 目标 58B 有 `push ecx` 帧+`mov esp,ebp` epilog（+5B）；v142 无帧 53B；long long 返回 57B（也带 edx 清除），volatile 局部 59B，仍非目标；同 `429B30` 的 U7 帧缺口 |
+
+因 0x429AC0 未匹配且大量 U7 帧差，本家族继续做人工探针收益有限；`0x434110` 与 `0x429B30` 共享分配器 `0x429ac0`。
+
+以上均未写入 src。
