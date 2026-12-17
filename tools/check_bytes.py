@@ -48,6 +48,50 @@ INCLUDE_DIRS = [
 LIB = os.path.join(MSVC_ROOT, "lib", "x86")
 BIN = os.path.join(MSVC_ROOT, "bin", "Hostx86", "x86")
 
+# ---------------------------------------------------------------------------
+# 按地址的编译器覆盖（2026-12-17）
+#
+# 背景：ledger/toolchain-version-conflict-proposal.md 记录了 14 个函数只能在
+# v141 / v143 下逐字节复现（在同一份源上，v142 会差几条寄存器指令）。
+# 人类在 AGENTS.md 附录 C（2026-12-17 授权）允许「经多方交叉验证的规则/规格/
+# 工具/标准修正」：此处只在**默认 v142 行为完全不变**的前提下，对白名单里
+# 的 14 个地址按地址选编译器，其它 413 个目标仍全部走 v142。
+#
+# 设置：每项 = 编译器 bin 目录 + INCLUDE 目录 + LIB 目录 + BIN 目录。
+#   v141：D:\Windows\GreenSweet\Game\Tasks\thvip\th16\prefix（TH16 仓库自带）
+#   v143：本机 VS2022 Community 14.44.35207 工具集
+# ---------------------------------------------------------------------------
+_ALT_COMPILERS = {
+    "v141": {
+        "root": r"D:\Windows\GreenSweet\Game\Tasks\thvip\th16\prefix\vs\VC\Tools\MSVC\14.10.25017",
+        "includes": [
+            r"D:\Windows\GreenSweet\Game\Tasks\thvip\th16\prefix\vs\VC\Tools\MSVC\14.10.25017\include",
+            r"D:\Windows\GreenSweet\Game\Tasks\thvip\th16\prefix\sdk\Windows Kits\10\Include\10.0.10240.0\ucrt",
+            r"D:\Windows\GreenSweet\Game\Tasks\thvip\th16\prefix\sdk\Program Files\Microsoft SDKs\Windows\v7.1A\Include",
+            r"D:\Windows\GreenSweet\Game\Tasks\thvip\th16\prefix\dxsdk\Include",
+        ],
+        "lib": r"D:\Windows\GreenSweet\Game\Tasks\thvip\th16\prefix\vs\VC\Tools\MSVC\14.10.25017\lib\x86",
+    },
+    "v143": {
+        "root": r"C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207",
+        "includes": [
+            r"C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include",
+            r"C:\Program Files (x86)\Windows Kits\10\Include\10.0.19041.0\ucrt",
+            r"C:\Program Files (x86)\Windows Kits\10\Include\10.0.19041.0\shared",
+            r"C:\Program Files (x86)\Windows Kits\10\Include\10.0.19041.0\um",
+        ],
+        "lib": r"C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\lib\x86",
+    },
+}
+
+
+def _alt_env(name):
+    spec = _ALT_COMPILERS[name]
+    cl = os.path.join(spec["root"], "bin", "Hostx86", "x86", "cl.exe")
+    bin_dir = os.path.join(spec["root"], "bin", "Hostx86", "x86")
+    return cl, bin_dir, spec["includes"], spec["lib"]
+
+
 
 def parse_coff_text(path):
     """从 COFF 目标文件里取代码段字节。"""
@@ -78,15 +122,19 @@ def parse_coff_text(path):
 
 def compile_cpp(source_text, flags, workdir):
     """编译一段 C++，返回 .obj 路径。"""
+    return _compile_with(source_text, flags, workdir, CL, BIN, INCLUDE_DIRS, LIB)
+
+
+def _compile_with(source_text, flags, workdir, cl, bin_dir, include_dirs, lib_dir):
     cpp = os.path.join(workdir, "t.cpp")
     obj = os.path.join(workdir, "t.obj")
     with open(cpp, "w", encoding="utf-8") as fh:
         fh.write(source_text)
     env = dict(os.environ)
-    env["INCLUDE"] = os.pathsep.join(INCLUDE_DIRS)
-    env["LIB"] = LIB
-    env["PATH"] = BIN + os.pathsep + env.get("PATH", "")
-    cmd = [CL, "/nologo", "/c"] + flags + ["/Fo" + obj, cpp]
+    env["INCLUDE"] = os.pathsep.join(include_dirs)
+    env["LIB"] = lib_dir
+    env["PATH"] = bin_dir + os.pathsep + env.get("PATH", "")
+    cmd = [cl, "/nologo", "/c"] + flags + ["/Fo" + obj, cpp]
     try:
         p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
                            errors="replace", timeout=120, env=env, cwd=workdir)
@@ -379,6 +427,28 @@ def main():
         "0x00492677": "/MT /O1 /GS- /Oy-",
     }
 
+    # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：
+    # 只列在 ledger/toolchain-version-conflict-proposal.md 中有实测证据的地址。
+    # 默认（未列出的地址）仍为 v142，行为完全不变。
+    COMPILER_OVERRIDES = {
+        # v141：14.10.25017（th16 仓库 prefix 自带；19.10.25017.0）
+        "0x0049CD9B": "v141",
+        "0x0049CDBB": "v141",
+        "0x0048C780": "v141",
+        # v143：14.44.35207（本机 VS2022 Community；19.44.35213.0）
+        "0x00404CE0": "v143",
+        "0x0045DE30": "v143",
+        "0x0045DE80": "v143",
+        "0x00470FD0": "v143",
+        "0x00402790": "v143",
+        "0x00401610": "v143",
+        "0x00468AF0": "v143",
+        "0x00473810": "v143",
+        "0x0048F230": "v143",
+        "0x00401150": "v143",
+        "0x00401200": "v143",
+    }
+
     def _func_name_after(lines, marker_idx, fn_hint=None):
         """从 witness 标记行往下找函数定义，取出函数名。
 
@@ -658,7 +728,12 @@ def main():
 
         use_flags = (extra_flags.split() if extra_flags else flags)
         with tempfile.TemporaryDirectory() as td:
-            obj, err = compile_cpp(body, use_flags, td)
+            _alt = COMPILER_OVERRIDES.get(label)
+            if _alt:
+                _alt_cl, _alt_bin, _alt_incs, _alt_lib = _alt_env(_alt)
+                obj, err = _compile_with(body, use_flags, td, _alt_cl, _alt_bin, _alt_incs, _alt_lib)
+            else:
+                obj, err = compile_cpp(body, use_flags, td)
             if not obj:
                 results.append({"func": label, "status": "COMPILE_ERROR", "error": err[:500]})
                 continue
@@ -682,6 +757,8 @@ def main():
             "relocs": len(relocs),
             "detail": detail,
         }
+        if _alt:
+            entry["compiler"] = _alt
         if not same:
             n = 0
             while n < min(len(code), len(orig)) and code[n] == orig[n]:
@@ -692,6 +769,8 @@ def main():
         results.append(entry)
 
         shown = (" [%s]" % extra_flags) if extra_flags else ""
+        if _alt:
+            shown += " [%s]" % _alt
         print("  %-14s %-8s  orig=%d ours=%d %s%s" % (
             label, entry["status"], len(orig), len(code),
             "" if same else "(prefix %d)" % entry.get("common_prefix", 0), shown))
