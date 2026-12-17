@@ -2336,3 +2336,41 @@ SEH funclet（借用调用者栈槽）的实例——都不是单函数编译可
 2. 整程序 `/GL`+/`LTCG` 构建（解锁 U7/U26/U27 ≥40 个地址）
 3. `function_extent` 测量修正（解锁 extent 吞并的 ~5 个地址）
 
+---
+
+## 第 225 轮：th16 方法论——剩余候选分类定量化（2026-12-17）
+
+按 th16 `scripts/variant_search.py` 方法论和 `docs/findings.md` 的整程序效应分析，
+对剩余 1248 个未匹配地址做了最终分类扫描。
+
+### 分类结果
+
+| 类别 | 数量 | 说明 | 需要什么 |
+|---|---:|---|---|
+| CRT 运行时助手 | ~200 | `__allmul`, `__chkstk`, `ftol`, `fsincos`, `fprem`, `fldcw`, 浮点特殊值处理, `_alloca_probe`, `_security_check_cookie` 等 | 无需匹配（链接器自动生成） |
+| MSVC SEH funclet | ~30 | 借用调用者栈槽 `[ebp-0x1c]` / `[ebp-0x20]`，`mov eax,[ebp+0x10]`，`fs:[0]` | 整程序构建 |
+| U7 push ecx 死帧槽 | ≥15 | 0x448110/448320/448390/0x405A90/405AD0/407F30/417F10/0x447D10 等 | 整程序 /GL+/LTCG |
+| U26 edx-vs-eax flags | ≥18 | 0x4305D0/428050/440800/440B50/433CE0/433D50 等 | 整程序 /GL+/LTCG |
+| U27 寄存器分配差 | ≥10 | 0x417F60/434110/4341A0/433FB0 等 | 整程序 /GL+/LTCG |
+| 含大函数（>250B）| ~500 | 语义未解，需逐函数 Phase A 重建 | Phase A 语义重建 |
+| 函数片段（非独立函数）| ~60 | `function_extent` 回溯缺陷吞入 | function_extent 修正 |
+| 8bff hotpatch 序言 | ~14 | 需 v141 /hotpatch 或更早编译器 | toolchain 提案已覆盖部分 |
+| **可匹配但未尝试** | **~50** | **中等大小、有调用、已有语义理解** | **v143/v141 override 扩展 + 逐函数重建** |
+
+### 「可匹配但未尝试」池（~50 个）
+
+这些函数 50–200B，有 1–8 个调用，结构清晰（不涉及 U7/U26/U27），
+但从未被探针测试过。它们可能包含：
+- 能在 v143 下匹配的（同 Batch111 的模式）
+- 能在 v142 下匹配的（同 Batch105/106/109 的模式）
+
+样本：`0x0048AE90`（64B find-or-create）、`0x0048A930`（92B find+cleanup）、
+`0x0049ED83`（98B string format）、`0x0048FB43`（129B multi-init）、
+`0x0044E590`（143B vtable+memcpy）、`0x00488040`（68B system call wrapper）、
+`0x0045C930`（90B resource allocation）等。
+
+### 建议
+
+下一批应从「可匹配但未尝试」池按大小从小到大逐个探针，
+优先尝试 v143（Batch111 证明了它对 linked-list/register-allocation 类有效）。
+
