@@ -1867,6 +1867,41 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 
 以上均未写入 src。
 
+### 31.23 第 200 轮：`finit` RNG 浮点包装与新增近失配（2026-12-17）
+
+> 第 200 轮仍未改动 `src/`、`include/`、`tools/`、`toolchain.lock`。P1 仍 **395 / 419**，DIFF 24。
+
+#### A. G4 阻断的 P1 字节候选（3 个，**不在 src，不计入 P1**）
+
+按 TH16 `src/Rng.cpp` 重建，v142 `/MT /O2 /GS- /Oy-` 下探针得到**逐字节 MATCH**，但源码必须含 `__asm { finit }`，触发 G4 `inline_asm` 黑名单。依 AGENTS §6/§8 保持 unmatched，并提交 `ledger/inline-asm-finit-conflict-proposal.md` 等待裁决。
+
+| 地址 | 目标 | 重建（仅提案，未入 src） | v142 探针 | 阻断 |
+|---|---:|---|---|---|
+| `0x00402890` | 56 | `Rng::randf_0_to_1`: `__asm { finit } return (float)rand_u32() / (float)0xffffffff;` | MATCH 56/56 | G4 `inline_asm` |
+| `0x004028d0` | 64 | `Rng::randf_neg_1_to_1`: `__asm { finit } return (float)rand_u32() / (float)0x7fffffff - 1.0f;` | MATCH 64/64 | G4 `inline_asm` |
+| `0x00402910` | 64 | `Rng::randf_neg_pi_to_pi`: `__asm { finit } return (float)rand_u32() / ((float)0xffffffff / 6.28318530717958647692f) - 3.14159265358979323846f;` | MATCH 64/64 | G4 `inline_asm` |
+
+- 纯 C 等价物不可得：`_fpreset()` 64B、`_clearfp()` 64B、`_controlfp(...)` 77B，均插入函数调用，无法生成裸 `9b dbe3`（`wait; fninit`）。
+- 同型更大函数（含 `9bdbe3`）：`0x00430d90`（1063B）、`0x004446a0`（438B），未重建。
+- 实测：G4 `scan_blacklist` 命中 `inline_asm`；clang `-fsyntax-only` 能通过。证据脚本 `build/try351c.py`、`build/check_finit_g4.py`。
+
+#### B. 本轮新增近失配（均未入 src）
+
+| 地址 | 目标 | 最佳结果 | 残差 |
+|---|---:|---|---|
+| `0x00434150` | 33 | `g_434150->flags` 位 8 toggle；`void __stdcall` v142 31B，`int` 33B | 目标有 `push ecx; mov esp,ebp` 帧（7B）；v142 无帧且寄存器次序不同（ecx 全局指针 / eax 参数）|
+| `0x00433ff0` | 34 | `g_4D7AF4->flags(+0x88)` 位0 toggle；v142 31B | 同型缺 `push ecx` 帧与 `mov esp,ebp`；寄存器次序不同 |
+| `0x004337f0` | 44 | 全局 `g_4D7AE0` 的 10 项循环累加两个 int 字段；指针 do-while v142 36B，/O1 34B，普通 for 被全展开 99B | 目标保留循环（`sub esi,1 / jne`，esi=10），且先 `mov ecx,[global]; push esi; xor edx,edx; add ecx,0x5c`；v142 用 eax 基址且 push 次序不同、累加器寄存器交换不同 |
+| `0x0045de80` | 62 | 计数器推进/钳位重建（cur +0xb8、limit +0xc4、zero flag +0xbc、counter +0xc0），v142 60B | 同一逻辑 v142 60B：limit 在 edx、无 `push esi`；目标 limit 在 esi 且有 `push esi/pop esi`（U31 已记录 v143 同源 62B MATCH，提案候选） |
+| `0x00428050` | 50 | `volatile int f10` 的 U26 同型 reset，v142 49B | 仅寄存器差：目标 flags 走 edx（`8b5124 f6c201 ... 83ca01 ... 895124`），v142 flags 走 eax（`8b4124 a801 ... 83c801 ... 894124`），其余字节一致；/O1/O2/Os、返回类型、flags volatile 均未变 |
+| `0x0048f6bb` | 24 | 构造/初始化两个字段+清一字段，v142 28B（带帧）；empty-base 派生构造 23B | 目标 `and [ecx+4],0; mov eax,ecx; and [ecx+8],0; mov [ecx+4],0x4af8a4; mov [ecx],0x4af89c; ret`，无帧且先 AND 后常量写；v142 生成带帧直接 mov 或不同顺序 |
+| `0x004176f0` | 52 | timer reset（float 形参/字段），v142 47B | 目标有 `push esi`（在 test 前）并在 `or eax,1` 后保留 `cvttss2si` 顺序；v142 无 push esi，flags 用 eax 短编码 test al 2B；寄存器/布局差 |
+| `0x0040a150` | 48 | 索引入口地址计算（0 时返回 `base+0x47f10`，否则 `base+index*0x9c+0x20dd8`），v142 46B | 目标 `85c0 750c`（index==0 走 fall-through 的 lea+mov esp,ebp），v142 `75/0c` 反向布局且无帧 `mov esp,ebp`；另多种 noreturn 形式 38B；差2字节布局 |
+| `0x00433fb0` | 50 | `g_4D7AF4->slots[index] = src ? src->field(0x683c) : 0`，v142 49B / 45B | 目标先 `mov ecx,[ebp+0xc]; mov edx,[0x4d7af4]; mov eax,[ebp+8]`，分支保留两种写入且寻址 `[edx+eax*4+0x48]`；v142 生成条件分支但寻址/寄存器不同，非目标字节 |
+
+以上均未写入 src。
+
+
 以上均未写入 src。
 
 以上均未写入 src。
