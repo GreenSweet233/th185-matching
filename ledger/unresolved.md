@@ -1901,6 +1901,22 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 
 以上均未写入 src。
 
+### 31.24 第 201 轮：U26 无参 reset / 大 setter / GS `create_stringf` 与 `ReplayManager::create_from_file` 近失配（2026-12-17）
+
+> 本轮仍**未写入 `src/`、未改 `tools/`、`toolchain.lock`**；P1 保持 **395 / 419**，DIFF 24。以下均为探针结果（`build/try354*.py`–`build/try359*.py`）。
+
+| 地址 | 目标 | 最佳结果 | 残差 |
+|---|---:|---|---|
+| `0x00405850` | 192 | 4 个 Vec3 整体拷贝 + U26 reset 尾（`volatile int` 字段）重建，v142 191B | 仅尾部 flags 寄存器差：目标 `8b91dc000000 f6c201 ... 83ca01 ... 8991dc000000`（edx），v142 `8b81... a801 ... 83c801 ... 8981...`（eax）；其余逐字节一致。void/int/bool/返回类型、v141/v143 均未消除 |
+| `0x00405a90` / `0x00405ad0` | 64 | U26 reset + `f4=v; f8=(float)v; f0=v-1` 重建，v142 63–66B（volatile f4 变体）/48–52B（无 volatile） | volatile f4 时 63–66B：目标有 `push esi` 且 flags 走 eax（`a801`）；v142 无 push esi、flags 走 edx（`8b16`）且长度/帧不同；v143 65B |
+| `0x00440800` / `0x00440b50` | 50 | 同 428050 的 U26 无参 reset 模板（+0x38 / +0x4c flags），v142 49B；v141/v143 同 | 仅 flags 寄存器：目标 edx，v142 eax；/O1 /Os /Ox /Ob0 /Ob3 /Oi- /fp /arch 多档均无改善（/GL 探针导致解析异常未计） |
+| `0x00422b00` | 98 | 按 TH16 `AsciiInf::create_stringf` 重建（`vsprintf_l(buf,fmt,0,args)` + `create_string(pos,buf)` + `strings[num_strings-1].font_id=1`），/GS 开时 v142 105B | 目标帧 `sub esp,0x104` 且仅 push esi、esi=this（ecx）；v142 帧 0x108、多 push edi、参数取自 [ebp+8]/[ebp+0xc]、无目标后半 `imul eax,[esi+0x19224],0x138; mov [eax+esi+0xc0c],1` 的紧凑形态 |
+| `0x00467780` | 191 | 按 TH16 `ReplayManager::create_from_file` 重建（new 0x394 → vector ctor 0xec → memset → mode=2 → read_replay_file 0x468440 → 失败 467550+delete） | 目标带 MSVC SEH 帧（`push -1; push 0x4ae5a7; fs:[0]`、cookie）且 new 失败路径无空指针检查；普通源 114B，加 `__try/__except(1)` 230B，均非目标帧形。目标调用为 48f6e1/48f993/491360/468440/467550/48f711（非虚拟） |
+| `0x0044e620` | 118 | 仅反汇编调研（全局 0x4d7c1c->+0x14 链表循环，节点含 U26 reset 块 + `push 0; push 1; call [eax+0x28]` 虚调用），本轮未重建源码 | 待下一轮 |
+
+另：以 `f6c20175|f6c30175|a80175` 全量扫描仍有多少 U26 同型未匹配（19 个）已登记；见 `build/scan_u26_r2b.py`。
+
+以上均未写入 src。
 
 以上均未写入 src。
 
