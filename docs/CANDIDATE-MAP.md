@@ -1215,3 +1215,21 @@ unmatched   1249
 - Batch108 新增 **1 个 S2430::cleanup**：`0x00472430`（128B，/O2）成员清理：this+0x114 非空时经 `__stdcall` 全局函数指针 0x4af034/0x4af030/0x4af038 三连调用，复位 f100..f120 后返回 true。
 - 关键：三个全局函数指针必须 `__stdcall`（无 add esp 收尾）；cdecl 声明会多 `add esp,0x10` → 131B DIFF；字段复位 store 序 100,104,108,114,11c,118,120；v142 128B MATCH。
 - 本轮 G1 PASS（399 definitions / 415 instances）、G3 失败仍 6 项、G4 仍 18 项 `while_should_be_for`、0 parse error。
+''
+
+---
+
+## 2026-12-17 第 219 轮更新（Batch109 之后）
+
+```
+targets     1675（全部可识别函数）
+known        427（//@witness 已声明 = P1 目标）
+unmatched   1248
+  含 call    1029（其中 662 个不带 8bff；长度 ≤70 的 86 个、≤120 的 170 个）
+  叶子（无 call）145（非 8bff）
+```
+
+- P1 = **403 / 427 = 94.4%**；二进制覆盖 **427 / 1675 = 25.49%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch109 新增 **1 个 StepCounterA4::advance**：`0x00441160`（101B，/O2）——Batch6 `CounterA4::advance_capped`(97B) 同偏移 +0xa4 的姊妹：单步 `next=count+1` 上界 999 钳位/下界归零/100 分桶回绕（next%100==99 存 next+1 否则 next）。
+- 关键语句形状：`next = ((next % 100) != 99) ? current : next; count = ++next;` → 目标 `cmp ecx,0x63; cmovne esi,ebx; inc esi; mov [edi+0xa4],esi`；20+ 其他写法 103–107B 或 cmove/寄存器互换 DIFF。类名不能叫 `CounterA4`（Batch6.hpp 已有同名 struct → G1 cross_tu_mismatch），改 `StepCounterA4` 后 G1 PASS。
+- 本轮 G1 PASS（400 definitions / 416 instances）、G3 失败仍 6 项、G4 仍 18 项 `while_should_be_for`、0 parse error。

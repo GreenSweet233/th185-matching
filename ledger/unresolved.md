@@ -2167,3 +2167,14 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 | `0x004AAEE0` | 52 | CRT `__allmul` 型 64 位乘法：入参栈 [esp+4..0x14] 4 dword → (EDX:EAX) 返回；`if ((hi1|hi2)==0) return lo1*lo2; else 64 位乘` | 仅反汇编（CRT 运行时组装，与 4aae01/4ab270 等同属 CRT，非 MSVC v142 前端输出形态）→ 不重建 |
 | `0x004305D0` | 197 | 第 217 轮 186B 近失配复测：flag 段目标 edx 路径 `mov edx,[ecx+0xdc]; test dl,1; jne; or edx,1; …`，v142 恒 eax；又试 `old=fdc` 局部、`fdc=old|1`、不同清零次序等 6 变体全 186B 同 eax | 同 U26 寄存器差，不再追 |
 | `0x004AAA??` 0x4aae01/4ac82b/4aaee0 | — | CRT 浮点/整数运行时助手（fldcw/浮点特殊值、64位乘法等） | 属 U18 CRT 手写汇编类，不重建 |
+
+### 31.41 第 219 轮：StepCounterA4::advance 0x441160 匹配入 Batch109（2026-12-17）
+
+> 第 219 轮新增 `src/Batch109.cpp`、`include/Batch109.hpp`（仅 0x00441160）；未改 `tools/`。P1 402/426 → **403/427**。
+
+| 地址 | 目标 | 结果 | 说明 |
+|---|---:|---|---|
+| `0x00441160` | 101 | **MATCH（Batch109）** | `void StepCounterA4::advance(int unused)`：`current=count(+0xa4); next=current+1; if(next>999){count=999;return;} if(next<0){count=0;return;} next=((next%100)!=99)?current:next; count=++next;` |
+| `0x00441160` 近失配族 | — | 103–107B DIFF | `if((next%100)==99) next++` 型：v142 98/103B 且 esi/edi 换寄存；`int r = cond ? next : current; count = r+1;` 得 101B 但 cmove ebx,edi; inc ebx（对偶）而不是目标 cmovne esi,ebx; inc esi；只有把 next 赋回并列三元后 `count=++next` 才逐字节一致 |
+| 命名冲突 | — | G1 FAIL→PASS | 初版 struct 叫 `CounterA4` 与 Batch6.hpp 同名 → G1 `cross_tu_mismatch`（variants 2）；改名 `StepCounterA4`（唯一）后 G1 PASS（400 definitions/416 instances）|
+| `0x00441160` 其它 | — | — | G3 loops 0=0 branches 2≤2 token ratio 1.324 PASS；G4 无新增违规 |
