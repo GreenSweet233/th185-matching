@@ -2144,3 +2144,15 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 | `0x00460830` | 262 | 类成员批量 `and [edx+off],~1`（4/12/0x200/0x401 计数，步长 0x100/0xfc/0x9c 的循环）| 仅反汇编（大构造函数），未重建 |
 | `0x004724B0` | 396 | 同 0x472430 一个类的下一成员（8 calls）| 仅反汇编 |
 | `0x0046FAE0` | 92 | 再次确认无 v142 形状；`0x46FB30`/`0x471020` 各 96B 为含 NUL 拷贝的完整版（更复杂）| 未重建 |
+
+### 31.39 第 217 轮：0x4305d0 向量拷贝+惰性复位构造 / 0x4636b0 清位循环 / 0x4340b0 xmm3 setter 近失配（2026-12-17）
+
+> 第 217 轮未新增 `src/`、未改 `tools/`；P1 保持 **402 / 426**。以下探针均未写入 src。
+
+| 地址 | 目标 | 最佳重建 | 残差 |
+|---|---:|---|---|
+| `0x004305D0` | 197 | 成员 `set(int p1,int p2,Vec12* s1,Vec12* s2)`（4 栈参 ret 0x10）：`fe0=p1; va8=g_default; vb4=g_default; fe4=p2; v90=*s1; v9c=*s2; if(!(fdc&1)){fdc|=1; fd0=0; fd8=0;} fd0=0; fd4=0; fcc=-1;`（Vec12=12B struct 用 movq+mov）→ v142 186B | 目标 197B 后段用 edx 做 flags：`mov edx,[ecx+0xdc]; test dl,1; jne; or edx,1; fd0=0; fd8=0; [ecx+0xdc]=edx`，v142 用 eax(`mov eax,[ecx+0xd0]; a801`)；试 6 种 flag 表达式/volatile 指针均仍 184–192B 或 eax；前缀（movq/mov 对 g_default、*s1、*s2 的 12B 段拷贝）已逐条同形 → 同 U26 edx-vs-eax 寄存器差 |
+| `0x004636B0` | 218 | 看起来是两层循环（ecx=2，步长 0x600）对 12 个 0x100 槽 `and [slot],~2` 与偏移 `+0xf0` 的若干 dword 清 0，然后遍历 `g_4d7ab8->list`（+0x1c）虚调 `[vtable+0x18]` | 仅反汇编；结构复杂未重建（清 0 字段模式 `-0x600/-0x514/-0x500/...` 非均匀步长）|
+| `0x004340B0` | 50 | 再试 `__vectorcall` 成员 1–4 个 `__m128` 形参：v142 把第 N 个 `__m128` 参数映到 xmm0/1/2，第 4 个起走栈（`movss xmm0, [esp+..]`），**不能**生成读入参 xmm3；且目标 `imul edx,[ebp+8],0x54` 用 edx 而 v142 用 ecx/lea → 仍未匹配（见 §31.28）| 目标 xmm3 入参非常规 ABI，疑 LTCG/custom convention，未匹配 |
+| `0x004063?` / `0x0047ABB0` / `0x0047FEF0` / `0x00480EE0` / `0x0048AED0` / `0x004A96D0` | 103/178/233/229/193/102 | 仅列出 never-mentioned 低调用/分支候选，未重建 | 观察 0x406220 为 `and esp,-8; push ecx; movss` 浮点加法链（xmm 偏移 +0x30/34/38/+0x5f0），0x47ABB0 为跳表分派（+0x47ac44 256B 表）；0x480EE0 为 range 循环 |
+| `0x00402790` rand_u16 | 103 | 本轮复核：v142 源 101B，目标为旧编译器路径；提案候选，按规则不收入 | — |
