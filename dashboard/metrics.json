@@ -1,12 +1,12 @@
 {
   "_comment": "AGENTS.md §11 仪表盘。人类唯一审查对象。禁止粉饰。",
-  "updated_at": "2026-11-25T11:04:39",
+  "updated_at": "2026-12-17T13:57:26",
   "phase": "bootstrap",
   "gates_implemented": {
     "G1": true,
     "G2": false,
     "G3": true,
-    "G4": true,
+    "G4": false,
     "G5": false,
     "G6": false
   },
@@ -18,10 +18,10 @@
   "cross_run_consensus": null,
   "unresolved_count": 25,
   "coverage": {
-    "matched": 216,
+    "matched": 420,
     "total": 1675,
-    "ratio": 0.128955,
-    "_definition": "matched functions / binary call targets（call 目标作为可枚举函数下界）"
+    "ratio": 0.250746,
+    "_definition": "P1 逐字节 MATCH 数 ///@witness 目标数（420/444）；二进制函数总数 1675"
   },
   "_null_means": "null = 该指标尚未测得（对应门槛脚本未实现）。禁止填 0 冒充「无问题」。",
   "_notes": {
@@ -33,7 +33,8 @@
   },
   "_g1_last_run": {
     "failures": 0,
-    "definitions_checked": 141
+    "definitions_checked": 436,
+    "definition_instances": 453
   },
   "_g2_last_run": {
     "status": "INCOMPLETE",
@@ -44,9 +45,9 @@
     "matched_functions": 216
   },
   "_g4_last_run": {
-    "status": "PASS",
-    "files_checked": 26,
-    "violations": 0,
+    "status": "FAIL",
+    "files_checked": 232,
+    "violations": 18,
     "clang_format_available": false
   },
   "_g3_last_run": {
@@ -74,9 +75,9 @@
   },
   "byte_match": {
     "status": "FAIL",
-    "matched": 191,
-    "verified": 216,
-    "_note": "只覆盖能单独编译验证的函数；其余仍只有静态门槛"
+    "matched": 420,
+    "verified": 444,
+    "_note": "P1 逐字节比对：420/444 MATCH，24 DIFF（fsincos 19 + 8bff 5，均为已知不可得）。FAIL 是因为未达 444/444。"
   },
   "batch4": {
     "_date": "2026-11-24",
