@@ -2084,3 +2084,18 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 常量：0x4bc904 = 128.0f；0x4bc68c = 0.0078125f（.rdata 实测）。目标起手 `mulss xmm1,[0x4bc904]`、`push ecx`、`mulss xmm2,[0x4bc904]`，其中 push ecx 对应 __vectorcall 成员保存 this 槽。
 
 注（Batch107b，同轮补入）：helper 0x004607a0（84B，/O2）也逐字节 MATCH，作为 Cls460::helper 与 0x00460740 同 TU。源码 f754=f854=f954=fa54=1 后 for(i=0;i<12;i++) grid[i][0]=1（二维数组 12×0x40）。扁平索引 144 计数变 0x90 DIFF；两函数 P1 401/425。
+
+### 31.35 第 213 轮：U26/U7 近失配再探与 0x491EDD/0x490B8B extent 记录（2026-12-17）
+
+> 第 213 轮未新增 `src/`、未改 `tools/`；P1 保持 **401 / 425**。以下探针均未写入 src。
+
+| 地址 | 目标 | 最佳重建 | 残差 |
+|---|---:|---|---|
+| `0x004606F0` | 77 | `void Cls::set(int v)`（成员 thiscall）：`if(!(f47fe0&1)){f47fe0|=1;f47fd4=0;f47fdc=0;} f47fd4=v; f47fd0=v-1; f47fd8=(float)v;` 变体 A/B 72B、C 70B、D 67B、E 71B、G(==0)71B | 目标 `mov ecx,esi` 用 esi 保存 this，且 flags 经 esi 路径（`8b81..`/`8981..`），v142 把对象放 edx 或 eax；目标 flags 更新前写两个零（`+0x47fd4`/`+0x47fdc`）且保留随后重写 +0x47fd4 的死 store，v142 删掉该零写（75→72/71）；加 volatile 字段版反成 95/81B 且寄存器仍旧 edx 路径——同 U26 寄存器差 |
+| `0x0040A0F0` | 93 | 全局指针版 `ClsA0* p=(ClsA0*)g_4d7c3c; if(!(p->f48084&1)){...p->f48078=0; p->f48074=0xfff0bdc1; p->f48080=0;} p->f48078=v; p->f48074=v-1; p->f4807c=(float)v;` → 75B（gcc 变量放 edx） | 目标首条为 `mov ecx,[0x4d7c3c]`（this 固定 ecx）且 flags 写走 ecx；`f48074` 又被后文 `= v-1` 覆写但零写仍保留（死 store），目标 93B 有两份 `mov ecx` 帧外 push ecx；typed global 指针每字段重新 load 变 125B；直接写 f48084 的 `or eax,1` 也在目标出现；仍未复现 ecx 路径+死零写 → 同 U7 帧差+U26 |
+| `0x0041F930` | 97 | `int __stdcall f(int* out,int arg)`：`Mgr* m=g_4d7ab8; Node* n=m->list; memset(out,0,0x400); int count=0; int* p=out; if(n!=0){do{*p++=n->inner->id; count++; n=n->next;}while(count<0xff);} *p=-1; Node* t=m->tail; if(t==0)return -1; return t->inner->id;`（gcc variant R） | 目标为 `push ecx; push ebx; mov ebx,[g]` + 计数用 ecx + 指针 edi：gcc 把 g 载入 ebx，用 `[esi]`+`[esi+4]` 读 inner；countdown 优化成 `sub ecx,1` 88/98B；do-while + n!=0 && count<0xff 变体均 97–98B 但 ebx 分配/双条件顺序差（目标循环尾 `cmp ecx,0xff; jl loop` 无第二个 test） → 属 U27 寄存器分配近失配 |
+| `0x0041F9A0` | 116 | 成员双 memset：`memset(buf1,0,0x80); memset(buf2,0,0x80); f298=0; f29c=0; f2a0=0; f2a4=0; f2a8=0; f2ac=0; f2b4=0;`（结构 buf1 +0x118 buf2 +0x218） -> /O2 97B | 目标两次 memset 都保留（`push 0x80/push 0/push eax/call`×2，末尾 `add esp,0x18` 合并），v142 /O2 合并为一次 memset(this+0x118,0,0x100) 97B；/Ob1 下也是 97B 合并后形状或含 call；/O1 89B /Os 127B /Od 151B——无优化级给两次 call；疑另一编译器/选项（U19） |
+| `0x0048BF60` | 114 | `xmm` 缩放 + 间接 `call [edx+0x3c]` 的 3 分支函数（divss 0x4bc8f4 等） | 仅反汇编；未重建 |
+| `0x0049BDC0`/`0x0049BE34` | 76 | `switch(ecx+0x40)` 0..9 的跳表分派（表 0x49be0c/0x49be80），多数 case 尾调 0x49c109/0x49c151，0/1/2/4/8 等调 0x49bf08/0x49bf6a 双参 | 仅反汇编，待重建（switch 形可试） |
+
+注：本轮另试 `0x0049BA58` 位读取器（55B）：`++count; if(limit!=0 && count>limit) return 0; int c=sub_get(); if(c==-1) return 0; return (unsigned char)c;` 得 57B（多 `mov ebx,[ebp-0x20]` 等，因目标借用调用方 `[ebp-0x1c]` 局部槽——extent 为函数体中段 /SEH funclet，同 U24 边界），未收入。
