@@ -1942,3 +1942,15 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 
 
 
+
+### 31.25 第 202–203 轮：Shape-clone 扫描命中 2 个新 MATCH（Batch103/104）与残留近失配（2026-12-17）
+
+> 本轮新增已入 `src/`：`0x0041CA80`（Batch103）、`0x00461260`（Batch104）。以下为未入 `src/` 的候选与过程数据。
+
+- `build/r3_mnemonic_clones.py` / `build/r3_clone_scan2.py` / `build/r4_shape_scan.py`：全量未匹配→已匹配相似度扫描（调用点归一化），发现 `0x41CA80 ↔ 0x41CB00`（0.971），`0x461260 ↔ 0x44CE20`（0.911）。两对均已实现并过 P1/G1/G3/G4。
+- `0x44E720`（55B）：虚拟回调链表遍历。按目标布局重建 v142 为 55B（等长），但仍差前导 `mov ecx,[0x4d7c1c]; mov ecx,[ecx+0x14]`（目标）vs `mov esi,[0x4d7c1c]`（v142）及循环首 `mov esi,[ecx+4]`、`mov edi,[ebp+8]` 次序；while/for、成员/自由、args 变体未命中。
+- `0x424000`（24B）：两段 wrapper（尾调用 0x404BE0）；试 member/fastcall/stdcall/varargs 均未得目标 `lea eax,[ebp+0x10]; push eax; push ecx; push [ebp+0xc]; mov ecx,[ebp+8]; call 0x404be0; add esp,c; pop ebp; ret` 形态（成员调用为 ret N）。
+- `0x4925C0`（23B）：`push ebp; mov ebp,[esp+8]; push edx; push ecx; push [esp+0x14]; call 0x492470; add esp,c; pop ebp; ret 8`；试 fastcall/cdecl/stdcall 三参模板，fast3 得 20B（不同前导）。
+- `0x461260` 调用的 `0x48A6A0`/`0x49331F`/`0x424380`/`0x48F6B1` 与已匹配 `0x48A700` 是不同地址（相邻 stub），Batch104 源用成员方法调用匹配目标 thiscall 形式。
+
+以上候选（`0x44E720`/`0x424000`/`0x4925C0`）均未写入 src。
