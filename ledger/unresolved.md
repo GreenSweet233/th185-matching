@@ -2178,3 +2178,11 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 | `0x00441160` 近失配族 | — | 103–107B DIFF | `if((next%100)==99) next++` 型：v142 98/103B 且 esi/edi 换寄存；`int r = cond ? next : current; count = r+1;` 得 101B 但 cmove ebx,edi; inc ebx（对偶）而不是目标 cmovne esi,ebx; inc esi；只有把 next 赋回并列三元后 `count=++next` 才逐字节一致 |
 | 命名冲突 | — | G1 FAIL→PASS | 初版 struct 叫 `CounterA4` 与 Batch6.hpp 同名 → G1 `cross_tu_mismatch`（variants 2）；改名 `StepCounterA4`（唯一）后 G1 PASS（400 definitions/416 instances）|
 | `0x00441160` 其它 | — | — | G3 loops 0=0 branches 2≤2 token ratio 1.324 PASS；G4 无新增违规 |
+
+### 31.42 第 220 轮：0x430740 时间/日期算子重建近失配（2026-12-17）
+
+> 第 220 轮未新增 `src/`、未改 `tools/`；P1 保持 **403 / 427**。
+
+| 地址 | 目标 | 最佳重建 | 残差 |
+|---|---:|---|---|
+| `0x00430740` | 92 | 成员 `int Cls::compute()`（字段 +0xa8）：`int c=f_a8; return (((c/100)%1000 + 934)%1000 + ((c%100)+67)%100) != (c/100000 - 22);` → v142 98B | 目标 92B 用 `mov ecx,[ecx+0xa8]; imul ecx; esi=0x3e8; edi=0x64` 寄存器方案（无栈帧），v142 生成 `mov ebx,[ecx+0xa8]` 且多 `push ebx`/`imul ecx,esi,0x64` 等 98B；换 stdcall/free/fastcall/局部 x 均 98–105B。语义（月/日/年天数偏移比较，魔数 0x51eb851f 除100、0x14f8b589 除100000）一致，纯寄存器分配差 → 未匹配 |
