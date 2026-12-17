@@ -1233,3 +1233,21 @@ unmatched   1248
 - Batch109 新增 **1 个 StepCounterA4::advance**：`0x00441160`（101B，/O2）——Batch6 `CounterA4::advance_capped`(97B) 同偏移 +0xa4 的姊妹：单步 `next=count+1` 上界 999 钳位/下界归零/100 分桶回绕（next%100==99 存 next+1 否则 next）。
 - 关键语句形状：`next = ((next % 100) != 99) ? current : next; count = ++next;` → 目标 `cmp ecx,0x63; cmovne esi,ebx; inc esi; mov [edi+0xa4],esi`；20+ 其他写法 103–107B 或 cmove/寄存器互换 DIFF。类名不能叫 `CounterA4`（Batch6.hpp 已有同名 struct → G1 cross_tu_mismatch），改 `StepCounterA4` 后 G1 PASS。
 - 本轮 G1 PASS（400 definitions / 416 instances）、G3 失败仍 6 项、G4 仍 18 项 `while_should_be_for`、0 parse error。
+''
+
+---
+
+## 2026-12-17 第 230 轮更新（Batch113 + function_extent 修正之后）
+
+```
+targets     1675（全部可识别函数）
+known        444（//@witness 已声明 = P1 目标）
+unmatched   1232
+  含 call    1026（其中 659 个不带 8bff；长度 ≤70 的 84 个、≤120 的 170 个）
+  叶子（无 call）146（非 8bff）
+```
+
+- P1 = **420 / 444 = 94.6%**；二进制覆盖 **444 / 1675 = 26.51%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch113 新增 **3 个 dispatch setter**：`0x004312A0`（45B，mode=3）、`0x004312D0`（45B，mode=2）、`0x00448070`（45B，mode=4），均为 Batch7 同族（`g_dispatch_table_4b5cf8[index](this, mode); state = mode; refresh();`）。
+- 关键：`function_extent()` 修正（far jmp ≥100 → tail call 信号）使这三个函数的 extent 从 52/100/87 正确截断为 45/45/45，解决了 U24 边界问题。交叉验证：441 个已匹配 witness 地址无一改变。
+- 本轮 G1 PASS（436/453/0）、G3 失败仍 6 项、G4 仍 18 项 `while_should_be_for`、0 parse error。
