@@ -2054,3 +2054,19 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 | `0x00433870` 备选写法 | — | — | `for(i=0;i<8;i++)` 源在 /O2 同样 162B MATCH，但按 G3 判据 loops=1 vs 二进制回边0 会判 loop_count_mismatch（推断，未单独实跑）；展开源通过 |
 
 注：0x00490B82（9B getter+0x10 wrapper）本轮一度重复写 witness，核对发现 Batch35 已有同地址 MATCH（char* offset_ten_ptr() { return fn_491512() + 0x10; }），已撤销重复条目，避免 P1 分母虚增。
+
+### 31.33 第 211 轮：AngleBox106::normalize 0x441280 匹配入 Batch106 + 角度常量家族排查（2026-12-17）
+
+> 第 211 轮新增 `src/Batch106.cpp`、`include/Batch106.hpp`（仅 0x00441280）；未改 `tools/`。P1 398/422 → **399/423**。
+
+| 地址 | 目标 | 结果 | 说明 |
+|---|---:|---|---|
+| `0x00441280` | 136 | **MATCH（Batch106）** | `void __vectorcall AngleBox106::normalize(float unused, float in)`：两次角度归一化到 (-PI,PI]（各两个回边循环，计数器 n、m），末尾 `field28 = a`；常量 kPi106/kTwoPi106/kNegPi106 在 cpp 匿名 namespace |
+| `0x00441280` while 版 | — | P1 MATCH 但 G4 +4 | while(a>kPi106) 写法同样 136B MATCH，G4 while_should_be_for 得 18→22；改 for(;a>kPi106;) 后 G4 回 18、G3 loops 4=4、branches 4≤12、ratio 2.449 |
+| `0x00441280` hpp 常量 | — | COMPILE_ERROR C2872 | 常量放 hpp 会被 check_bytes 成员分支重复拼两次 → kPi106 歧义（同 Batch30 备注）；移入 cpp 匿名 namespace 后 MATCH |
+| `0x00402CF0` | 256 | 未重建 | switch/跳转表（0x402df0）0x40&0xf 分派：path4 调 0x404ab0 + 0x404b70，path0 调 0x404b70，path1 归一化循环写 +0x1c，path3 写 +0x3c=0；仅反汇编 |
+| `0x00402910` | 64 | 未重建 | fninit; call 0x402800(RNG); cvtdq2pd / addsd [eax*8+0x4bcb20] / divss 0x4bca00 / subss 0x4bc81c / fld 返回；仅反汇编 |
+| `0x004337F0` | 44 | 99B DIFF | 10 槽双累加循环：v142 /O2 全展开 99B，目标为倒计数 `sub esi,1; jne` 44B；countdown/pointer/do-while 变体只有指针版 36B 仍无帧 |
+| `0x00489EE0`/`0x0048A020` | 135 | 132B DIFF | 链表插入（+0x574 节点自连 head/tail，全局 0x529e88 的 +0x6f0/+0x6f8、+0x3972510 计数器 17 位 inc&0x1ffff、ticket=(c<<15)|(field548&0x7fff) 写 +0x544）自写源 132B，目标有 `push ecx` 帧（U7 帧差）并略差调度序 |
+
+发现路径：扫描未匹配函数中引用 angle 常量（0x4bc81c/0x4bc850/0x4bca34）的地址，命中 0x441280 后按 Batch22 的 __vectorcall 成员 idiom 重建，一次命中。

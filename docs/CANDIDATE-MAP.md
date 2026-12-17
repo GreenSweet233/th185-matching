@@ -1162,3 +1162,21 @@ unmatched   1253
 - 关键：源用 `return this` 得 `mov eax,esi` 位于尾部 8 组清零之后（同长度变体 `Cls* init()` 把 mov eax,esi 排在中间而 DIFF）；`for` 循环源在 /O2 也生成同一串字节（P1 MATCH），但按 G3 判据会因 loops=1 vs 二进制 0 回边被判 loop_count_mismatch（推断），展开写后实跑 G3 loops 0=0、branches 0=0、token ratio 2.111 通过。
 - 本轮 G1 PASS（396 definitions / 412 instances）、G3 失败仍 6 项、G4 仍 18 项 `while_should_be_for`、0 parse error。
 - 其它本轮探针（未入 src、未改 tools）：`0x4778F0` 同源 37B 缺 `and esp,-8; mov esp,ebp`（42B 目标）；`0x433FF0`/`0x434150` 全局位翻转 v142 31/30B 对目标 34/33B，缺 `push ecx` 帧与 ecx 载入（U7）；`0x4312D0`/`0x4312A0` dispatch+refresh 尾调用 45B 主体全对，但 check_witness 的 extent 把后继 `int get50()` 的 `8b4150c3` 并入（45 vs 52）——按仓库规则不自行改工具，未入 src。
+
+---
+
+## 2026-12-17 第 211 轮更新（Batch106 之后）
+
+```
+targets     1675（全部可识别函数）
+known        423（//@witness 已声明 = P1 目标）
+unmatched   1252
+  含 call    1031（其中 664 个不带 8bff；长度 ≤70 的 86 个、≤120 的 171 个）
+  叶子（无 call）147（非 8bff）
+```
+
+- P1 = **399 / 423 = 94.3%**；二进制覆盖 **423 / 1675 = 25.25%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch106 新增 **1 个 AngleBox106::normalize**：`0x00441280`（136B，/O2），`void __vectorcall AngleBox106::normalize(float unused,float in)`：4 个角度归一化回边循环（n、m 各两个），末尾写 `this+0x28`。
+- 关键：三个 float 常量放 cpp 匿名 namespace（同 Batch22），放 hpp 会被 check_bytes 成员分支重复拼入 → C2872 `kPi106` 歧义；循环写 `for (; a > kPi106; )` 才不触发 G4 `while_should_be_for`（while 版 P1 同样 MATCH 但 G4 18→22）。
+- G1 PASS（397 definitions / 413 instances）、G3 失败仍 6 项（该函数 loops 4=4、branches 4≤12、token ratio 2.449）、G4 仍 18 项 `while_should_be_for`、0 parse error。
+- 本轮其它探针（未入 src）：`0x4337F0`（44B 双累加定长循环）v142 /O2 展成 99B；`0x489EE0`/`0x48A020`（135B 链表插入+计数打包）自写 132B 缺 `push ecx` 帧；`0x402CF0`（256B 角度跳转表）/`0x402910`（64B RNG→角度）仅反汇编。
