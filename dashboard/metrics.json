@@ -1,6 +1,6 @@
 {
   "_comment": "AGENTS.md §11 仪表盘。人类唯一审查对象。禁止粉饰。",
-  "updated_at": "2026-12-17T13:57:26",
+  "updated_at": "2026-12-17T14:08:05",
   "phase": "bootstrap",
   "gates_implemented": {
     "G1": true,
@@ -18,10 +18,10 @@
   "cross_run_consensus": null,
   "unresolved_count": 25,
   "coverage": {
-    "matched": 420,
+    "matched": 443,
     "total": 1675,
-    "ratio": 0.250746,
-    "_definition": "P1 逐字节 MATCH 数 ///@witness 目标数（420/444）；二进制函数总数 1675"
+    "ratio": 0.264478,
+    "_definition": "matched functions / binary call targets（call 目标作为可枚举函数下界）"
   },
   "_null_means": "null = 该指标尚未测得（对应门槛脚本未实现）。禁止填 0 冒充「无问题」。",
   "_notes": {
@@ -40,9 +40,9 @@
     "status": "INCOMPLETE",
     "instruction_count": 203941,
     "binary_call_targets": 1675,
-    "witness_items": 309,
-    "function_coverage": 0.128955,
-    "matched_functions": 216
+    "witness_items": 542,
+    "function_coverage": 0.264478,
+    "matched_functions": 443
   },
   "_g4_last_run": {
     "status": "FAIL",
