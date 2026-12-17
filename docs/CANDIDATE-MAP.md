@@ -1109,3 +1109,20 @@ unmatched   1256
 
 - P1 = **395 / 419 = 94.3%**；二进制覆盖 **419 / 1675 = 25.01%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
 - Batch102 新增 **1 个 CWaveFile::open_file**：`0x48c560`（281B，/O2），CreateFileA/FormatMessage/内联 ResetFile；
+---
+
+## 2026-12-17 第 202 轮更新（Batch103 之后）
+
+```
+targets     1675（全部可识别函数）
+known        420（//@witness 已声明 = P1 目标）
+unmatched   1255
+  含 call    1033（其中 666 个不带 8bff；长度 ≤70 的 86 个、≤120 的 171 个）
+  叶子（无 call）148（非 8bff）
+```
+
+- P1 = **396 / 420 = 94.3%**；二进制覆盖 **420 / 1675 = 25.07%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch103 新增 **1 个 Player103::stop_stage_options**：`0x41ca80`（120B，/O2），Batch93 `0x41cb00` 的镜像：`flags |= 2`、按 4+12 组选项调用 `interrupt_tree_48a540(id, 3)`、计时清零。
+- 同轮 `build/r3_mnemonic_clones.py` 全量助记符相似度扫描只发现这一对高相似度未匹配→已匹配近克隆（0.971，等长 34 条指令，差异仅 OR/AND 与常量 3/2）。
+- 其余 U26 无参 reset 近失配（`0x00428050`/`0x00440800`/`0x00440b50` 等 flags edx-vs-eax 寄存器差）仍未突破，见 `ledger/unresolved.md` §31.24。
+
