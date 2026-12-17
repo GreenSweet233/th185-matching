@@ -2126,8 +2126,21 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 | `0x00472430` | 128 | **MATCH（Batch108）** | `bool S2430::cleanup()`：this+0x114 非空 → `g_fn34(f114,f118); g_fn30(f114); g_fn38(f11c)` 三连调用（三个全局函数指针 `__stdcall`），再复位 f100=-1,f104=0,f108=0,f114=0,f11c=0,f118=0,f120=0 返回 true；空则 `xor al,al` 返回 |
 | `0x00472430` cdecl 版 | — | DIFF 131B | 三个全局函数指针若声明为 cdecl → 每个 call 后 add esp 或末尾 `add esp,0x10`，总长 131B 对目标 128B；改 `__stdcall` 立即 MATCH |
 | `0x0045DEC0` | 150 | 150B DIFF | 与 Batch42 `AdvanceCls::advance` 同族：`a+=v; b+=v;` → b、a 各自 if(>0xf423f)=0xf423f; if(<0)=0; → 同 dispatch。自写 `/MT /O2 /GS- /Oy-` 同样 150B，但前端目标先 `push esi; mov esi,[ecx+0x64]; add esi,edx; add edx,[ecx+0x68]`，v142 先 `add [ecx+0x68],edx; push esi; mov esi,[ecx+0x64]`，且目标下界 `test esi,esi; cmovg eax,edx`（用 edx=0），v142 `cmovs` —— 调度/寄存器近失配，未收 |
-| `0x0046FAE0` | 92 | 57–67B DIFF | 文本行跳过辅助：nop; mov al,[ecx]; push esi; mov esi,edx; 两段 `
-`/`` 跳过循环（每步 ++p, --*cnt）；v142 /O2 把循环合并/紧缩到 57–67B，目标 92B 保留两段各自回边，未复现 |
+| `0x0046FAE0` | 92 | 57–67B DIFF | 文本行跳过辅助：nop; mov al,[ecx]; push esi; mov esi,edx; 两段换行/回车跳过循环（每步 ++p, --*cnt）；v142 /O2 把循环合并/紧缩到 57–67B，目标 92B 保留两段各自回边，未复现 |
 | `0x00479220` | 140 | 未重建 | 0x479xxx 表登记：查表 0x4cdd6a / 0x573ebc 空槽，写 0x573f1c 计数与 0x575928 值 |
 | `0x004792B0` | 163 | 未重建 | 同上，float×1000/192 → cvttss2si 计数版本 |
 | `0x00479360` | 47 | 仅反汇编 | 调用 `cvttss2si eax,xmm2` 后 `vtable+0x40` 调用，无匹配 source |
+
+### 31.38 第 216 轮：0x479220 表登记 / 0x402790 rand_u16 / 0x45DEC0 clamp 复核（2026-12-17）
+
+> 第 216 轮未新增 `src/`、未改 `tools/`；P1 保持 **402 / 426**。以下探针均未写入 src。
+
+| 地址 | 目标 | 最佳重建 | 残差 |
+|---|---:|---|---|
+| `0x00479220` | 140 | `void __stdcall reg220(int id,int arg)`：`short val=g_4cdd6a[id*10]; for(i=0;i<12;i++){cur=g_573ebc[i]; if(cur<0){g_573ebc[i]=id; g_573f1c[i][0]=0; g_573eec[i]=1; g_575928[id*6]=val; return;} if(cur==id){n=g_573eec[i]; if(n>=0x3c||n<0)return; g_573f1c[i][n]=0; g_573eec[i]++; return;}}`（void 版 145B） | gcc 形 145B；目标 140B 用寄存器 `ecx` 读 count 后 `mov [edx],ecx`+inc 的共享块、把 `g_573f1c` 基数 shl 9（i<<9）/ `shl eax,7; add eax,ecx` 直接用 i 索引，v142 生成 `lea`/`mov [edx],eax` 等不同调度（目标新槽块末尾 `mov edx,[eax*4+0x573ebc]` 形式）→ 寄存器/调度近失配，未匹配 |
+| `0x004792B0` | 163 | float 版同族（`cvttss2si esi, xmm2` ×1000/192 后登记，写值 `g_573f1c[...] = esi`） | 未重建，仅反汇编 |
+| `0x00402790` | 103 | `unsigned short Rng::rand_u16()`：同 Batch85 rand_u32 单次（generation_count++、a = (seed^0x9630)-0x6553、seed = (((a&0xc000)>>14)+(unsigned)a*4)&0xffff、临界区 Leave、return seed）v142 101B | 目标 103B：在 Leave 之后 `mov ax,[esi]` 返回种子（两条出口都 mov ax 而非 movzx eax/cx）；v142 把最后返回值放 cx 或加 movzx eax 101–104B；ledger §31.23 记 v141/v143 /O2 均 103B MATCH（属提案候选，按规则不启用非 v142 工具链） |
+| `0x0045DEC0` | 150 | 上轮 150B 近失配：又扫 16 种 clamp 语句顺序/形式（三目、if-else、loHi、hiLo、语句逆序、const M 别名等）全 126–142B 或仍寄存器差；v143 版 144B 亦不同 | a 的下界 clamp 的目标 `test esi,esi; cmovg eax,edx`（edx=0）无法由 v142 在保持上界形状时得到（v142 得 cmovs eax,edi）→ 未匹配 |
+| `0x00460830` | 262 | 类成员批量 `and [edx+off],~1`（4/12/0x200/0x401 计数，步长 0x100/0xfc/0x9c 的循环）| 仅反汇编（大构造函数），未重建 |
+| `0x004724B0` | 396 | 同 0x472430 一个类的下一成员（8 calls）| 仅反汇编 |
+| `0x0046FAE0` | 92 | 再次确认无 v142 形状；`0x46FB30`/`0x471020` 各 96B 为含 NUL 拷贝的完整版（更复杂）| 未重建 |
