@@ -1126,3 +1126,22 @@ unmatched   1255
 - 同轮 `build/r3_mnemonic_clones.py` 全量助记符相似度扫描只发现这一对高相似度未匹配→已匹配近克隆（0.971，等长 34 条指令，差异仅 OR/AND 与常量 3/2）。
 - 其余 U26 无参 reset 近失配（`0x00428050`/`0x00440800`/`0x00440b50` 等 flags edx-vs-eax 寄存器差）仍未突破，见 `ledger/unresolved.md` §31.24。
 
+
+---
+
+## 2026-12-17 第 203 轮更新（Batch104 之后）
+
+```
+targets     1675（全部可识别函数）
+known        421（//@witness 已声明 = P1 目标）
+unmatched   1254
+  含 call    1032（其中 665 个不带 8bff；长度 ≤70 的 86 个、≤120 的 171 个）
+  叶子（无 call）148（非 8bff）
+```
+
+- P1 = **397 / 421 = 94.3%**；二进制覆盖 **421 / 1675 = 25.13%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch104 新增 **1 个 Manager104::destroy_big**：`0x461260`（251B，/O2），Batch96 删除析构同型 + `g_d3dptr_529e88->release_field(...)`、free `+0x48240`、析构 `+0x14` 子对象、按 `0x482e4` delete this。
+- 发现：operation-shape 相似度扫描命中 0x461260 ↔ 已匹配 0x44CE20（0.911）；尾部采用成员方法调用才得到目标 `mov ecx,[0x529e88]` thiscall 形式。
+- G1 PASS（394 definitions / 410 instances）；G3 失败仍 6 项、G4 仍 18 项 `while_should_be_for`；G4 曾因 `char pad[...]` 误触 pad_array，改 `unknown` 后恢复。
+- 其它本轮近失配（未入 src）：`0x44E720`（55B 虚调用循环）按目标布局重建 55B，仅寄存器/前导指令次序差；`0x424000`（24B wrapper）与 `0x4925C0` 试多调用约定均未命中。
+

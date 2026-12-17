@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-17（第 103 批匹配后更新）
+> 生成时间：2026-12-17（第 104 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,15 +9,15 @@
 
 ## 一、一句话现状
 
-**420 个函数有源码，其中 396 个通过 P1 逐字节比对（94.3%）。**
+**421 个函数有源码，其中 397 个通过 P1 逐字节比对（94.3%）。**
 **剩余 24 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        396 / 420  = 94.3%
-G1         PASS（389 definitions / 405 instances）
+P1        397 / 421  = 94.3%
+G1         PASS（394 definitions / 410 instances）
 G3         FAIL（6 项 source_fully_unrolled：U21 5 项共享尾部块 + 0x48F795）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（420 / 1675 = 25.07%）
+G2         INCOMPLETE（421 / 1675 = 25.13%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
@@ -28,27 +28,28 @@ G5 / G6    INCOMPLETE
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
     → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 360 / 384
-    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398 → 375 / 399 → 376 / 400 → 377 / 401 → 378 / 402 → 379 / 403 → 380 / 404 → 381 / 405 → 382 / 406 → 388 / 412 → 390 / 414 → 391 / 415 → 392 / 416 → 393 / 417 → 394 / 418 → 395 / 419 → 396 / 420（Batch103，本轮 +1 个地址）
+    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398 → 375 / 399 → 376 / 400 → 377 / 401 → 378 / 402 → 379 / 403 → 380 / 404 → 381 / 405 → 382 / 406 → 388 / 412 → 390 / 414 → 391 / 415 → 392 / 416 → 393 / 417 → 394 / 418 → 395 / 419 → 396 / 420 → 397 / 421（Batch104，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch103，1 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch104，1 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x0041CA80` | 120 | `Player103::stop_stage_options`：置 flags bit1，按 4+12 组选项调用 `interrupt_tree_48a540(id, 3)`，计时清零 |
+| `0x00461260` | 251 | `Manager104::destroy_big`：两次 `unregister_locked` 后清全局，释放对象 0x529e88 字段、free 0x48240 缓冲、析构 +0x14 子对象、按 0x482e4 大小 delete this |
 
 关键点：
 
-- 与 Batch93 的 `0x0041CB00`（`start_stage_options`）互为镜像：目标 `83 8b 9c 80 04 00 02` 是 `or dword [ebx+0x4809c],2`（置位而非清位），4 处 `6a03` 是 `interrupt_tree_48a540(id, 3)`（原为 2）；
-- 复用 Batch93 的 `OptionRec103`（`id_a +0`、`id_b +4`、rest 0xf8）与 `Player103` 偏移：`main_options +0x734`、`subseason_options +0xb34`、`flags +0x4809c`、`time_since_stage_end +0x480e8`；
-- v142 `/MT /O2 /GS- /Oy-` 生成 120B 逐字节 MATCH；G1 PASS（389 definitions / 405 instances），G3 该函数 loops 2=2、branches 0≤2、token ratio 1.176 通过，G3 失败项仍为原 6 项；G4 违规仍为原 18 项 `while_should_be_for`，0 parse error。
-- 发现路径：全量匹配函数的助记符相似度扫描（`build/r3_mnemonic_clones.py`）找到此对 120B 近克隆；其余候选见 ledger。
+- 母版是 Batch96 的 Manager 删除析构（`0x44CE20` 等）：同样内联两次 `unregister_locked`（临界区条件、`unregister`/`call 0x401610`、depth 计数），随后 `g_manager_global104 = 0`；
+- 新增尾部三步：`g_d3dptr_529e88->release_field(g_d3dptr_529e88->field)`（必须写成成员方法调用，才生成 `8b0d [0x529e88] ... ff b1 ...; call 0x48a700` 的 thiscall ecx 形态；写成自由函数变成 mov eax 且多 `add esp,4`，250B）；`if (ptr_48240) free_49337f(ptr_48240); ptr_48240=0;`；`sub_destroy_4243e0((char*)this + 0x14); operator_delete_48f711(this, 0x482e4); return this;`；
+- 偏移：`on_tick +4`、`on_draw +8`、子对象 `+0x14`、释放缓冲 `+0x48240`，大小常量 `0x482e4`；
+- v142 `/MT /O2 /GS- /Oy-` 生成 251B 逐字节 MATCH（104 字节重定位占位被屏蔽）；G1 PASS（394 definitions / 410 instances），G3 该函数 loops 0=0、branches 3≤7、token ratio 0.388 通过；G3 失败仍 6 项、G4 仍 18 项 `while_should_be_for`（曾因派生 struct 的 `char pad[...]` 触发 G4 pad_array，改名 `unknown` 后恢复）。
+- 发现路径：operation-shape 相似度扫描（`build/r4_shape_scan.py`）命中 0x461260 ↔ 已匹配 0x44CE20（0.911）；函数尾部通过对齐改写成员方法调用消掉最后 1 字节差。
 
 ### 上一轮保留
 
-- Batch102 的 `0x48c560`、Batch101 的 `0x48c480`、Batch100 的 `0x48c680`、Batch99 的 `0x48bfe0`、Batch98 的 `0x45e320`、Batch97 的 `0x441690`/`0x4777b0`、Batch96 的 `0x44ce20`/`0x45d350`/`0x469a20`/`0x459220`/`0x4218e0`/`0x470b80`、Batch95 的 `0x440100`、Batch94 的 `0x48f100`、Batch93 的 `0x41cb00`、Batch92 的 `0x45b000`、Batch91 的 `0x48a700`、Batch90 的 `0x45af80`、Batch89 的 `0x478e70`、Batch88 的 `0x402c30`、Batch87 的 `0x478750`、Batch86 的 `0x478690`、Batch85 的 `0x402800`、Batch84 的四个 FileSystem 函数（`0x4022f0`/`0x402430`/`0x4024f0`/`0x402560`）、Batch83 的 `0x402270`，以及 Batch82/81/80/79/78/77 的既有匹配仍在 src。
+- Batch103 的 `0x41ca80`、Batch102 的 `0x48c560`、Batch101 的 `0x48c480`、Batch100 的 `0x48c680`、Batch99 的 `0x48bfe0`、Batch98 的 `0x45e320`、Batch97 的 `0x441690`/`0x4777b0`、Batch96 的 `0x44ce20`/`0x45d350`/`0x469a20`/`0x459220`/`0x4218e0`/`0x470b80`、Batch95 的 `0x440100`、Batch94 的 `0x48f100`、Batch93 的 `0x41cb00`、Batch92 的 `0x45b000`、Batch91 的 `0x48a700`、Batch90 的 `0x45af80`、Batch89 的 `0x478e70`、Batch88 的 `0x402c30`、Batch87 的 `0x478750`、Batch86 的 `0x478690`、Batch85 的 `0x402800`、Batch84 的四个 FileSystem 函数（`0x4022f0`/`0x402430`/`0x4024f0`/`0x402560`）、Batch83 的 `0x402270`，以及 Batch82/81/80/79/78/77 的既有匹配仍在 src。
 - 第 72 轮工具链版本 conflict proposal（ledger/toolchain-version-conflict-proposal.md，待裁决）。
 - DIFF 仍 24（fsincos 19 / 8bff 5）。
 
@@ -103,13 +104,13 @@ G5 / G6    INCOMPLETE
 
 ```
 targets     1675（全部可识别函数）
-known        420（//@witness 已声明 = P1 目标）
-unmatched   1255
-  含 call    1033（其中 666 个不带 8bff；长度 ≤70 的 86 个、≤120 的 171 个）
+known        421（//@witness 已声明 = P1 目标）
+unmatched   1254
+  含 call    1032（其中 665 个不带 8bff；长度 ≤70 的 86 个、≤120 的 171 个）
   叶子（无 call）148（非 8bff）
 ```
 
-本轮 1 个新匹配是 Player103::stop_stage_options（`0x41ca80`，120B，/O2），为 Batch93 `0x41cb00` 的同构镜像（mode 3 + flags 置位），见 STATUS 本轮说明。
+本轮 1 个新匹配是 Manager104::destroy_big（`0x461260`，251B，/O2），Batch96 删除析构同型 + 额外 release/free/subobject/delete 尾部，见 STATUS 本轮说明。
 
 ---
 
