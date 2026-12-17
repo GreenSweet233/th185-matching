@@ -1948,9 +1948,24 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 > 本轮新增已入 `src/`：`0x0041CA80`（Batch103）、`0x00461260`（Batch104）。以下为未入 `src/` 的候选与过程数据。
 
 - `build/r3_mnemonic_clones.py` / `build/r3_clone_scan2.py` / `build/r4_shape_scan.py`：全量未匹配→已匹配相似度扫描（调用点归一化），发现 `0x41CA80 ↔ 0x41CB00`（0.971），`0x461260 ↔ 0x44CE20`（0.911）。两对均已实现并过 P1/G1/G3/G4。
-- `0x44E720`（55B）：虚拟回调链表遍历。按目标布局重建 v142 为 55B（等长），但仍差前导 `mov ecx,[0x4d7c1c]; mov ecx,[ecx+0x14]`（目标）vs `mov esi,[0x4d7c1c]`（v142）及循环首 `mov esi,[ecx+4]`、`mov edi,[ebp+8]` 次序；while/for、成员/自由、args 变体未命中。
+- ~~`0x44E720`（55B）近失配~~ **更正：该地址早在 Batch40 已匹配**（`src/Batch40.cpp` 的 `ListProcessor::process`，commit 42ce018）；第 204 轮复核命名版仍逐字节 MATCH 55B。此前把它列为近失配系与 Batch40 重名函数重合所致，实际早已在 P1 计数内，不是新匹配。
 - `0x424000`（24B）：两段 wrapper（尾调用 0x404BE0）；试 member/fastcall/stdcall/varargs 均未得目标 `lea eax,[ebp+0x10]; push eax; push ecx; push [ebp+0xc]; mov ecx,[ebp+8]; call 0x404be0; add esp,c; pop ebp; ret` 形态（成员调用为 ret N）。
 - `0x4925C0`（23B）：`push ebp; mov ebp,[esp+8]; push edx; push ecx; push [esp+0x14]; call 0x492470; add esp,c; pop ebp; ret 8`；试 fastcall/cdecl/stdcall 三参模板，fast3 得 20B（不同前导）。
 - `0x461260` 调用的 `0x48A6A0`/`0x49331F`/`0x424380`/`0x48F6B1` 与已匹配 `0x48A700` 是不同地址（相邻 stub），Batch104 源用成员方法调用匹配目标 thiscall 形式。
 
 以上候选（`0x44E720`/`0x424000`/`0x4925C0`）均未写入 src。
+
+### 31.26 第 204 轮：tiny wrappers / 480dc0 线性初始化近失配（2026-12-17）
+
+> 第 204 轮未新增 `src/`、未改 `tools/`；P1 保持 **397 / 421**。以下探针均未写入 src。
+
+| 地址 | 目标 | 最佳重建 | 残差 |
+|---|---:|---|---|
+| `0x00480DC0` | 70 | 全局 `g_529e88` 的 Big105 初始化：zero0=0; f3820ed4=this+0x3120ed4; f3820ed8=same; zero1=0; f3960ee0=this+0x3820ee0; f3960ee4=same。void 成员版 v142 57B 无帧；读指针入局部 63B；volatile zero 75B（有帧） | 目标 70B 带 `push ebp; mov ebp,esp; push ecx` 帧 + `mov ecx,[0x529e88]` 起首；v142 的 void 成员版直接 `lea eax,[ecx+...]` 无帧且省掉 load；/O1 57B、/Os 106B、/Ox 63B。差7B帧+加载次序 |
+| `0x00461360` | 44 | 全局 0x4d7c24 -> 459220 + 全局 0x4d7c3c -> 461260 两段析构包装重建（cdecl/__fastcall/__stdcall/成员变体） | 目标 44B 带帧；v142 最优 39B（cdecl 无帧、尾跳转 461260）；改 int 返回47B、__stdcall 41B；均不能复现 `push ecx; call 459220` 与 `push ecx; mov ecx,esi; call 461260` 的 thiscall 混用寄存器序 |
+| ~~`0x0044E720`~~ | 55 | 复核：Batch40 早已匹配（`ListProcessor::process`，stdcall），本轮以新命名重测仍 MATCH 55B；**不是新匹配也不是近失配**，更正 §31.25 的记录 | 无需新增源码 |
+| `0x00491EDD` | 41 | 仅反汇编：前 24B 为两个基类构造器合一（and [ecx+4],0; and [ecx+8],0; mov vtables），后 17B 为 `lea eax,[ecx+4]; mov [ecx],0x4af890; push eax; call 490e91; pop ecx; ret`；为 extent 把两段函数并入或特化构造 | 未重建 |
+
+已核对已匹配函数 0x44E720 源自 Batch40（commit 42ce018），不属本阶段新进展。
+
+以上均未写入 src。

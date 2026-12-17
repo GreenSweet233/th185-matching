@@ -1143,5 +1143,5 @@ unmatched   1254
 - Batch104 新增 **1 个 Manager104::destroy_big**：`0x461260`（251B，/O2），Batch96 删除析构同型 + `g_d3dptr_529e88->release_field(...)`、free `+0x48240`、析构 `+0x14` 子对象、按 `0x482e4` delete this。
 - 发现：operation-shape 相似度扫描命中 0x461260 ↔ 已匹配 0x44CE20（0.911）；尾部采用成员方法调用才得到目标 `mov ecx,[0x529e88]` thiscall 形式。
 - G1 PASS（394 definitions / 410 instances）；G3 失败仍 6 项、G4 仍 18 项 `while_should_be_for`；G4 曾因 `char pad[...]` 误触 pad_array，改 `unknown` 后恢复。
-- 其它本轮近失配（未入 src）：`0x44E720`（55B 虚调用循环）按目标布局重建 55B，仅寄存器/前导指令次序差；`0x424000`（24B wrapper）与 `0x4925C0` 试多调用约定均未命中。
+- 其它候选（未入 src）：`0x424000`（24B wrapper）与 `0x4925C0`（23B）试多调用约定均未命中；`0x480DC0`（70B 线性全局初始化）v142 void 成员版 57B 无帧 / volatile 75B，尚未匹配。注：`0x44E720` 早在 Batch40 已匹配（`ListProcessor::process`），不是近失配。
 
