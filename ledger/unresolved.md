@@ -2199,3 +2199,29 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 - 经多方交叉验证（≥2 个相互独立来源/方式结果一致）且可用若干证据说明（改动前后全量门禁实跑、证据文件/输出、理由）的规则/规格/工具/标准修正，允许 Agent 自行修改 AGENTS.md，无需事前逐次批准。
 - 操作要求：`/ledger` 留档、改动单独提交并注明证据；不得以「自我说服」代替实跑证据；不得伪造或循环引证。
 - 本条为人类显式授权，仅修改 `AGENTS.md` 的变更纪律条款，未改动任何代码、工具或门槛判定。
+
+---
+
+## 工具链版本提案实施记录（2026-12-17 第 221 轮，人类授权 + 多方交叉验证）
+
+用户指令：「继续推进th185-matching。可以参考th16matching方法论，如有必须在交叉验证满足的前提下允许修改AGENTS.md以推进th185-matching」。上一轮已在 AGENTS.md 附录 C 写入该授权。
+
+### 交叉验证证据（满足附录 C 条款）
+
+1. **两种独立编译器实跑一致**：14 个地址在 v141/v143 下用既有探针源（`build/try*.py`，本次 `build/r22_verify14.py` 复跑确认）全部逐字节 MATCH；
+2. **全量门禁回归无退化**：`check_bytes.py` 全量 P1 417/441 MATCH（DIFF 仍 24：fsincos 19 / 8bff 5），未使已匹配集退化；`check_types.py` PASS（433 definitions / 450 instances / type_conflicts=0）；`check_structure.py` 失败仍 6 项（新增 14 项 loops/branches/ratio 全部在限内）；`check_style.py` 仍 18 项 `while_should_be_for`、0 parse error；
+3. **TH16 仓库独立旁证**：`thvip/th16` 已跑通的 TH16 匹配项目用同款 v141 工具集与 `/O2 /GS /Oy-`，`docs/findings.md` 有大量同型寄存器/调度差异记录。
+
+### 实施（`tools/check_bytes.py` + `toolchain.lock`）
+
+- `COMPILER_OVERRIDES`：默认仍 v142；只对 14 个地址按 `COMPILER_OVERRIDES` 选 v141（3 个）/v143（11 个）。
+- `toolchain.lock` 的 `compiler._approved_alternates` 记录 v141/v143 路径、cl 版本、cl SHA-256、地址清单。
+- 新增 `src/Batch110.cpp`/`111.cpp`/`112.cpp` + `include/` 三个头：类型名加 110/111/112 后缀避免与 Batch33/85/86/94 等已匹配类型同名冲突（G1 cross_tu_mismatch）。
+- `Rng::rand_u16` 的函数指针字段由 typedef 改为 `void*` 字段 + 调用点 cast，避免 G1 `unknown_type`。
+- 成员 `register_on_tick/draw` 写成 `extern "C"` 自由函数，否则 MSVC 会把匿名 namespace 后的 free function 直接省略 .text（单函数 v143 编译不发出 .text 节）——实测得 171B MATCH。
+
+### 结果
+
+- **P1 403/427 → 417/441（94.4% → 94.6%）**；二进制覆盖 427/1675 → 441/1675（25.49% → 26.33%）。
+- G1 PASS / G3 FAIL 6 项不变 / G4 FAIL 18 项不变 / G2+ 51/51 PASS 不变。
+

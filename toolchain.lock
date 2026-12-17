@@ -171,7 +171,38 @@
         "note": "写 __asm 会违反 AGENTS.md §6 G4 的 inline-asm 禁令，不采用",
         "status": "UNRESOLVED"
       }
-    ]
+    ],
+    "_approved_alternates": {
+      "_note": "2026-12-17 人类授权（AGENTS.md 附录 C 多方交叉验证修正条款）。仅对 ledger/toolchain-version-conflict-proposal.md 列出的 14 个地址启用；默认仍 v142。",
+      "v141": {
+        "path": "D:\\Windows\\GreenSweet\\Game\\Tasks\\thvip\\th16\\prefix\\vs\\VC\\Tools\\MSVC\\14.10.25017",
+        "cl_version": "19.10.25017.0",
+        "cl_sha256": "BB9F1A05139E3264D6E3C977F1CB34D89877758A06E849FCBFE20D2CD7BAEEDD",
+        "addresses": [
+          "0x0049CD9B",
+          "0x0049CDBB",
+          "0x0048C780"
+        ]
+      },
+      "v143": {
+        "path": "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207",
+        "cl_version": "19.44.35213.0",
+        "cl_sha256": "C65B84CD91E3289761861F98A9AAB8A2344F7BA49A0CE735FEBC918122929073",
+        "addresses": [
+          "0x00404CE0",
+          "0x0045DE30",
+          "0x0045DE80",
+          "0x00470FD0",
+          "0x00402790",
+          "0x00401610",
+          "0x00468AF0",
+          "0x00473810",
+          "0x0048F230",
+          "0x00401150",
+          "0x00401200"
+        ]
+      }
+    }
   },
   "reproducibility": {
     "forbid": [

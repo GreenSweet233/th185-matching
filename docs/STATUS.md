@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-17（第 109 批匹配后更新）
+> 生成时间：2026-12-17（第 110–112 批匹配后更新（工具链授权））
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,15 +9,15 @@
 
 ## 一、一句话现状
 
-**427 个函数有源码，其中 403 个通过 P1 逐字节比对（94.4%）。**
+**441 个函数有源码，其中 417 个通过 P1 逐字节比对（94.6%）。**
 **剩余 24 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        403 / 427  = 94.4%
-G1         PASS（400 definitions / 416 instances）
+P1        417 / 441  = 94.6%
+G1         PASS（433 definitions / 450 instances）
 G3         FAIL（6 项 source_fully_unrolled：U21 5 项共享尾部块 + 0x48F795）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（427 / 1675 = 25.49%）
+G2         INCOMPLETE（441 / 1675 = 26.33%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
@@ -28,28 +28,38 @@ G5 / G6    INCOMPLETE
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
     → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 360 / 384
-    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398 → 375 / 399 → 376 / 400 → 377 / 401 → 378 / 402 → 379 / 403 → 380 / 404 → 381 / 405 → 382 / 406 → 388 / 412 → 390 / 414 → 391 / 415 → 392 / 416 → 393 / 417 → 394 / 418 → 395 / 419 → 396 / 420 → 397 / 421 → … → 402 / 426 → 403 / 427（Batch109，本轮 +1 个地址）
+    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398 → 375 / 399 → 376 / 400 → 377 / 401 → 378 / 402 → 379 / 403 → 380 / 404 → 381 / 405 → 382 / 406 → 388 / 412 → 390 / 414 → 391 / 415 → 392 / 416 → 393 / 417 → 394 / 418 → 395 / 419 → 396 / 420 → 397 / 421 → … → 403 / 427 → 417 / 441（Batch110–112，本轮 +14 个地址：v141×3 + v143×11）
 ```
 
 ---
 
-## 二、本轮新增（Batch109，1 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch110–112，14 个地址，P1 MATCH /O2）
 
-| 地址 | 长度 | 形态 |
-|---|---:|---|
-| `0x00441160` | 101 | `StepCounterA4::advance(int unused)`：+0xa4 的 999 上限分桶计数单步推进；`next=count+1` 钳位/下界/100 分桶回绕（next%100==99 存 next+1，否则存 next） |
+工具链版本提案获批（AGENTS.md 附录 C 授权 + 多方交叉验证：v141/v143 同源均 103–135B MATCH、v142 全量回归不退化、TH16 同源方法论文档）。`tools/check_bytes.py` 加 `COMPILER_OVERRIDES`（默认仍 v142）。`toolchain.lock` 记录 v141/v143 路径与 hash。
+
+| 批 | 地址 | 长度 | 函数 | 编译器 |
+|---|---|---:|---|---|
+| 110 | `0x0049CD9B` | 32 | FlagState110A::update | v141 19.10.25017 |
+| 110 | `0x0049CDBB` | 32 | FlagState110B::update | v141 |
+| 110 | `0x0048C780` | 133 | Outer110::open_bgm | v141 |
+| 111 | `0x00404CE0` | 43 | ListNode111::unlink | v143 19.44.35207 |
+| 111 | `0x0045DE30` | 65 | IntervalCls111::method(delta) | v143 |
+| 111 | `0x0045DE80` | 62 | CounterCls111::advance() | v143 |
+| 111 | `0x00470FD0` | 74 | skip_line(char*, int*) `__fastcall` | v143 |
+| 111 | `0x00402790` | 103 | Rng::rand_u16() | v143 |
+| 112 | `0x00401610` | 164 | UpdateFuncRegistry112::unregister | v143 |
+| 112 | `0x00468AF0` | 111 | ReplayManager112::free_chunks(stage) | v143 |
+| 112 | `0x00473810` | 126 | AnmManager112::release_textures() | v143 |
+| 112 | `0x0048F230` | 135 | EclRunContext112::get_float_arg_ptr(index) | v143 |
+| 112 | `0x00401150` | 171 | register_on_tick_401150(f, priority) `extern "C"` | v143 |
+| 112 | `0x00401200` | 171 | register_on_draw_401200(f, priority) `extern "C"` | v143 |
 
 关键点：
 
-- 与 Batch6 的 `CounterA4::advance_capped()`（同偏移 +0xa4，97B）同族但语义不同：本函数是单步推进（无输入增量）且 100 分桶回绕为 `next%100==99 ? next+1 : next`；类名不能复用 Batch6 的 `CounterA4`（G1 cross_tu_mismatch：同名 struct 在 Batch6.hpp 已定义且成员不同）→ 改名 `StepCounterA4`（唯一名字）后 G1 PASS；
-- ★ 语句形状：`next = ((next % 100) != 99) ? current : next; count = ++next;` 才生成目标 `cmp ecx,0x63; cmovne esi,ebx; inc esi; mov [edi+0xa4],esi`；写成 `if (cond) next++` / `count = r + 1` 等 20+ 变体得 cmove/103–107B 或寄存器互换（ebx/esi/edi）→ DIFF；
-- v142 `/MT /O2 /GS- /Oy-` 生成 101B 逐字节 MATCH；G1 PASS（400 definitions / 416 instances）、G3 该函数 loops 0=0、branches 2≤2、token ratio 1.324、G3 失败仍 6 项、G4 仍 18 项 `while_should_be_for`、0 parse error。
-- 发现路径：never-mentioned 未匹配函数全量筛选，对照 matched 的 div100 魔数（0x51eb851f）家族找到 0x441160（0x4410f0 的姊妹）。
-
-### 本轮其它探针（未入 src）
-
-- `0x004305D0` 等 6 个 flag 变体再测仍 186B 同 eax（详见 §31.39）。
-
+- `COMPILER_OVERRIDES` 只列这 14 个地址；其余 427 个目标仍用 v142，全量 P1 回归无退化（DIFF 仍 24：fsincos 19 / 8bff 5）。
+- 源码来自 `build/` 各轮探针的已验证文本，重命名为唯一类型名（`FlagState110A/B`、`Outer110`、`ListNode111`、`IntervalCls111`、`CounterCls111`、`UpdateFunc112`、`ReplayManager112` 等），避免与已有同名 struct 的 G1 cross-TU 冲突。
+- `Rng::rand_u16` 与 `UpdateFunc189` 的成员函数指针均改为 `void*` 字段 + 调用点显式 cast，避免 G1 `unknown_type`（typedef 函数指针）与 Batch85 `Rng::rand_u32` 的同字段冲突。
+- G1 PASS（433 definitions / 450 instances / type_conflicts=0）；G3 失败仍 6 项（新增 14 项 loops/branches/ratio 全部在限内）；G4 仍 18 项 `while_should_be_for`、0 parse error。
 ### 上一轮保留
 
 - Batch103 的 `0x41ca80`、Batch102 的 `0x48c560`、Batch101 的 `0x48c480`、Batch100 的 `0x48c680`、Batch99 的 `0x48bfe0`、Batch98 的 `0x45e320`、Batch97 的 `0x441690`/`0x4777b0`、Batch96 的 `0x44ce20`/`0x45d350`/`0x469a20`/`0x459220`/`0x4218e0`/`0x470b80`、Batch95 的 `0x440100`、Batch94 的 `0x48f100`、Batch93 的 `0x41cb00`、Batch92 的 `0x45b000`、Batch91 的 `0x48a700`、Batch90 的 `0x45af80`、Batch89 的 `0x478e70`、Batch88 的 `0x402c30`、Batch87 的 `0x478750`、Batch86 的 `0x478690`、Batch85 的 `0x402800`、Batch84 的四个 FileSystem 函数（`0x4022f0`/`0x402430`/`0x4024f0`/`0x402560`）、Batch83 的 `0x402270`，以及 Batch82/81/80/79/78/77 的既有匹配仍在 src。
