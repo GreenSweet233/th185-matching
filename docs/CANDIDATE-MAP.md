@@ -1180,3 +1180,20 @@ unmatched   1252
 - 关键：三个 float 常量放 cpp 匿名 namespace（同 Batch22），放 hpp 会被 check_bytes 成员分支重复拼入 → C2872 `kPi106` 歧义；循环写 `for (; a > kPi106; )` 才不触发 G4 `while_should_be_for`（while 版 P1 同样 MATCH 但 G4 18→22）。
 - G1 PASS（397 definitions / 413 instances）、G3 失败仍 6 项（该函数 loops 4=4、branches 4≤12、token ratio 2.449）、G4 仍 18 项 `while_should_be_for`、0 parse error。
 - 本轮其它探针（未入 src）：`0x4337F0`（44B 双累加定长循环）v142 /O2 展成 99B；`0x489EE0`/`0x48A020`（135B 链表插入+计数打包）自写 132B 缺 `push ecx` 帧；`0x402CF0`（256B 角度跳转表）/`0x402910`（64B RNG→角度）仅反汇编。
+
+---
+
+## 2026-12-17 第 212 轮更新（Batch107 之后）
+
+```
+targets     1675（全部可识别函数）
+known        424（//@witness 已声明 = P1 目标）
+unmatched   1251
+  含 call    1030（其中 663 个不带 8bff；长度 ≤70 的 86 个、≤120 的 170 个）
+  叶子（无 call）147（非 8bff）
+```
+
+- P1 = **400 / 424 = 94.3%**；二进制覆盖 **424 / 1675 = 25.31%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch107 新增 **1 个 Cls107::proc**：`0x00460740`（89B，/O2），`void __vectorcall` 成员：a/b 各 ×128 取整存 int f62c/f630，再 ×0.0078125 存 float f620/f624，调用成员 helper 0x4607a0。
+- 关键：直接写成员字段再回读（`f62c=(int)(a*128.0f); ... f620=(float)f62c*0.0078125f;`）才得目标 `cvttss2si edx,xmm1/eax,xmm2`；局部 ix/iy 缓存版 v142 交换 edx/eax → DIFF；常量 128.0f@0x4bc904、0.0078125f@0x4bc68c。
+- 本轮 G1 PASS（398 definitions / 414 instances）、G3 失败仍 6 项、G4 仍 18 项 `while_should_be_for`、0 parse error。

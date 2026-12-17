@@ -2070,3 +2070,15 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 | `0x00489EE0`/`0x0048A020` | 135 | 132B DIFF | 链表插入（+0x574 节点自连 head/tail，全局 0x529e88 的 +0x6f0/+0x6f8、+0x3972510 计数器 17 位 inc&0x1ffff、ticket=(c<<15)|(field548&0x7fff) 写 +0x544）自写源 132B，目标有 `push ecx` 帧（U7 帧差）并略差调度序 |
 
 发现路径：扫描未匹配函数中引用 angle 常量（0x4bc81c/0x4bc850/0x4bca34）的地址，命中 0x441280 后按 Batch22 的 __vectorcall 成员 idiom 重建，一次命中。
+
+### 31.34 第 212 轮：Cls107::proc 0x460740 匹配入 Batch107 + 量化 idiom（2026-12-17）
+
+> 第 212 轮新增 `src/Batch107.cpp`、`include/Batch107.hpp`（仅 0x00460740）；未改 `tools/`。P1 399/423 → **400/424**。
+
+| 地址 | 目标 | 结果 | 说明 |
+|---|---:|---|---|
+| `0x00460740` | 89 | **MATCH（Batch107）** | `void __vectorcall Cls107::proc(float unused,float a,float b)`；f62c=(int)(a*128.0f); f630=(int)(b*128.0f); f620=(float)f62c*0.0078125f; f624=(float)f630*0.0078125f; helper((int)this) |
+| `0x00460740` 变体 | — | DIFF vs MATCH | A/D/H（局部 ix/iy 先缓存再写字段）v142 得 `cvttss2si edx,xmm2` / `cvttss2si eax,xmm1` 交换 → DIFF；E（直接成员赋值 + 回读成员）89B MATCH；F/G 也 MATCH |
+| `0x004607a0` | 84 | 未入 src | helper 本身：写 +0x754/+0x854/+0x954/+0xa54 = 1，然后 12 次 `mov [eax],1; lea eax,[eax+0x100]; sub ecx,1; jne` 循环从 +0xb54 起；本轮只作调用目标，未重建 |
+
+常量：0x4bc904 = 128.0f；0x4bc68c = 0.0078125f（.rdata 实测）。目标起手 `mulss xmm1,[0x4bc904]`、`push ecx`、`mulss xmm2,[0x4bc904]`，其中 push ecx 对应 __vectorcall 成员保存 this 槽。

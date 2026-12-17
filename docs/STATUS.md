@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-17（第 106 批匹配后更新）
+> 生成时间：2026-12-17（第 107 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,15 +9,15 @@
 
 ## 一、一句话现状
 
-**423 个函数有源码，其中 399 个通过 P1 逐字节比对（94.3%）。**
+**424 个函数有源码，其中 400 个通过 P1 逐字节比对（94.3%）。**
 **剩余 24 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        399 / 423  = 94.3%
-G1         PASS（397 definitions / 413 instances）
+P1        400 / 424  = 94.3%
+G1         PASS（398 definitions / 414 instances）
 G3         FAIL（6 项 source_fully_unrolled：U21 5 项共享尾部块 + 0x48F795）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（423 / 1675 = 25.25%）
+G2         INCOMPLETE（424 / 1675 = 25.31%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
@@ -28,31 +28,29 @@ G5 / G6    INCOMPLETE
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
     → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 360 / 384
-    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398 → 375 / 399 → 376 / 400 → 377 / 401 → 378 / 402 → 379 / 403 → 380 / 404 → 381 / 405 → 382 / 406 → 388 / 412 → 390 / 414 → 391 / 415 → 392 / 416 → 393 / 417 → 394 / 418 → 395 / 419 → 396 / 420 → 397 / 421 → 398 / 422 → 399 / 423（Batch106，本轮 +1 个地址）
+    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398 → 375 / 399 → 376 / 400 → 377 / 401 → 378 / 402 → 379 / 403 → 380 / 404 → 381 / 405 → 382 / 406 → 388 / 412 → 390 / 414 → 391 / 415 → 392 / 416 → 393 / 417 → 394 / 418 → 395 / 419 → 396 / 420 → 397 / 421 → 398 / 422 → 399 / 423 → 400 / 424（Batch107，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch106，1 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch107，1 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x00441280` | 136 | `AngleBox106::normalize`：两次角度归一化到 (-PI, PI]（4 个回边循环），最终写 this->field28 |
+| `0x00460740` | 89 | `Cls460::proc`：`__vectorcall` 成员，a/b 各 ×128 取整存 int 字段 f62c/f630，再 ×0.0078125 存 float 字段 f620/f624，调成员 helper(0x4607a0) |
 
 关键点：
 
-- 签名必须是 `void __vectorcall AngleBox106::normalize(float unused, float in)`（成员、this 在 ecx；两个 float 落 xmm0/xmm1；目标起手 `movss xmm3,[0x4bc81c]` 而 v142 用 xmm3 常量来自 __vectorcall 常量装载）；
-- 用 Batch22 的同族 idiom：独立计数器 `int n=0;` + `for (; a > kPi106; ) { const int old=n; a -= kTwoPi106; ++n; if (old > 0x20) break; }`；两轮各 `int n=0`、`int m=0`（第二轮编译器用 ecx 计数）；末尾 `field28 = a` → `f30f114e28`；
-- 三个 .rdata 常量：0x4bc81c=+PI、0x4bc850=2PI、0x4bca34=-PI（与 Batch22/23/30/32 相同）；常量必须放 cpp 匿名 namespace：放 hpp 后 check_bytes 的成员分支会把 hpp 拼两次 → C2872 `kPi106` 歧义（与 Batch30 备注同因）；
-- 循环写成 `while (a > kPi)` 时 v142 同样 P1 MATCH，但 G4 的 while_should_be_for 多 4 条（违反 U13 判据、从 18 变 22）；改写成 `for (; cond; )` 后 P1 仍 MATCH，G3 loops 4=4、branches 4≤12、token ratio 2.449 通过，G4 回到 18 条原违规；
-- v142 `/MT /O2 /GS- /Oy-` 生成 136B 逐字节 MATCH；G1 PASS（397 definitions / 413 instances）、G3 失败仍 6 项、G4 仍 18 项 `while_should_be_for`、0 parse error。
-- 发现路径：从 matched 的 angle 常量引用（.rdata 0x4bc81c/0x4bc850/0x4bca34）反查匹配库，再 glob 未匹配里引用同常量的函数。
+- 签名 `void __vectorcall Cls460::proc(float unused, float a, float b)`：this 在 ecx，a/b 落 xmm1/xmm2，xmm0 是未用首参；目标开头 `mulss xmm1,[0x4bc904]`（128.0f）、`push ecx` 后 `mulss xmm2,[0x4bc904]`，再 `cvttss2si edx,xmm1`、`cvttss2si eax,xmm2`；
+- 关键差异：必须把 `f62c=(int)(a*128.0f); f630=(int)(b*128.0f);` 直接写进成员字段，再 `f620=(float)f62c*0.0078125f; f624=(float)f630*0.0078125f;` 从字段回读；用局部变量 ix/iy 缓存（variant A/B/D/H）时 v142 把 edx/eax 交换 → DIFF；
+- 常量：0x4bc904=128.0f、0x4bc68c=0.0078125f（.rdata 实测）；末尾 `call 0x4607a0` 是成员 helper（`helper((int)this)` 写法得到 `e8` 目标，保留 call），注意不能把 helper 内联或写成无参。
+- v142 `/MT /O2 /GS- /Oy-` 生成 89B 逐字节 MATCH；G1 PASS（398 definitions / 414 instances）、G3 该函数 loops 0=0、branches 0=0、token ratio 1.882、G3 失败仍 6 项、G4 仍 18 项 `while_should_be_for`、0 parse error。
+- 发现路径：从 never-mentioned 含 call 候选的反汇编里认出 `mulss ×128 → cvttss2si → cvtdq2ps ×0.0078125` 量化 idiom，按变体扫描命中 E/F/G。
 
 ### 本轮其它探针（未入 src，P1 保持原状）
 
-- `0x00433870` 已在 Batch105 入 src（Owner105::reset）；本轮无其它入 src。
-- `0x00402CF0`（256B，查表跳转 + 角度归一化混用，3 calls）与 `0x00402910`（64B，RNG→角度，1 call）仅反汇编，未重建。
-- `0x004337F0`（44B，10 槽双累加循环）重建为 99B（/O2 把定长循环全展开），未匹配；`0x00489EE0`/`0x0048A020`（135B 链表插入+计数器打包）自写源码 132B，目标带 `push ecx` 帧（U7 帧差）且调度次序略差，未入。
+- `0x00433870`（Batch105）与 `0x00441280`（Batch106）已在先前后续轮入 src。
+- `0x00402CF0`、`0x00402910`、`0x004337F0`、`0x00489EE0`/`0x0048A020` 的探针详见 ledger §31.33。
 
 ### 上一轮保留
 
@@ -111,13 +109,13 @@ G5 / G6    INCOMPLETE
 
 ```
 targets     1675（全部可识别函数）
-known        423（//@witness 已声明 = P1 目标）
-unmatched   1252
-  含 call    1031（其中 664 个不带 8bff；长度 ≤70 的 86 个、≤120 的 171 个）
+known        424（//@witness 已声明 = P1 目标）
+unmatched   1251
+  含 call    1030（其中 663 个不带 8bff；长度 ≤70 的 86 个、≤120 的 170 个）
   叶子（无 call）148（非 8bff）
 ```
 
-本轮 1 个新匹配是 AngleBox106::normalize（`0x441280`，136B，/O2），两次角度归一化 4 回边循环写 field28，见 STATUS 本轮说明。
+本轮 1 个新匹配是 Cls107::proc（`0x460740`，89B，/O2），__vectorcall 量化 + 回写双字段 + helper 调用，见 STATUS 本轮说明。
 
 ---
 
