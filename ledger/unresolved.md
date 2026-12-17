@@ -2255,3 +2255,46 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 2. `finit` 内联 asm 提案（`inline-asm-finit-conflict-proposal.md`，尚未获批，P1 +3 → 420/444）
 3. 逐函数硬凑剩余的寄存器分配差异（U26/U27）——边际收益递减
 
+---
+
+## 第 223 轮：0x448320 / 0x448110 / 0x448390 U7 push ecx 确认（2026-12-17）
+
+### 发现
+
+0x448320（104B）、0x448110（99B）、0x448390（99B）是同一族函数：
+都调用 0x407e50（表检查）和 0x402800（RNG），操作 `g_4d7c48+0x262c8` 处的 GameTable。
+
+目标序列（0x448320 为例）：
+```
+push ebp; mov ebp,esp; push ecx;   ← 死帧槽（U7）
+imul ecx,[ebp+8],0x1d; mov edx,[0x4d7c48]; mov al,[ebp+0xc]; push esi;
+lea esi,[edx+0x262c8]; mov [ecx+edx+0x267c0],al; mov ecx,esi; call 407e50;
+mov ecx,0x4d7aa0; mov [esi+0x73d],al; call 402800; and eax,0x1f;
+mov ecx,0x4d7aa0; inc byte [eax+esi+0x71c]; inc byte [esi+0x73d];
+add byte [esi+0x73c],2; call 402800; and eax,0x1f; inc byte [eax+esi+0x73e];
+pop esi; mov esp,ebp; pop ebp; ret 8
+```
+
+### 已穷举写法
+
+1. v142 `/O2 /GS- /Oy-`：99B（缺 push ecx 和 mov esp,ebp，少 5B）
+2. v142 `/O1`：96B（用 esi 存 g，寄存器分配完全不同）
+3. v142 `/Od`：252B（所有变量落栈，太长）
+4. v142 `/Os`：235B（同 /Od，太长）
+5. v141（th16 prefix 14.10.25017）：同样无 push ecx
+6. v143（14.44.35207）：同样无 push ecx
+7. 结构体写法（GameTable110 *tbl = g+0x262c8; tbl[0x73d]++）：同 99B 无帧
+8. 指针写法（unsigned char* tbl = g+0x262c8）：同 99B 无帧
+
+### 结论
+
+**push ecx 死帧槽 + mov esp,ebp 尾序**是原版 MSVC LTCG（/GL+/LTCG）的产物。
+单函数编译（无论 v142/v141/v143、无论 /O2/O1/Od/Os）不会产生这个形态。
+这是 th16 `docs/findings.md` 明确记录的整程序效应。
+
+### 影响范围
+
+448xxx 家族共 5 个函数（0x448110、0x448180、0x448210、0x448260、0x4482B0、0x448320、0x448390、0x448400）
+全部含 push ecx 死帧槽。加上其它 U7 函数（0x405A90/405AD0、0x407F30/417F10 等），
+U7 总影响 ≥15 个地址。整程序 /GL+/LTCG 构建是唯一解法。
+
