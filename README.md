@@ -1,5 +1,9 @@
 # th185-matching
 
+![AI Slop](https://img.shields.io/badge/AI_Slop-FF0000?style=flat-square)
+
+> ⚠️ **AI Slop 标识**：本仓库的源码、文档与提交记录由 AI 代理大量生成，可能包含错误、幻觉或低质量内容，请自行核实后使用。
+
 > 東方言 project 第 18.5 作 *弾幕狂々の黒市場* (TH185) 的**字节级匹配反编译**。
 >
 > 与 [`th185`](https://github.com/GreenSweet233/th185)（功能还原）**独立**：
