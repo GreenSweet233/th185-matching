@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-17（第 104 批匹配后更新）
+> 生成时间：2026-12-17（第 105 批匹配后更新）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,15 +9,15 @@
 
 ## 一、一句话现状
 
-**421 个函数有源码，其中 397 个通过 P1 逐字节比对（94.3%）。**
+**422 个函数有源码，其中 398 个通过 P1 逐字节比对（94.3%）。**
 **剩余 24 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        397 / 421  = 94.3%
-G1         PASS（394 definitions / 410 instances）
+P1        398 / 422  = 94.3%
+G1         PASS（396 definitions / 412 instances）
 G3         FAIL（6 项 source_fully_unrolled：U21 5 项共享尾部块 + 0x48F795）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（421 / 1675 = 25.13%）
+G2         INCOMPLETE（422 / 1675 = 25.19%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
@@ -28,24 +28,31 @@ G5 / G6    INCOMPLETE
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
     → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 360 / 384
-    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398 → 375 / 399 → 376 / 400 → 377 / 401 → 378 / 402 → 379 / 403 → 380 / 404 → 381 / 405 → 382 / 406 → 388 / 412 → 390 / 414 → 391 / 415 → 392 / 416 → 393 / 417 → 394 / 418 → 395 / 419 → 396 / 420 → 397 / 421（Batch104，本轮 +1 个地址）
+    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398 → 375 / 399 → 376 / 400 → 377 / 401 → 378 / 402 → 379 / 403 → 380 / 404 → 381 / 405 → 382 / 406 → 388 / 412 → 390 / 414 → 391 / 415 → 392 / 416 → 393 / 417 → 394 / 418 → 395 / 419 → 396 / 420 → 397 / 421 → 398 / 422（Batch105，本轮 +1 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch104，1 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch105，1 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
-| `0x00461260` | 251 | `Manager104::destroy_big`：两次 `unregister_locked` 后清全局，释放对象 0x529e88 字段、free 0x48240 缓冲、析构 +0x14 子对象、按 0x482e4 大小 delete this |
+| `0x00433870` | 162 | `Owner105::reset`：`memset(this+0xc, 0, 0x1008)`（call 0x491360）后 8 个 0x30 槽 `flags &= ~1u; value = 0;`，返回 this |
 
 关键点：
 
-- 母版是 Batch96 的 Manager 删除析构（`0x44CE20` 等）：同样内联两次 `unregister_locked`（临界区条件、`unregister`/`call 0x401610`、depth 计数），随后 `g_manager_global104 = 0`；
-- 新增尾部三步：`g_d3dptr_529e88->release_field(g_d3dptr_529e88->field)`（必须写成成员方法调用，才生成 `8b0d [0x529e88] ... ff b1 ...; call 0x48a700` 的 thiscall ecx 形态；写成自由函数变成 mov eax 且多 `add esp,4`，250B）；`if (ptr_48240) free_49337f(ptr_48240); ptr_48240=0;`；`sub_destroy_4243e0((char*)this + 0x14); operator_delete_48f711(this, 0x482e4); return this;`；
-- 偏移：`on_tick +4`、`on_draw +8`、子对象 `+0x14`、释放缓冲 `+0x48240`，大小常量 `0x482e4`；
-- v142 `/MT /O2 /GS- /Oy-` 生成 251B 逐字节 MATCH（104 字节重定位占位被屏蔽）；G1 PASS（394 definitions / 410 instances），G3 该函数 loops 0=0、branches 3≤7、token ratio 0.388 通过；G3 失败仍 6 项、G4 仍 18 项 `while_should_be_for`（曾因派生 struct 的 `char pad[...]` 触发 G4 pad_array，改名 `unknown` 后恢复）。
-- 发现路径：operation-shape 相似度扫描（`build/r4_shape_scan.py`）命中 0x461260 ↔ 已匹配 0x44CE20（0.911）；函数尾部通过对齐改写成员方法调用消掉最后 1 字节差。
+- 布局：buffer `+0xc` 大小 `0x1008`；8 个槽从 `+0x1048` 起，每槽 `flags +0`、`value +4`，槽跨度 `0x30`（target 里偏移 0x1048/0x1078/…/0x1198 与 value 0x104c/…/0x119c）；返回值 `this`（`mov eax,esi` 在函数末尾、`pop esi; ret` 之前）；
+- `return this` 的位置决定字节：写成 `Cls* init()` 时 /O2 把 `mov eax,esi` 提到中段而 DIFF；`memset(buffer,0,0x1008)` 必须走外部 `memset` 声明（call 0x491360 保留为 call）而非库 intrinsic；
+- `for (i=0;i<8;i++)` 循环源在 /O2 也生成同一串字节（P1 MATCH），但按 G3 的判据（clang AST 数 for 语句 loops=1，二进制 0 回边）会判 loop_count_mismatch（推断，未单独实跑 G3）→ 改用展开的 8 组 `&= ~1u` + `= 0`；展开写后实跑 G3 该函数 loops 0=0、branches 0=0、token ratio 2.111 通过；
+- v142 `/MT /O2 /GS- /Oy-` 生成 162B 逐字节 MATCH；G1 PASS（396 definitions / 412 instances），G3 失败仍 6 项、G4 仍 18 项 `while_should_be_for`、0 parse error。
+- 发现路径：never-mentioned 未匹配叶子筛选 + 逐条反汇编；0x433870 首次从 memset 调用者列表里认出。
+
+### 本轮其它探针（未入 src，P1 保持原状）
+
+- `0x004778F0`（42B）同源 wrapper 重建 37B，缺 `and esp,-8; mov esp,ebp` 对齐帧；
+- `0x00433FF0`/`0x00434150`（34/33B）全局位翻转：v142 31/30B，缺 `push ecx` 帧和 ecx 载入（同 U7 帧差）；
+- `0x004312D0`/`0x004312A0` dispatch+refresh 尾调用：自写源码得 45B（主体逐字节一致），但 `check_witness.function_extent` 把后继的 `8b4150c3` 并入到 52B（工具 extent 边界问题）；按仓库规则未改 `tools/`，不收入 src。
+- `0x00433710`（215B，双定时常量状态更新）与 `0x004320D0`（149B，xmm 拷贝块）仅做反汇编记录，未重建。
 
 ### 上一轮保留
 
@@ -104,13 +111,13 @@ G5 / G6    INCOMPLETE
 
 ```
 targets     1675（全部可识别函数）
-known        421（//@witness 已声明 = P1 目标）
-unmatched   1254
-  含 call    1032（其中 665 个不带 8bff；长度 ≤70 的 86 个、≤120 的 171 个）
+known        422（//@witness 已声明 = P1 目标）
+unmatched   1253
+  含 call    1031（其中 664 个不带 8bff；长度 ≤70 的 86 个、≤120 的 171 个）
   叶子（无 call）148（非 8bff）
 ```
 
-本轮 1 个新匹配是 Manager104::destroy_big（`0x461260`，251B，/O2），Batch96 删除析构同型 + 额外 release/free/subobject/delete 尾部，见 STATUS 本轮说明。
+本轮 1 个新匹配是 Owner105::reset（`0x433870`，162B，/O2），memset(buffer,0,0x1008) 后 8 槽 flags/value 清零并返回 this，见 STATUS 本轮说明。
 
 ---
 

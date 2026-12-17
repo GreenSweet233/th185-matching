@@ -2034,3 +2034,23 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 因 0x429AC0 未匹配且大量 U7 帧差，本家族继续做人工探针收益有限；`0x434110` 与 `0x429B30` 共享分配器 `0x429ac0`。
 
 以上均未写入 src。
+
+### 31.32 第 210 轮：Owner105::reset 0x433870 匹配入 Batch105 + 位翻转/帧/工具边界近失配（2026-12-17）
+
+> 第 210 轮新增 `src/Batch105.cpp`、`include/Batch105.hpp`（仅 0x00433870）；未改 `tools/`。P1 397/421 → **398/422**。
+
+| 地址 | 目标 | 结果 | 说明 |
+|---|---:|---|---|
+| `0x00433870` | 162 | **MATCH（Batch105）** | `Owner105::reset`：memset(buffer,+0xc,0x1008) 后 8 个 0x30 槽清 flags/value，返回 this；展开写才过 G3 |
+| `0x004778F0` | 42 | 37B DIFF | 0x45C9F0 同源 wrapper（call 0x45c9e0 + call 0x49d238），缺 `and esp,-8; mov esp,ebp` 对齐帧；double/局部结构/架构 flags 均不产生对齐 |
+| `0x00433FF0` | 34 | 31B DIFF | 全局位翻转：目标 `push ecx; mov ecx,[0x4d7af4]; mov eax,[ecx+0x88]; xor eax,[ebp+8]; and eax,1; xor [ecx+0x88],eax`；v142 无帧且直接 `mov ecx,[0x4d7af4]` → 缺 push ecx/mov esp,ebp（U7 帧差） |
+| `0x00434150` | 33 | 30B DIFF | 同上，全局 0x4d7ae4 +0x78，`shl eax,8; and eax,0x100`；v142 30B 无帧 |
+| `0x004312D0` | 52（记录） | 45B 主体全对 + extent 多 7B | dispatch+refresh：`void Obj::apply(){ if(index!=0) table[index](this,2); value=2; refresh(); }` v142 45B 逐字节对上前 45B；function_extent 把后继 `8b4150c3`（函数 0x431300 get50）并到 52B。属 U24 extent 工具边界，不改工具，不收入 |
+| `0x004312A0` | 100（记录） | 45B 主体全对 + extent 多 55B | 同上 mode 3；extent 更吞入 0x4312d0 整函数到 100B（实际独立函数）。不收入 |
+| `0x00433710` | 215 | 未重建 | 双定时常量状态更新（xmm1/xmm2、call 48ac50/47080/47ac70/489e30、table 4b5cf8 分发），仅反汇编 |
+| `0x004320D0` | 149 | 未重建 | 数组×行 xmm 块拷贝（movups/movq 两次 0x1c 记录），仅反汇编 |
+| `0x004307A0` | 116 | 未重建 | 两段 0x84/0x88 对象状态复位（call [4b5cf8+idx*4]、[+0x494]=3、call 47ac70），仅反汇编 |
+| `0x00430740` | 92 | 未重建 | 多 idiv 取模计数比较（0x51eb851f / 0x14f8b589 魔数除法） |
+| `0x00433870` 备选写法 | — | — | `for(i=0;i<8;i++)` 源在 /O2 同样 162B MATCH，但按 G3 判据 loops=1 vs 二进制回边0 会判 loop_count_mismatch（推断，未单独实跑）；展开源通过 |
+
+注：0x00490B82（9B getter+0x10 wrapper）本轮一度重复写 witness，核对发现 Batch35 已有同地址 MATCH（char* offset_ten_ptr() { return fn_491512() + 0x10; }），已撤销重复条目，避免 P1 分母虚增。

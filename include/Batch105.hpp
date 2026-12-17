@@ -6,7 +6,7 @@
  * |---|---:|---|
  * | `0x00433870` | 162 | Owner105::reset：memset(this+0xc, 0, 0x1008) 后对 8 个 0x30 字节槽清 flags bit0 / value，返回 this |
  *
- * Owner105::reset 的二进制全展开、无回边；for 循环源经 /O2 也编译到同一串字节，但源码 loops=1 对二进制 0 回边会被 G3 判 loop_count_mismatch，所以源码同样展开写。
+ * Owner105::reset 的二进制全展开、无回边；for 循环源经 /O2 也编译到同一串字节（P1 MATCH），但按 G3 的判据源码 loops=1 会报 loop_count_mismatch，所以源码同样展开写。
  */
 
 extern "C" void* __cdecl memset(void*, int, unsigned int);

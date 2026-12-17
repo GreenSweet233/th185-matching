@@ -1145,3 +1145,20 @@ unmatched   1254
 - G1 PASS（394 definitions / 410 instances）；G3 失败仍 6 项、G4 仍 18 项 `while_should_be_for`；G4 曾因 `char pad[...]` 误触 pad_array，改 `unknown` 后恢复。
 - 其它候选（未入 src）：`0x424000`（24B wrapper）与 `0x4925C0`（23B）试多调用约定均未命中；`0x480DC0`（70B 线性全局初始化）v142 void 成员版 57B 无帧 / volatile 75B，尚未匹配。注：`0x44E720` 早在 Batch40 已匹配（`ListProcessor::process`），不是近失配。
 
+---
+
+## 2026-12-17 第 210 轮更新（Batch105 之后）
+
+```
+targets     1675（全部可识别函数）
+known        422（//@witness 已声明 = P1 目标）
+unmatched   1253
+  含 call    1031（其中 664 个不带 8bff；长度 ≤70 的 86 个、≤120 的 171 个）
+  叶子（无 call）148（非 8bff）
+```
+
+- P1 = **398 / 422 = 94.3%**；二进制覆盖 **422 / 1675 = 25.19%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch105 新增 **1 个 Owner105::reset**：`0x00433870`（162B，/O2），先 `memset(this+0xc, 0, 0x1008)`（call 0x491360），再把 8 个 0x30 字节槽 `flags &= ~1u; value = 0;`，返回 this。
+- 关键：源用 `return this` 得 `mov eax,esi` 位于尾部 8 组清零之后（同长度变体 `Cls* init()` 把 mov eax,esi 排在中间而 DIFF）；`for` 循环源在 /O2 也生成同一串字节（P1 MATCH），但按 G3 判据会因 loops=1 vs 二进制 0 回边被判 loop_count_mismatch（推断），展开写后实跑 G3 loops 0=0、branches 0=0、token ratio 2.111 通过。
+- 本轮 G1 PASS（396 definitions / 412 instances）、G3 失败仍 6 项、G4 仍 18 项 `while_should_be_for`、0 parse error。
+- 其它本轮探针（未入 src、未改 tools）：`0x4778F0` 同源 37B 缺 `and esp,-8; mov esp,ebp`（42B 目标）；`0x433FF0`/`0x434150` 全局位翻转 v142 31/30B 对目标 34/33B，缺 `push ecx` 帧与 ecx 载入（U7）；`0x4312D0`/`0x4312A0` dispatch+refresh 尾调用 45B 主体全对，但 check_witness 的 extent 把后继 `int get50()` 的 `8b4150c3` 并入（45 vs 52）——按仓库规则不自行改工具，未入 src。
