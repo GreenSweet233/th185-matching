@@ -18,3 +18,22 @@ void __vectorcall Cls460::proc(float unused, float a, float b) {
     f624 = (float)f630 * 0.0078125f;
     helper((int)this);
 }
+
+// ===========================================================================
+// Cls460::helper（0x004607a0，84 字节，/O2）
+// ===========================================================================
+// 目标: mov [ecx+0x754],1; lea eax,[ecx+0xb54]; mov [ecx+0x854],1; [0x954]=1;
+//       [0xa54]=1; mov ecx,0xc; nop...; loop: mov [eax],1; lea eax,[eax+0x100];
+//       sub ecx,1; jne loop; ret 4。★ 必须写成二维数组 grid[12][0x40] 的
+//       `grid[i][0] = 1`（等价地址但 stride 0x100），循环计数才会是 0xc。
+//@witness func=0x004607a0 kind=thiscall
+void Cls460::helper(int arg) {
+    (void)arg;
+    f754 = 1;
+    f854 = 1;
+    f954 = 1;
+    fa54 = 1;
+    for (int i = 0; i < 12; i++) {
+        grid[i][0] = 1;
+    }
+}
