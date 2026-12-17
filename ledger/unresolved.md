@@ -2298,3 +2298,41 @@ pop esi; mov esp,ebp; pop ebp; ret 8
 全部含 push ecx 死帧槽。加上其它 U7 函数（0x405A90/405AD0、0x407F30/417F10 等），
 U7 总影响 ≥15 个地址。整程序 /GL+/LTCG 构建是唯一解法。
 
+---
+
+## 第 224 轮：0x447D10 U7 确认 + th16 方法论扫描（2026-12-17）
+
+### 0x00447D10（104B）—— U7 push ecx 死帧槽确认
+
+目标序列：
+```
+push ebp; mov ebp,esp; push ecx; mov eax,[ebp+0xc]; push esi; push edi;
+mov edi,[0x4d7b08]; mov edx,edi; sub edx,eax; mov cl,[eax];
+lea eax,[eax+1]; mov byte [edx+eax+0x3c3],cl; test cl,cl; jne loop;
+push [edi+0x3c0]; call 48a650; mov esi,[ebp+8]; push 0; push -1;
+mov [edi+0x3c0],0; mov ecx,[edi+0x3b0]; lea eax,[esi+0x21]; push eax;
+lea eax,[ebp+0xc]; push eax; call 405970; mov eax,[eax];
+mov [edi+0x3bc],esi; mov [edi+0x3c0],eax; pop edi; pop esi;
+mov esp,ebp; pop ebp; ret 8
+```
+
+功能：将 `g_4d7b08+start` 起的字符串复制到 `g_4d7b08+0x3c3+(edi-src)` 的偏移处，
+然后 `unregister_48a650(f3c0)`，再 `format_helper_405970(f3b0, 0, -1, start+0x21)`。
+
+v142 /O2 /GS- /Oy-：76B（无 push ecx / 无 push edi / 无 mov esp,ebp）
+v141 /O2 /GS- /Oy-：92B（有 push ecx 但寄存器分配不同）
+v143 /O2 /GS- /Oy-：93B（有 push ecx 但缺少 push edi、call 顺序不同）
+
+→ U7 push ecx + 寄存器分配差 + call 顺序差。需整程序 /GL+/LTCG。
+
+### th16 方法论扫描结论
+
+对 85 个 never-mentioned 中等候选做了系统筛选（排除 CRT/SEH/浮点特殊值），
+剩余 30+ 个全部是 U7 push ecx / U26 edx-vs-eax / U27 寄存器分配 / CRT 内部函数 / 
+SEH funclet（借用调用者栈槽）的实例——都不是单函数编译可解的。
+
+**结论：单函数编译的「低垂果实」已全部摘完。剩余增长必须靠：**
+1. `finit` 内联 asm 提案（+3 → 420/444）
+2. 整程序 `/GL`+/`LTCG` 构建（解锁 U7/U26/U27 ≥40 个地址）
+3. `function_extent` 测量修正（解锁 extent 吞并的 ~5 个地址）
+
