@@ -2511,3 +2511,24 @@ shrink-wrapping 和寄存器分配，与 v142 的差异不足以产生新的匹�
 2. 整程序 `/GL`+/`LTCG` 构建（P1 +40~80）
 3. 更大范围的 G3/G4 扫描器误报修正（不影响 P1 但改善门禁状态）
 
+---
+
+## 第 231 轮：0x4697F0 卡表扫描+标记函数近失配（2026-12-17）
+
+### 0x004697F0（149B，__stdcall，1 arg）
+
+调已匹配的 0x402800（Rng::rand_u32）×2 和 0x407e50（表检查）。
+语义：在 0x4ca374 起步长 0x44 的卡表中扫描 card_id，
+找到则计算槽位地址（`shl eax,4; add eax,ecx; lea eax,[eax*4+0x4ca394]`）
+并写 `[g+0x26570+card_id]=1`；否则跳到 0x4cba28 默认值。
+然后对 `g+0x262c8` 的 GameTable 做 2 次 RNG 打点（与 0x448110/448390 同族）。
+
+v142 `goto` 版重建 142B（目标 149B，差 7B）：
+- 目标 `push ecx` 死帧槽（U7）→ v142 无
+- 目标 `mov ecx,esi` 在表扫描后（esi=表基址+0x262c8）→ v142 用 `mov ebx,esi`
+- 目标用 `cmp [eax],edx; jne loop; ...` 的 for 循环 → v142 用 `for(;;) { if...break; }`
+- `shl eax,4; add eax,ecx; lea eax,[eax*4+...]` 是 `slot_index * 68` 的展开
+（68 = 0x44 即卡表条目大小），v142 直接用 `imul`
+
+→ U7 push ecx + 寄存器分配 + 循环展开差，未匹配。需整程序 /GL+/LTCG。
+
