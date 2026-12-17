@@ -2374,3 +2374,26 @@ SEH funclet（借用调用者栈槽）的实例——都不是单函数编译可
 下一批应从「可匹配但未尝试」池按大小从小到大逐个探针，
 优先尝试 v143（Batch111 证明了它对 linked-list/register-allocation 类有效）。
 
+---
+
+## 第 226 轮：0x0048AE90 / 0x004312D0 工具限制确认（2026-12-17）
+
+### 0x0048AE90（64B，find-or-create wrapper）
+
+目标：push ebp/mov ebp,esp/push esi/mov esi,ecx/push edi/mov edi,[0x529e88]/mov ecx,edi/push [esi]/call 48a4a0/test eax,eax/jne 48aeb2/mov [esi],eax/lea eax,[edi+0xe4]/pop edi/pop esi/mov ecx,eax/pop ebp/jmp 406220
+
+问题：被调函数 0x48a4a0（thiscall）未被匹配；jmp 0x406220（125B linked-list insert）也未被匹配；
+C++ 里 __thiscall 不能用于自由函数（C3865），需要用成员函数或通过 __thiscall* 函数指针调用。
+源码重建需要同时有这两个被调函数的签名，但当前它们都未匹配 → **依赖链阻塞，无法单函数匹配**。
+
+### 0x004312D0 / 0x004312A0（45B / 100B，dispatch setter + refresh tail jump）
+
+目标与 Batch7 DispatchModeTwo/Three 同型（g_dispatch_table[index](this,2); state=2; jmp 47ac70）。
+重建源码 45B（v142/v143 同），但 P1 判 DIFF 因为 function_extent 将后继的 int3 填充和下一函数
+（mov eax,[ecx+0x50]; ret，仅 4B）并入到 52B。
+→ **U24 extent 边界问题**，主体 45B 已逐字节 MATCH。
+
+### 结论
+
+两例均为「被调函数未匹配」或「工具 extent 边界」的系统性阻塞，不是源码写法问题。单函数探针无法解决。
+
