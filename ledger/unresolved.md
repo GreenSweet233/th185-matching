@@ -2009,3 +2009,15 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 注：batch42 的 48A6B0 为递归版，48A650 疑似按 id 的入口重载；二者不是克隆可直接复用（本体重建差寄存器）。
 
 以上均未写入 src。
+
+### 31.30 第 208 轮：429B30 分配/插入包装近失配（2026-12-17）
+
+> 第 208 轮未新增 `src/`、未改 `tools/`；P1 保持 **397 / 421**。未写入 src。
+
+| 地址 | 目标 | 最佳重建 | 残差 |
+|---|---:|---|---|
+| `0x00429B30` | 85 | `put105(int a,int b,int c)`：`MgrB* m=g_4d7aec; int s=m->alloc()(0x429ac0); if(s==-1||s>=0x400) return 0; int* r=((M2*)m)->f(&b,a,b,0)(0x431b00); m->slots[s]=*r; return s|0x80000000;`。v142 最接近 **80B**（`lea eax,[ebp+0xc]` 命中 &b 参数） | 目标 85B 带 `push ebp;mov ebp,esp;push ecx;push esi;push edi` 帧，v142 80B 无 `push ecx` 帧；目标 `cmp esi,-1; je +31` 等跳距与 v142 相差 1–2B；加 `int out` 局部得 84–85B 但 `lea eax,[ebp-4]` 不是 `[ebp+0xc]`；`volatile int* p=&b` 91B；条件重排 80B；`__fastcall`/局部变量均未同时满足帧与 `&b` |
+
+该函数依赖的 0x429ac0 本身尚未匹配（见 §31.28），`429B30` 的重建逻辑只做到近失配。
+
+以上均未写入 src。
