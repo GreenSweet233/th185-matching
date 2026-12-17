@@ -2156,3 +2156,14 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 | `0x004340B0` | 50 | 再试 `__vectorcall` 成员 1–4 个 `__m128` 形参：v142 把第 N 个 `__m128` 参数映到 xmm0/1/2，第 4 个起走栈（`movss xmm0, [esp+..]`），**不能**生成读入参 xmm3；且目标 `imul edx,[ebp+8],0x54` 用 edx 而 v142 用 ecx/lea → 仍未匹配（见 §31.28）| 目标 xmm3 入参非常规 ABI，疑 LTCG/custom convention，未匹配 |
 | `0x004063?` / `0x0047ABB0` / `0x0047FEF0` / `0x00480EE0` / `0x0048AED0` / `0x004A96D0` | 103/178/233/229/193/102 | 仅列出 never-mentioned 低调用/分支候选，未重建 | 观察 0x406220 为 `and esp,-8; push ecx; movss` 浮点加法链（xmm 偏移 +0x30/34/38/+0x5f0），0x47ABB0 为跳表分派（+0x47ac44 256B 表）；0x480EE0 为 range 循环 |
 | `0x00402790` rand_u16 | 103 | 本轮复核：v142 源 101B，目标为旧编译器路径；提案候选，按规则不收入 | — |
+
+### 31.40 第 218 轮：0x4905CD initterm / 0x4AAEE0 64位乘法助手与 0x4305D0 再复核（2026-12-17）
+
+> 第 218 轮未新增 `src/`、未改 `tools/`；P1 保持 **402 / 426**。以下探针均未写入 src。
+
+| 地址 | 目标 | 最佳重建 | 残差 |
+|---|---:|---|---|
+| `0x004905CD` | 88（含 0x4905F9 同形第二份） | CRT `_initterm` 形：`for (PVFV* p=g_init_begin; p<g_init_end; p++){PVFV f=*p; if(f){g_4af2e4((void*)f); f();}}`，循环边界为符号地址 0x4c4a98..0x4c4a98（第二份 0x4c4aa0 同）→ v142 45–46B | 目标 88B 用 `push ebx; push esi; mov esi,const; mov ebx,const; cmp esi,ebx; jae; push edi; mov edi,[esi]; test edi,edi; je; mov ecx,edi; call [4af2e4]; call edi; add esi,4; cmp esi,ebx; jb` —— 寄存器化（恒定 const 装入两 reg 并在两个 loop 间保留）且 `call edi` 为寄存器间接；v142 把边界折叠成绝对立即数比较（`81fe 00000000`）且用 `call [4af2e4]` 与 `[v]`/寄存器选择不同；两份循环同一函数体相邻（0x4905cd..0x4905f8 和 0x4905f9..0x490624 两个 88B 记录）→ 未匹配 |
+| `0x004AAEE0` | 52 | CRT `__allmul` 型 64 位乘法：入参栈 [esp+4..0x14] 4 dword → (EDX:EAX) 返回；`if ((hi1|hi2)==0) return lo1*lo2; else 64 位乘` | 仅反汇编（CRT 运行时组装，与 4aae01/4ab270 等同属 CRT，非 MSVC v142 前端输出形态）→ 不重建 |
+| `0x004305D0` | 197 | 第 217 轮 186B 近失配复测：flag 段目标 edx 路径 `mov edx,[ecx+0xdc]; test dl,1; jne; or edx,1; …`，v142 恒 eax；又试 `old=fdc` 局部、`fdc=old|1`、不同清零次序等 6 变体全 186B 同 eax | 同 U26 寄存器差，不再追 |
+| `0x004AAA??` 0x4aae01/4ac82b/4aaee0 | — | CRT 浮点/整数运行时助手（fldcw/浮点特殊值、64位乘法等） | 属 U18 CRT 手写汇编类，不重建 |
