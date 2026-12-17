@@ -2116,3 +2116,18 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 | `0x0049BACE`/`0x0049BAE4` | 22/26 | 字节点读取器：`if(ptr==end) return -1; return *ptr++;` | 仅反汇编（被 0x49BA58 调用） |
 | `0x0049403C` | 132 | 原型为解析器的一支（`add [esi+0x14],4; edi=[eax-4]; ... call 4935ad`），带 `8bff` 序言；funcs.json 该记录前 14B 为数据错位（实际起始 0x49403C），仅记录 | 不重建 |
 | `0x00402890`/`0x004028D0`/`0x00402910` | 56/64/64 | 复核 ledger 31.23：三者为 finit RNG 浮点包装，P1 已证 MATCH 但需 `__asm finit`→G4 inline_asm，维持 unmatched，裁决见 inline-asm-finit-conflict-proposal.md | — |
+
+### 31.37 第 215 轮：S2430::cleanup 0x472430 匹配入 Batch108 + 封顶累加近失配（2026-12-17）
+
+> 第 215 轮新增 `src/Batch108.cpp`、`include/Batch108.hpp`（仅 0x00472430）；未改 `tools/`。P1 401/425 → **402/426**。
+
+| 地址 | 目标 | 结果 | 说明 |
+|---|---:|---|---|
+| `0x00472430` | 128 | **MATCH（Batch108）** | `bool S2430::cleanup()`：this+0x114 非空 → `g_fn34(f114,f118); g_fn30(f114); g_fn38(f11c)` 三连调用（三个全局函数指针 `__stdcall`），再复位 f100=-1,f104=0,f108=0,f114=0,f11c=0,f118=0,f120=0 返回 true；空则 `xor al,al` 返回 |
+| `0x00472430` cdecl 版 | — | DIFF 131B | 三个全局函数指针若声明为 cdecl → 每个 call 后 add esp 或末尾 `add esp,0x10`，总长 131B 对目标 128B；改 `__stdcall` 立即 MATCH |
+| `0x0045DEC0` | 150 | 150B DIFF | 与 Batch42 `AdvanceCls::advance` 同族：`a+=v; b+=v;` → b、a 各自 if(>0xf423f)=0xf423f; if(<0)=0; → 同 dispatch。自写 `/MT /O2 /GS- /Oy-` 同样 150B，但前端目标先 `push esi; mov esi,[ecx+0x64]; add esi,edx; add edx,[ecx+0x68]`，v142 先 `add [ecx+0x68],edx; push esi; mov esi,[ecx+0x64]`，且目标下界 `test esi,esi; cmovg eax,edx`（用 edx=0），v142 `cmovs` —— 调度/寄存器近失配，未收 |
+| `0x0046FAE0` | 92 | 57–67B DIFF | 文本行跳过辅助：nop; mov al,[ecx]; push esi; mov esi,edx; 两段 `
+`/`` 跳过循环（每步 ++p, --*cnt）；v142 /O2 把循环合并/紧缩到 57–67B，目标 92B 保留两段各自回边，未复现 |
+| `0x00479220` | 140 | 未重建 | 0x479xxx 表登记：查表 0x4cdd6a / 0x573ebc 空槽，写 0x573f1c 计数与 0x575928 值 |
+| `0x004792B0` | 163 | 未重建 | 同上，float×1000/192 → cvttss2si 计数版本 |
+| `0x00479360` | 47 | 仅反汇编 | 调用 `cvttss2si eax,xmm2` 后 `vtable+0x40` 调用，无匹配 source |

@@ -1197,3 +1197,21 @@ unmatched   1250
 - Batch107 新增 **2 个 Cls460 成员**：`0x00460740` Cls460::proc（89B，/O2，__vectorcall 量化 a/b ×128 取整存 int f62c/f630、×0.0078125 存 float f620/f624、调用 helper 0x4607a0）与 `0x004607a0` Cls460::helper（84B，/O2，[+0x754]/[+0x854]/[+0x954]/[+0xa54]=1 后 loop 12 次把 grid[12][0x40] 的 grid[i][0]=1）。
 - proc 关键：直接写成员字段再回读（`f62c=(int)(a*128.0f); ... f620=(float)f62c*0.0078125f;`）才得目标 `cvttss2si edx,xmm1/eax,xmm2`；局部 ix/iy 缓存版 v142 交换 edx/eax → DIFF；常量 128.0f@0x4bc904、0.0078125f@0x4bc68c。
 - helper 关键：二维数组 grid[i][0] 产生 `mov ecx,0xc ... mov [eax],1; lea eax,[eax+0x100]; sub ecx,1; jne`；扁平索引 144 写会得计数 0x90 → DIFF；两函数同 TU，G1 PASS（398 definitions / 414 instances）、G3 失败仍 6 项（proc loops 0=0 ratio 1.882；helper loops 1=1 ratio 2.462）、G4 仍 18 项 `while_should_be_for`、0 parse error。
+''
+
+---
+
+## 2026-12-17 第 215 轮更新（Batch108 之后）
+
+```
+targets     1675（全部可识别函数）
+known        426（//@witness 已声明 = P1 目标）
+unmatched   1249
+  含 call    1029（其中 662 个不带 8bff；长度 ≤70 的 86 个、≤120 的 170 个）
+  叶子（无 call）147（非 8bff）
+```
+
+- P1 = **402 / 426 = 94.4%**；二进制覆盖 **426 / 1675 = 25.43%**；DIFF 仍 24（fsincos 19 / 8bff 5）。
+- Batch108 新增 **1 个 S2430::cleanup**：`0x00472430`（128B，/O2）成员清理：this+0x114 非空时经 `__stdcall` 全局函数指针 0x4af034/0x4af030/0x4af038 三连调用，复位 f100..f120 后返回 true。
+- 关键：三个全局函数指针必须 `__stdcall`（无 add esp 收尾）；cdecl 声明会多 `add esp,0x10` → 131B DIFF；字段复位 store 序 100,104,108,114,11c,118,120；v142 128B MATCH。
+- 本轮 G1 PASS（399 definitions / 415 instances）、G3 失败仍 6 项、G4 仍 18 项 `while_should_be_for`、0 parse error。
