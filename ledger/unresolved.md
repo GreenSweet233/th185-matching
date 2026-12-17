@@ -2099,3 +2099,20 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 | `0x0049BDC0`/`0x0049BE34` | 76 | `switch(ecx+0x40)` 0..9 的跳表分派（表 0x49be0c/0x49be80），多数 case 尾调 0x49c109/0x49c151，0/1/2/4/8 等调 0x49bf08/0x49bf6a 双参 | 仅反汇编，待重建（switch 形可试） |
 
 注：本轮另试 `0x0049BA58` 位读取器（55B）：`++count; if(limit!=0 && count>limit) return 0; int c=sub_get(); if(c==-1) return 0; return (unsigned char)c;` 得 57B（多 `mov ebx,[ebp-0x20]` 等，因目标借用调用方 `[ebp-0x1c]` 局部槽——extent 为函数体中段 /SEH funclet，同 U24 边界），未收入。
+
+### 31.36 第 214 轮：448xxx 表更新家族（含二次随机打点）与 switch 分派近失配（2026-12-17）
+
+> 第 214 轮未新增 `src/`、未改 `tools/`；P1 保持 **401 / 425**。以下探针均未写入 src。
+
+| 地址 | 目标 | 最佳重建 | 残差 |
+|---|---:|---|---|
+| `0x00448110` / `0x00448390` | 99 / 99 | 与 `0x448320`/`0x4482b0`/`0x448180` 同族：`g=g_4d7c48; esi=g+0x262c8; *(int*)(g+0x269d0或+0x269e0)=arg; esi->f73d=(u8)check_407e50(esi); r=g_4d7aa0.rand_u32(); esi->f71c[r&0x1f]++; esi->f73d++; esi->f73c+=2; r=g_4d7aa0.rand_u32(); esi->f73e[r&0x1f]++;`，Rng g_4d7aa0 为全局对象（this 在 ecx）→ 96B | 目标 99B 多 `push ecx` 帧与 `mov esp,ebp`，且每次 `call 402800` 前都有 `mov ecx,0x4d7aa0`（v142 第一/三次只有一次 ecx=const 赋值共享，第二次无）；加局部/volatile 反而 102B 并多 mov [ebp-4]——与 U7/U26 同型 |
+| `0x00448210` | 68 | `u8 Cls::lookup(int idx){ char* g=g_4d7c48; char r=check_407e50(g+0x262c8); if(g[0x26a05]!=r) g_571d58=-2; return (u8)g[idx+0x26560]; }` → 62B | 目标 68B 用 edi 保存 g、push edi 在 esi 后；目标 `3887…cmp [edi+..],al`（al 直接比较）；v142 把 g 放 esi（`3886…`）并 `mov esi,[g]` 先于 lea；volatile r 变 71B 但落 [ebp-4]，int r 变 70B 仍用 esi/edx——同 U27 寄存器差 |
+| `0x00448260` | 67 | 同上但 `return g[idx*4 + 0x26990]`（int 表） | 未单独重建，预期同 448210 残差 |
+| `0x00448070` | 87 | `void Cls::apply4(){ if(index!=0) table[index](this,4); state=4; refresh(); }` 源 45B（PIB）+ 尾部 `jmp 0x47ac70` 形态成立（`8bce;5e;e9`） | check_witness.function_extent 对该地址回溯到 0x448070..0x4480C7（吞入后继 0x4480a0 的前 39B，即 `cccccc`+另一函数 0x4480a0），实际独立函数到 `e9` 止 45B；属 U24 extent 边界，按规则不改 tools，不收入（与 Batch40 0x4480a0/0x4480d0 区别在于它还有尾跳 47ac70） |
+| `0x0049BDC0` | 76 | `bool Cls::dispatch(){ switch(field40){case0..9: return sub_c109(n)/sub_bf08(x,y)/sub_bea8()/sub_bd8e();} return false;}` `__stdcall` 被调 → /O1 116B（分支内容逐条对上），显式 case 排序把 8 并入 c109 组后 116B 仍 | 目标 76B：块更紧凑且多处 e9 长跳（`ja`、case7、case9），/O1 生成 eb 短跳 + e9 占位无 reloc；/O2 144B。疑原 TU 里该 switch 有更多用例/大块被布局，或编译器版本差异；暂未复现 |
+| `0x00448180` | 131 | 同族：cmp g[idx+0x26560]；if (!flag && idx>=2) sub_4482b0(idx+5)；再置 flag=1；查表+两次随机打点 | 仅反汇编，重建复杂度高 |
+| `0x00448400` | 86 | 成员遍历链表：对每节点虚调 `call [eax+0x18]`、摘链、`push 1; call [eax+0x6c]`；结束后写 `[ebx+0x7a8]=0; [ebx+0x7a4]=ebx+0xc` | 仅反汇编 |
+| `0x0049BACE`/`0x0049BAE4` | 22/26 | 字节点读取器：`if(ptr==end) return -1; return *ptr++;` | 仅反汇编（被 0x49BA58 调用） |
+| `0x0049403C` | 132 | 原型为解析器的一支（`add [esi+0x14],4; edi=[eax-4]; ... call 4935ad`），带 `8bff` 序言；funcs.json 该记录前 14B 为数据错位（实际起始 0x49403C），仅记录 | 不重建 |
+| `0x00402890`/`0x004028D0`/`0x00402910` | 56/64/64 | 复核 ledger 31.23：三者为 finit RNG 浮点包装，P1 已证 MATCH 但需 `__asm finit`→G4 inline_asm，维持 unmatched，裁决见 inline-asm-finit-conflict-proposal.md | — |
