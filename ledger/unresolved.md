@@ -2554,3 +2554,20 @@ Batch110-113 的 toolchain override 和 extent 修正已解锁了一批新匹配
 2. 整程序 `/GL`+/`LTCG` 构建（参考 th16 `scripts/build.py`，P1 +40~80）
 3. 从 th16 源码对照理解更多函数语义（长期）
 
+---
+
+## 第 233 轮：0x4240A0 SSE 转换/vtable 调用探针（2026-12-17）
+
+目标 113B，调已匹配的 0x45B000（105B）和通过 vtable 间接调用。
+语义：初始化 g_4d5aac→g_4d57e4，调 init_45b000，
+通过 `mov ecx,[0x4d52c8]; mov edx,[ecx]; call [edx+0xbc]` 的 vtable 间接调用，
+然后从 `g_4d5aac+0x104/0x108` 读 int 并用 `movd xmm0,cvtdq2ps` 转 float，
+存到 `g_529e88+0xd8/0xdc`。
+
+v142/v143 尝试 94-150B：
+- 使用 `movd xmm0 + cvtdq2ps` 时寄存器分配不同
+- 使用 int 数组索引时代码完全不同（94B vs 113B）
+- 目标使用 `push 0x4d57e4; mov [0x4d5aac],0x4d57e4; call 45b000` 序言（有参数传递）
+
+→ 需要精确匹配 vtable 调用模式和 SSE 转换的寄存器分配，暂未匹配。
+
