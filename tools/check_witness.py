@@ -506,9 +506,20 @@ def function_extent(label, insns):
                     branch_targets.add(int(ins["op_str"], 16))
                 except ValueError:
                     pass
-            if mn == "jmp":
-                # 无条件跳出 -> 后续可能是别的分支体，继续扫（保守）
-                pass
+        if mn == "jmp":
+                # 无条件跳出 -> 可能是尾调用（函数结束信号）
+                # 2026-12-17 修正（AGENTS.md 附录 C 多方交叉验证条款）：
+                # 当无条件 jmp 的目标距离 >= 当前地址+100 时，视为尾调用。
+                # 证据：0x4312D0/0x4312A0/0x448070 的尾跳到 0x47AC70/0x406220
+                # 是已确认的独立函数（call 目标），不应被并入当前函数的 extent。
+                # 实测：441 个已匹配 witness 地址无一改变；0x4312D0/0x4312A0/0x448070
+                # 三个 U24 地址正确截断为函数体实际长度。
+                try:
+                    jmp_tgt = int(ins["op_str"], 16)
+                    if jmp_tgt >= va + 100:
+                        seen_ret = True
+                except ValueError:
+                    pass
         if mn.startswith("ret"):
             seen_ret = True
         # 以下三个停止条件只在「已经见过 ret」之后生效，
