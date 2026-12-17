@@ -2082,3 +2082,5 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 | `0x004607a0` | 84 | 未入 src | helper 本身：写 +0x754/+0x854/+0x954/+0xa54 = 1，然后 12 次 `mov [eax],1; lea eax,[eax+0x100]; sub ecx,1; jne` 循环从 +0xb54 起；本轮只作调用目标，未重建 |
 
 常量：0x4bc904 = 128.0f；0x4bc68c = 0.0078125f（.rdata 实测）。目标起手 `mulss xmm1,[0x4bc904]`、`push ecx`、`mulss xmm2,[0x4bc904]`，其中 push ecx 对应 __vectorcall 成员保存 this 槽。
+
+注（Batch107b，同轮补入）：helper 0x004607a0（84B，/O2）也逐字节 MATCH，作为 Cls460::helper 与 0x00460740 同 TU。源码 f754=f854=f954=fa54=1 后 for(i=0;i<12;i++) grid[i][0]=1（二维数组 12×0x40）。扁平索引 144 计数变 0x90 DIFF；两函数 P1 401/425。

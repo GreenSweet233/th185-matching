@@ -9,15 +9,15 @@
 
 ## 一、一句话现状
 
-**424 个函数有源码，其中 400 个通过 P1 逐字节比对（94.3%）。**
+**425 个函数有源码，其中 401 个通过 P1 逐字节比对（94.4%）。**
 **剩余 24 个全部是已知不可得（U5–U21），不是技术问题，也不是还没做。**
 
 ```
-P1        400 / 424  = 94.3%
+P1        401 / 425  = 94.4%
 G1         PASS（398 definitions / 414 instances）
 G3         FAIL（6 项 source_fully_unrolled：U21 5 项共享尾部块 + 0x48F795）
 G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（424 / 1675 = 25.31%）
+G2         INCOMPLETE（425 / 1675 = 25.37%）
 G2+        PASS（51 / 51，本轮未改动行为用例）
 G5 / G6    INCOMPLETE
 ```
@@ -28,24 +28,26 @@ G5 / G6    INCOMPLETE
 194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
     → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
     → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 360 / 384
-    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398 → 375 / 399 → 376 / 400 → 377 / 401 → 378 / 402 → 379 / 403 → 380 / 404 → 381 / 405 → 382 / 406 → 388 / 412 → 390 / 414 → 391 / 415 → 392 / 416 → 393 / 417 → 394 / 418 → 395 / 419 → 396 / 420 → 397 / 421 → 398 / 422 → 399 / 423 → 400 / 424（Batch107，本轮 +1 个地址）
+    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398 → 375 / 399 → 376 / 400 → 377 / 401 → 378 / 402 → 379 / 403 → 380 / 404 → 381 / 405 → 382 / 406 → 388 / 412 → 390 / 414 → 391 / 415 → 392 / 416 → 393 / 417 → 394 / 418 → 395 / 419 → 396 / 420 → 397 / 421 → 398 / 422 → 399 / 423 → 400 / 424 → 401 / 425（Batch107，本轮 +2 个地址）
 ```
 
 ---
 
-## 二、本轮新增（Batch107，1 个地址，P1 MATCH /O2）
+## 二、本轮新增（Batch107，2 个地址，P1 MATCH /O2）
 
 | 地址 | 长度 | 形态 |
 |---|---:|---|
 | `0x00460740` | 89 | `Cls460::proc`：`__vectorcall` 成员，a/b 各 ×128 取整存 int 字段 f62c/f630，再 ×0.0078125 存 float 字段 f620/f624，调成员 helper(0x4607a0) |
+| `0x004607a0` | 84 | `Cls460::helper`：this 在 ecx、一个 int 栈参；[+0x754]/[+0x854]/[+0x954]/[+0xa54]=1，再 loop 12 次把 grid[12][0x40] 的 grid[i][0]=1 |
 
 关键点：
 
 - 签名 `void __vectorcall Cls460::proc(float unused, float a, float b)`：this 在 ecx，a/b 落 xmm1/xmm2，xmm0 是未用首参；目标开头 `mulss xmm1,[0x4bc904]`（128.0f）、`push ecx` 后 `mulss xmm2,[0x4bc904]`，再 `cvttss2si edx,xmm1`、`cvttss2si eax,xmm2`；
 - 关键差异：必须把 `f62c=(int)(a*128.0f); f630=(int)(b*128.0f);` 直接写进成员字段，再 `f620=(float)f62c*0.0078125f; f624=(float)f630*0.0078125f;` 从字段回读；用局部变量 ix/iy 缓存（variant A/B/D/H）时 v142 把 edx/eax 交换 → DIFF；
 - 常量：0x4bc904=128.0f、0x4bc68c=0.0078125f（.rdata 实测）；末尾 `call 0x4607a0` 是成员 helper（`helper((int)this)` 写法得到 `e8` 目标，保留 call），注意不能把 helper 内联或写成无参。
-- v142 `/MT /O2 /GS- /Oy-` 生成 89B 逐字节 MATCH；G1 PASS（398 definitions / 414 instances）、G3 该函数 loops 0=0、branches 0=0、token ratio 1.882、G3 失败仍 6 项、G4 仍 18 项 `while_should_be_for`、0 parse error。
-- 发现路径：从 never-mentioned 含 call 候选的反汇编里认出 `mulss ×128 → cvttss2si → cvtdq2ps ×0.0078125` 量化 idiom，按变体扫描命中 E/F/G。
+- v142 `/MT /O2 /GS- /Oy-` 生成 89B 逐字节 MATCH；G1 PASS（398 definitions / 414 instances）、G3 该函数 loops 0=0、branches 0=0、token ratio 1.882；两函数同 TU 时 G1 仍 PASS、G3 失败仍 6 项、G4 仍 18 项 `while_should_be_for`、0 parse error。
+- `0x4607a0`：v142 `/O2` 84B 逐字节 MATCH；`f754=f854=f954=fa54=1` 后 `for (int i=0;i<12;i++) grid[i][0]=1;` 得 `mov ecx,0xc ... mov [eax],1; lea eax,[eax+0x100]; sub ecx,1; jne` 循环（写成扁平索引 144 计数变 0x90 → DIFF）；G3 loops 1=1、branches 0≤1、token ratio 2.462 通过。
+- 发现路径：从 never-mentioned 含 call 候选的反汇编里认出 `mulss ×128 → cvttss2si → cvtdq2ps ×0.0078125` 量化 idiom，按变体扫描命中 E/F/G；helper 0x4607a0 随即作为同族补入（Batch107b 同一提交）。
 
 ### 本轮其它探针（未入 src，P1 保持原状）
 
@@ -109,13 +111,13 @@ G5 / G6    INCOMPLETE
 
 ```
 targets     1675（全部可识别函数）
-known        424（//@witness 已声明 = P1 目标）
-unmatched   1251
+known        425（//@witness 已声明 = P1 目标）
+unmatched   1250
   含 call    1030（其中 663 个不带 8bff；长度 ≤70 的 86 个、≤120 的 170 个）
-  叶子（无 call）148（非 8bff）
+  叶子（无 call）146（非 8bff）
 ```
 
-本轮 1 个新匹配是 Cls107::proc（`0x460740`，89B，/O2），__vectorcall 量化 + 回写双字段 + helper 调用，见 STATUS 本轮说明。
+本轮 2 个新匹配：Cls460::proc（`0x460740`，89B，/O2）与 Cls460::helper（`0x4607a0`，84B，/O2），见 STATUS 本轮说明。
 
 ---
 
