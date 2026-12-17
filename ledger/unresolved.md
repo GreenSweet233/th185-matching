@@ -1996,3 +1996,16 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 | `0x00428050` | 50 | 本轮再试 20+ 变体（返回 unsigned char/int/unsigned/T* / bool、带 int 形参、局部寄存压力、volatile、if-else）：v142 保持 flags 走 eax 49B，`return (cur&1)` 44B，带参 58B | 目标唯一差 flags 为 edx：`8b5124 f6c201 ... 83ca01 ... 895124`；v142 永远 eax（`8b4124 a801 ... 83c801 ... 894124`）；该障碍同 U26 族，确认非简单返回类型/形参可解 |
 
 以上均未写入 src。
+
+### 31.29 第 207 轮：48A650 递归标记包装 / 45C990 复测（2026-12-17）
+
+> 第 207 轮未新增 `src/`、未改 `tools/`；P1 保持 **397 / 421**。均未写入 src。
+
+| 地址 | 目标 | 最佳重建 | 残差 |
+|---|---:|---|---|
+| `0x0048A650` | 90 | mnemonic 扫描与已匹配 `0x48A6B0`（Batch42 `MarkOwner::mark`）同型：重建 `mark_source105(id)`：`Manager105* m=g_529e88; node=m->find_node(id)(0x48a4a0); if(!node)return; if(flags&0x10000000)return; flags=(flags&~0x100)|0x80; for(p=node->list;p;p=p->next) m->mark_node(p->child)(0x48a6b0)`。v142 __stdcall 89B、__fastcall 83B、cdecl 87B、int 返回 101B | 目标块 `push ebp; mov ebp,esp; push ecx; push esi; mov esi,[0x529e88]`（manager 在 esi）；v142 把 manager 放 edi（`mov edi,[0x529e88]; push esi ...`）并少1B；试 volatile/local 均不能换到 esi；差1字节寄存器分配 |
+| `0x0045C990` | 35 | U7 已登记。本轮复核多写法：`Mgr45990* m=g_4d7ab8; m->field_ea0=0; f_407fb0(1,0);` v142 return-int __stdcall 27B 无帧；带形参/locals 32–43B | 目标 `push ebp;mov ebp,esp;push ecx;mov ecx,[0x4d7ab8]` + 两次 push + c781写 + call + mov esp,ebp;pop ebp;ret4；v142 无帧并 a1 直取全局；仍为 U7 帧缺口 |
+
+注：batch42 的 48A6B0 为递归版，48A650 疑似按 id 的入口重载；二者不是克隆可直接复用（本体重建差寄存器）。
+
+以上均未写入 src。
