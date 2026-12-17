@@ -1984,3 +1984,15 @@ if (kind == 3 || kind == 4 || kind == 8) flag = 1;
 线索：0x433CE0/433D50 两个构造器的 U26 flags 寄存器差与 `0x00428050`/440800/440B50 同族，属同一批 v142 寄存器分配障碍。
 
 以上均未写入 src。
+
+### 31.28 第 206 轮：429AC0 槽扫描循环 / 4340B0 xmm3 setter 近失配（2026-12-17）
+
+> 第 206 轮未新增 `src/`、未改 `tools/`；P1 保持 **397 / 421**。以下探针均未写入 src。
+
+| 地址 | 目标 | 最佳重建 | 残差 |
+|---|---:|---|---|
+| `0x00429AC0` | 99 | 槽扫描循环：`for(i=0;i<0x400;i++)` 读 `index(+0x18)`，算 `(prev+1)%0x400`（MSVC 生成 `inc eax; and eax,0x800003ff; jns; dec; or eax,0xfffffc00; inc` 符号取模序列），写回 `index`，取 `slots[n](+0x1c)`；非空时调 `g_529e88->method_48a4a0(slot)`，返回0则清0并继续，否则返回 prev；空则返回 prev；满 0x400 返回 -1。v142 最接近 98B（成员调用版） | 目标在 `lea edi,[ebx+eax*4]` 后 `cmp dword ptr [edi+0x1c],0; je`（直接内存比较，2 条共 7B），v142 生成 `mov eax,[edi+0x1c]; test eax,eax; je`（5B 多1条）且 `mov ecx,[0x529e88]; push ...` 次序略不同；volatile 指针/成员得 100B；差 1–2 寄存器/指令选择 |
+| `0x004340B0` | 50 | 三栈参 setter：`edx=arg0*0x54; ecx=arg1; esi=[0x4d7b08]; eax=edx+ecx*8`；`movss [eax+esi+0x2c4],xmm3; mov [ecx+esi+0x2c8],arg2; ret 0xc`。v142 __fastcall/__vectorcall 重建 40–45B | 目标 xmm3 是入参（非常规 __vectorcall：对应参数无论排位均落 xmm0/1 或栈，v142 不生成 xmm3 读）；目标同时用 `imul edx,[ebp+8],0x54` 存 edx 而 v142 用 ecx/lea；未见匹配形态 |
+| `0x00428050` | 50 | 本轮再试 20+ 变体（返回 unsigned char/int/unsigned/T* / bool、带 int 形参、局部寄存压力、volatile、if-else）：v142 保持 flags 走 eax 49B，`return (cur&1)` 44B，带参 58B | 目标唯一差 flags 为 edx：`8b5124 f6c201 ... 83ca01 ... 895124`；v142 永远 eax（`8b4124 a801 ... 83c801 ... 894124`）；该障碍同 U26 族，确认非简单返回类型/形参可解 |
+
+以上均未写入 src。
