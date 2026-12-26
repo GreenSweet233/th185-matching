@@ -334,6 +334,82 @@ match: {func} [G1-G6:PASS] [diff:0] [witness:100%]
 
 ---
 
+## 附录 D：Cirno Labs decomp 工作流适配（2026-12-26 人类授权）
+
+> 依据：https://github.com/Cirno-Labs/ 的 `decomp-tools`（README / common.just /
+> `gate.py` / `hooks/` / `compare.py` / `render_progress.py`）与 `th07`（README /
+> `project.toml`）。本附录**只补充流程与工具接口，不放宽 §0–§13 的任何门槛**；
+> 既有 G1–G6、P1 `check_bytes.py`、§10 提交格式全部保持原样。
+
+### D.1 与本仓库的关系
+
+Cirno Labs 的核心经验是「一套共用工具 + 每游戏一份配置 + 全程无头 + 提交钩子
+保证所提交即所匹配」。本仓库已在 Windows 原生 MSVC 上完成等价的 P1 逐字节
+比对（420/444），因此**不切换 Windows 到 Linux/Wine，也不换用 MSVC 7.0**，
+只移植其可迁移的流程与工具形态：
+
+| Cirno Labs | 本仓库落地 | 状态 |
+| --- | --- | --- |
+| `common.just` 配方入口 | `tools/` 下 Python 脚本 + `tools/config.json` 的 `hooks` 段 | 已落地 |
+| `config/symbols.csv`（地址/大小/名字/mangled） | `//@witness func=0xNNN kind=...` 声明 + `include/*.hpp` + `types/db.json` | 既有，保持 |
+| `just compare` 全量符号比对 | `tools/compare.py`（COFF 符号边界 + 重定位解析 + 匿名数据比对 + 反汇编 diff） | 新增，420/444 与 P1 完全一致 |
+| `just progress` 进度图 | `tools/render_progress.py` → `docs/progress.svg`（按地址/按大小 treemap） | 新增 |
+| `just hooks` 提交钩子 | `tools/gate.py`、`tools/hooks/commit-msg`、`tools/readme_paths.py` | 新增，默认关闭 |
+| `hooks.allow_diff` / `DECOMP_ALLOW_DIFF` | `tools/config.json` 的 `hooks.allow_diff`（24 个已知不可得地址）+ 同名环境变量 | 新增 |
+
+配方入口为 `justfile`（`just p1` / `just compare` / `just progress` / `just gates` /
+`just behavior` / `just hooks` / `just gate` / `just readme`），对应 Cirno Labs 的
+`common.just`，但编译走 Windows 原生 MSVC，无需 Wine / Xvfb。
+
+### D.2 比对器分工（P1 vs compare）
+
+- `tools/check_bytes.py` 仍为 **P1 唯一硬门**：逐 `//@witness` 声明编译，
+  用 `function_extent` 截断目标、忽略全部重定位占位，判定 MATCH/DIFF。
+- `tools/compare.py` 是**全量符号感知比对器**（对应 Cirno Labs `compare.py`），
+  额外做：从 COFF 符号表取函数边界（下一个非 label 符号）、解析已知符号的
+  `DIR32`/`REL32` 重定位、把匿名数据（`__real@` / `$SG` 字符串字面量）与
+  原版引用处数据比对、`compare.py 0xADDR` 打印反汇编 diff。
+- 两者须保持一致：2026-12-26 实跑 `compare.py` 420/444 OK，与 P1 420/444
+  MATCH 集合**逐地址完全相同**（`p1-not-compare = 0`，`compare-not-p1 = 0`）。
+  若后续改动使两者集合分化，以 P1 为门槛并排查 `compare.py` 的符号解析。
+
+### D.3 提交钩子的启用与约束
+
+`tools/config.json` 的 `"hooks"` 段默认四项均为 `false`，不阻塞本仓库 §10
+既有的 `match: {func} [G1-G6:PASS] [diff:0] [witness:100%]` 提交格式。
+人类显式开启后：`tools/gate.py pre-commit` 按 Cirno Labs `gate.py` 语义检查
+`src/`/`config/` 无未暂存改动、跑 `compare.py` 且仅豁免 `allow_diff` 与
+`DECOMP_ALLOW_DIFF` 列出的地址；`readme_paths.py` 校验 README 仓库路径存在；
+`render_progress.py` 重画 `docs/progress.svg` 并加入提交；`commit-msg` 执行
+50/72 与无 `type:` 前缀/trailer 规则（与 §10 冲突时保持 §10，不开此项）。
+
+`just hooks` 在本仓库的等价启用动作：
+
+```powershell
+git config core.hooksPath tools/hooks
+```
+
+并在 `tools/config.json` 把要启用的开关设为 `true`（`tools/hooks/pre-commit` 调用
+`tools/gate.py pre-commit`，`tools/hooks/commit-msg` 仅在 `commit_style=true` 时生效）。
+提交某个函数使其匹配后，
+须将其从 `hooks.allow_diff` 移除；一组必须一起才能提交的函数可用
+`DECOMP_ALLOW_DIFF=0xADDR,...` 临时豁免；`git commit --no-verify` 跳过钩子。
+
+### D.4 从 Cirno Labs 吸收但本仓库暂不采纳的项
+
+- **Wine + MSVC 7.0 + DirectX 8 SDK + VS.NET 2002 导入库**：本作是 2022 年
+  PE32，实测工具链为 MSVC v142（另有按地址授权的 v141/v143 覆盖），见 §0.2
+  与 `ledger/toolchain-version-conflict-proposal.md`；换工具链会破坏 420 个匹配。
+- **hook DLL + thunk + `just run` / `just replay`**：本作无 Replay（附录 A.5），
+  且 P1 单函数编译已足以逐字节验证；行为等价由 G2+ unicorn 用例承担。
+- **`/GL` + `/LTCG` 独立 exe 全文件一致**：见
+  `ledger/ltcg-full-build-conflict-proposal.md`，待人类裁决。
+- **Ghidra `seed_symbols.py` / `permute.py` / `farm.py`**：本仓库的符号来自
+  `//@witness` 与 `check_witness.function_extent`；若日后需要批量变体搜索，
+  应在不修改 G1–G6 的前提下新增独立工具，并先写 conflict proposal。
+
+---
+
 ## 附录 A：th185 特有的匹配风险（不是通用条款，是本作实测）
 
 1. **三档编译器并存**（见 §0.2）。这是 P1 的第一个真障碍，必须先解。

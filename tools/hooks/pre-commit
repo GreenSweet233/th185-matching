@@ -1,0 +1,6 @@
+#!/bin/sh
+# Cirno Labs style pre-commit: tools/gate.py pre-commit
+# Enabled with: git config core.hooksPath tools/hooks
+set -e
+cd "$(git rev-parse --show-toplevel)"
+python tools/gate.py pre-commit

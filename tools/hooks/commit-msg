@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+r"""Cirno Labs 式的提交信息校验：50/72 规则、无 type 前缀、无 trailer。
+
+与 AGENTS.md §10 的 `match: ...` 提交格式冲突时，以本仓库 §10 为准：
+配置 `hooks.commit_style = false`（默认）即不启用；人类显式开启后，
+提交信息须满足 50/72 与无 type/trailer。参考 Cirno Labs/decomp-tools hooks/commit-msg。
+"""
+import os
+import re
+import subprocess
+import sys
+
+SUBTREE = re.compile(r"(Merge commit '[0-9a-f]+'( as '[^']+')?|Add '[^']+/' from commit '[0-9a-f]+'"
+                     r"|Squashed '[^']+' (content from commit|changes from [0-9a-f]+\.\.) ?[0-9a-f]+)$")
+
+
+def merging():
+    d = subprocess.run(['git', 'rev-parse', '--git-dir'], capture_output=True, text=True).stdout.strip()
+    return bool(d) and os.path.exists(os.path.join(d, 'MERGE_HEAD'))
+
+
+def main(path):
+    lines = []
+    for line in open(path, encoding='utf-8').read().splitlines():
+        if line.startswith('# ------------------------ >8 ------------------------'):
+            break
+        if not line.startswith('#'):
+            lines.append(line.rstrip())
+    while lines and not lines[-1]:
+        lines.pop()
+    while lines and not lines[0]:
+        lines.pop(0)
+    errors = []
+    git_made = bool(lines) and (merging() or SUBTREE.match(lines[0]))
+    if lines and len(lines[0]) > 50 and not git_made:
+        errors.append('subject is %d characters, over 50: %s' % (len(lines[0]), lines[0]))
+    if lines and re.match(r'[\w-]+(\([^)]*\))?!?: ', lines[0]) and not git_made:
+        errors.append('subject has a type prefix: %s' % lines[0])
+    if len(lines) > 1 and lines[1] and not git_made:
+        errors.append('the second line must be blank')
+    for n, line in enumerate(lines[2:], 3):
+        if len(line) > 72 and ' ' in line and not git_made:
+            errors.append('line %d is %d characters, over 72' % (n, len(line)))
+        if re.match(r'[\w-]+-by: ', line, re.IGNORECASE):
+            errors.append('line %d is a trailer: %s' % (n, line))
+    for e in errors:
+        print('commit-msg: ' + e, file=sys.stderr)
+    return 1 if errors else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1]))

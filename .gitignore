@@ -43,6 +43,10 @@ tools/*
 !tools/*.py
 !tools/*.json
 !tools/*.md
+!tools/hooks/
+!tools/hooks/commit-msg
+!tools/hooks/pre-commit
+!justfile
 
 # ============================================================
 # Python

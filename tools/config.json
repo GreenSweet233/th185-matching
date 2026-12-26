@@ -21,5 +21,20 @@
   "toolchain": {
     "lock_file": "toolchain.lock",
     "_status": "未生成。见 AGENTS.md §0.2 的三档 build 问题。"
+  },
+  "hooks": {
+    "compare": false,
+    "readme": false,
+    "progress": false,
+    "commit_style": false,
+    "allow_diff": [
+      "0x00404B70", "0x00405A70", "0x00406290", "0x00407E10",
+      "0x00417750", "0x00417B00", "0x004299D0", "0x004305B0",
+      "0x00430720", "0x00441580", "0x00441670", "0x0044CDA0",
+      "0x004587B0", "0x00463DF0", "0x00467150", "0x0047FFE0",
+      "0x00485B20", "0x00486080", "0x0048F370",
+      "0x0049DC88", "0x0049E757", "0x0049E776", "0x0049EB13", "0x0049EBF3"
+    ],
+    "_note": "Cirno Labs 式提交钩子开关，默认全关不阻塞既有 §10 提交格式；24 个已知不可得地址为 allow_diff（fsincos 19 + 8bff 5）。人类显式开启后由 tools/gate.py 与 tools/hooks/commit-msg 执行。"
   }
 }
