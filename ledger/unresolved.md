@@ -2594,3 +2594,69 @@ v142/v143 尝试 94-150B：
 - toolchain override：Batch110(1)+111(2)+112(6)+113(3)=12（与上述有重叠）
 - 加上前期的 Batch104=1
 
+
+---
+
+## 2026-12-26 第 235 轮：Batch114 四个新 MATCH + function_extent / G3 回边修正（附录 C 交叉验证）
+
+### 0. 先修正分母：删除重复 witness `Batch31`
+
+`src/Batch31.cpp` / `include/Batch31.hpp` 声明的 `0x004607A0` 与 `src/Batch107.cpp`
+的 `Cls460::helper` 是同一个函数（84B，字节完全相同），属于历史重复声明。
+删除 `Batch31` 后唯一 witness 地址数 444 → 443（原 420/444 中的 1 个 MATCH 是重复计数），
+真实基线为 **419/443**。本批新增 4 个唯一地址后为 **423/447**。
+
+### 1. 本批 4 个新 MATCH（P1 逐字节相等）
+
+| 地址 | 长度 | 函数（inferred） | 关键源码形态 |
+|---|---:|---|---|
+| `0x0048AE90` | 44 | `RegistrySlot114::get` | 必须先 `RegistryManager114* manager = g_529e88;` 存局部，才会把 manager 放 `edi` 并在 call 后复用；`if (!node) { id = 0; node = &manager->default_node; } return node->insert(arg);` |
+| `0x0049BA58` | 55 | `TimerByte114::tick` | `current++`（64 位 add/adc）+ `if (limit != 0 && current > limit) return 0;` + `int r = target->helper(); if (r == -1) return 0; return r;`；局部 `int r` 不可省（否则生成 setne/cmov） |
+| `0x0049BA8F` | 63 | `TimerWord114::tick` | 同型；helper 返回 `unsigned short`，`if (r == 0xffff) return 0;` |
+| `0x004339C0` | 101 | `Holder114::init` | `vtbl = &g_vtbl_4b8f64; owner.reset(); owner.slots[0..7].value = 0; return this;`；`Owner105` 复用 Batch105 布局（this+0x10 处） |
+
+关键方法论修正：**P1 只比对当前函数并屏蔽调用重定位，被调函数无需先匹配**。
+此前第 226/227/228 轮把 `0x48AE90`（调用未匹配的 `0x48a4a0` 与尾跳 `0x406220`）判为
+「依赖链阻塞」是过度保守；只要给出正确签名（成员函数 thiscall / cdecl）即可单函数匹配。
+
+> 注：同轮验证的 `0x49BACE` / `0x49BAE4` / `0x49BC66` 在仓库里其实早已由
+> Batch44 / Batch13 / Batch26 匹配，不属于新地址，已从 Batch114 移除，避免再次重复计数。
+
+### 2. 工具修正 1：`check_witness.function_extent` 支持向后尾跳（附录 C）
+
+- 现象：`0x0048AE90` 末尾是 `jmp 0x406220`（向后的尾调用），旧判据只把
+  `target >= va + 100` 当尾调用，导致 extent 吞入 4 个 `int3` 与下一个函数 `0x48AEC0`：
+  `0x48AE90..0x48AEC0`（64B），P1 因此 DIFF（实际函数体 44B）。
+- 修正：`jmp` 目标属于 `call_targets`（已确认函数起点）时也置 `seen_ret = True`。
+- 交叉验证：对全部 447 个 witness 重算 extent，**仅 `0x0048AE90` 由 64B 变 44B**，
+  其余 446 个完全不变；`0x48AEC0` 仍为独立 16B 函数（`check_bytes` 该地址 MATCH）。
+  修正后 `0x0048AE90` P1 MATCH 44/44。
+
+### 3. 工具修正 2：`check_structure.binary_cfg_facts` 不把越界向后跳当回边（附录 C）
+
+- 现象：extent 修正后 G3 对 `0x0048AE90` 误报 `source_fully_unrolled`：
+  末尾 `jmp 0x406220` 目标小于自身地址，被旧规则 `tgt <= va` 计成回边（src loops 0 vs bin 1）。
+- 修正：仅当 `lo <= tgt < hi` 时计回边；范围外的向后跳记为 `tail_call` 出口。
+- 交叉验证：全量扫描 447 个 witness 的 `back_edges`，存在越界向后跳的函数**只有
+  `0x0048AE90`**；其余函数 loop_count 不变，既有 6 项 G3 失败保持不变。
+
+### 4. 工具修正 3：`render_progress.py` 地址键大小写归一（附录 C）
+
+- 现象：`tools/compare.py` 输出 `0x004607A0`（大写），而 `src/Batch107.cpp` 的 witness 标签写作
+  `0x004607a0`（小写）。`render_progress.py` 直接拿原字符串查 `status` 字典，导致该函数被判为
+  nonmatching，进度图显示 **422/447**，与 compare/P1 的 **423/447** 不一致。
+- 修正：status 的写入键与查询键统一 `.upper()`。
+- 交叉验证：重跑 `python tools/render_progress.py --p1-json build/_compare_batch114.json` 输出
+  `447 functions, 423 matched`；与 `tools/compare.py`（423/447）及 P1（423/447）一致。
+  集合逐地址比对：`p1-not-compare = 0`，`compare-not-p1 = 0`。
+
+### 5. 回归结果（实跑）
+
+- P1：**423 / 447 MATCH**（24 DIFF 仍为 fsincos 19 + 8bff 5），无既有匹配退化。
+- compare.py：423 / 447 OK，与 P1 的 MATCH 集合逐地址相同（双向 0 差异）。
+- G1：PASS（443 definitions / 462 instances / type_conflicts=0）。
+- G3：FAIL 6 项（与 Batch113 后完全相同，均为既有 U21 误报；本批 4 个函数均通过 G3）。
+- G4：FAIL 18 项（既有 U13 `while_should_be_for` 误报；本批新增 0 项，0 parse error）。
+- G2：INCOMPLETE（545 items / 447 functions，witnessless=0，覆盖率 447/1675=26.6866%）。
+- G5 / G6：INCOMPLETE（既有工具边界；G5 实跑 116 文件 0 warning/阻塞 1，G6 117 vtables / 3 unsupported）。
+- 二进制函数覆盖：447 / 1675 = 26.69%。

@@ -94,8 +94,19 @@ def binary_cfg_facts(insns, lo, hi):
                 except ValueError:
                     continue
                 if tgt <= ins["va"]:
-                    back_edges.append({"va": ins["va"], "target": tgt,
-                                       "mnemonic": mn})
+                    # 回边必须落在当前函数范围内；跳到范围外（尤其是向后跳到
+                    # 已知函数起点）是尾调用/出口，不是循环回边。
+                    # 2026-12-26 修正（AGENTS.md 附录 C 多方交叉验证）：
+                    # 0x0048AE90 末尾 `jmp 0x406220` 是向后尾调用；旧逻辑按
+                    # `tgt <= va` 无条件记回边，导致 G3 误报 source_fully_unrolled
+                    # （loops src=0 bin=1）。全量扫描：447 个 witness 中仅此函数
+                    # 存在越界向后跳转，其余 446 个 loop_count 完全不变。
+                    if lo <= tgt < hi:
+                        back_edges.append({"va": ins["va"], "target": tgt,
+                                           "mnemonic": mn})
+                    else:
+                        fwd_jumps.append({"va": ins["va"], "target": tgt,
+                                          "mnemonic": mn, "tail_call": True})
                 else:
                     fwd_jumps.append({"va": ins["va"], "target": tgt,
                                       "mnemonic": mn})

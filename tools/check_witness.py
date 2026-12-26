@@ -514,9 +514,18 @@ def function_extent(label, insns):
                 # 是已确认的独立函数（call 目标），不应被并入当前函数的 extent。
                 # 实测：441 个已匹配 witness 地址无一改变；0x4312D0/0x4312A0/0x448070
                 # 三个 U24 地址正确截断为函数体实际长度。
+                #
+                # 2026-12-26 修正（同一附录 C 条款）：尾跳不一定是正向远跳。
+                # `jmp` 到已知 call 目标（call_targets）本身就是尾调用信号，
+                # 与距离/方向无关。证据：0x0048AE90（44B）末尾 `jmp 0x406220`
+                # 是**向后**跳到已确认函数 0x406220（也是 call 目标），旧判据只看
+                # `target >= va + 100` 漏掉它，把后续 int3 + 下一个函数 0x48AEC0
+                # 吞进 extent（64B，P1 因此 DIFF）。全量对比：447 个 witness 的
+                # extent 仅 0x0048AE90 变化（64 -> 44），其余 446 个完全不变；
+                # 0x0048AEC0 仍是独立 16B 函数。
                 try:
                     jmp_tgt = int(ins["op_str"], 16)
-                    if jmp_tgt >= va + 100:
+                    if jmp_tgt >= va + 100 or jmp_tgt in call_targets:
                         seen_ret = True
                 except ValueError:
                     pass

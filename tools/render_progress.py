@@ -92,18 +92,18 @@ def main():
     if args.p1_json and os.path.isfile(args.p1_json):
         d = json.load(open(args.p1_json, encoding='utf-8'))
         for r in d['results']:
-            status[r['addr']] = 'named' if r['status'] == 'OK' else 'nonmatching'
+            status[r['addr'].upper()] = 'named' if r['status'] == 'OK' else 'nonmatching'
     else:
         # fallback: parse check_bytes.py output
         p1 = os.path.join(ROOT, 'build', '_p1_baseline.txt')
         if os.path.isfile(p1):
             txt = open(p1, encoding='utf-8', errors='replace').read()
             for m in re.finditer(r'^  (0x[0-9A-Fa-f]{8})\s+(MATCH|DIFF)', txt, re.M):
-                status[m.group(1)] = 'named' if m.group(2) == 'MATCH' else 'nonmatching'
+                status[m.group(1).upper()] = 'named' if m.group(2) == 'MATCH' else 'nonmatching'
     items = []
     for va, size, name in func_rows:
         addr = '0x%08X' % va
-        st = status.get(addr, 'nonmatching')
+        st = status.get(addr.upper(), 'nonmatching')
         if st == 'named' and PLACEHOLDER.search(name):
             st = 'decompiled'
         items.append((addr, size, name, st))

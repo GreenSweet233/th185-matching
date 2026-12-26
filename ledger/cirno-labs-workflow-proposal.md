@@ -17,9 +17,10 @@
 ## 为什么
 
 Cirno Labs 的 `decomp-tools`（README / common.just / gate.py / hooks / compare.py /
-NaN
-NaN
-NaN
+`render_progress.py`）与 `th07` 提供了「一套共用工具 + 每游戏一份配置 + 全程无头 +
+提交钩子保证所提交即所匹配」的可迁移流程。本仓库已在 Windows 原生 MSVC 上完成
+等价的 P1 逐字节比对（420/444），因此按 AGENTS.md 附录 D 只移植流程与工具接口，
+不切换工具链、不放宽 §0–§13 任何门槛，也不改变既有 `match:` 提交格式。
 
 ## 支持证据（实跑，2026-12-26）
 
