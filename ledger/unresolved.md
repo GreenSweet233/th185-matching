@@ -2660,3 +2660,43 @@ v142/v143 尝试 94-150B：
 - G2：INCOMPLETE（545 items / 447 functions，witnessless=0，覆盖率 447/1675=26.6866%）。
 - G5 / G6：INCOMPLETE（既有工具边界；G5 实跑 116 文件 0 warning/阻塞 1，G6 117 vtables / 3 unsupported）。
 - 二进制函数覆盖：447 / 1675 = 26.69%。
+
+---
+
+## 2026-12-26 第 236 轮：Batch115 两个新 MATCH + G3 内联 helper 循环计数修正（附录 C）
+
+### 1. 本批 2 个新 MATCH（P1 逐字节相等）
+
+| 地址 | 长度 | 函数（inferred） | 关键源码形态 |
+|---|---:|---|---|
+| `0x0041F9A0` | 116 | `BlockInit115::init` | 两个 `memset(buf,0,0x80)` 的缓冲区必须不连续（+0x118 与 +0x218，中间隔 0x80）；连续数组会被 v142 合并为一次 0x100 memset（97B vs 116B）。随后清 +0x298/+0x29c/+0x2a0/+0x2a4/+0x2a8/+0x2ac/+0x2b4（跳过 +0x2b0），无返回值 |
+| `0x0043FE00` | 106 | `PathTable115::set_entry` | 直接用 `entries[index].field` 形式索引（先取局部 `Entry*` 会生成 `add edi,0x6380` 并变 96B）；`strcpy` 只需 `extern "C" char* __cdecl strcpy(char*, const char*);` 声明就会触发 MSVC intrinsic 内联，不能 `#include <string.h>`（G4 的 clang 无 UCRT 头路径 → parse_error） |
+
+### 2. 工具修正：G3 把编译器内联的 `strcpy`/`strlen` 循环计入源码循环数（附录 C）
+
+- 现象：`0x0043FE00` P1 MATCH，但源码是两次 `strcpy` 调用（AST 循环数 0），二进制里
+  MSVC 把两次 `strcpy` 内联成两个字节复制循环（2 条回边）；旧 G3 报 `source_fully_unrolled`
+  （loops src=0 bin=2 → 失败总数 7）。
+- 修正：`check_structure.source_structure()` 在 AST walk 中对 `CallExpr` 识别被调函数名；
+  `INLINED_LOOP_HELPERS = {"strcpy": 1, "strlen": 1}` 每个计入 1 个源码循环。
+  另加 `offset→line` 回退：clang 对同一行节点常省略 `line` 只给 `offset`，
+  否则单行函数里的 helper 调用会漏计。
+- 交叉验证（3 个独立函数，均已实测 P1 MATCH）：
+  - `0x0043FE00`：2×strcpy → 二进制 2 回边（本批，G3 loops src=2 bin=2 OK）；
+  - `0x0045AD40`（U30）：strcpy + strlen → 文档记录二进制 2 回边；
+  - `0x00471750`（U30）：strlen + strcpy → 文档记录二进制 2 回边。
+- 回归影响：现有源码中只有 `Batch115.cpp` 调用 strcpy/strlen；其余已有 witness 的
+  AST 循环数不变。单行 helper 探针实测：单 strcpy=1、双 strcpy=2、strlen+strcpy=2。
+  若 helper 未被内联，源码计数会高于二进制回边并触发 `loop_count_mismatch`，不会静默放过。
+- 修正后 G3：449 函数，失败 6 项（回到既有 U21/0x48F795 集合；Batch115 两函数均通过）。
+
+### 3. 回归结果（实跑）
+
+- P1：**425 / 449 MATCH**（94.7%）；24 DIFF 仍为 fsincos 19 + 8bff 5，无既有匹配退化。
+- compare.py：425 / 449 OK，与 P1 的 MATCH 集合逐地址相同（双向 0 差异）。
+- G1：PASS（446 definitions / 465 instances / type_conflicts=0）。
+- G3：FAIL 6 项（不变）。
+- G4：FAIL 18 项（既有 U13 误报；0 parse error；clang-format 不可用）。
+- G2：INCOMPLETE（witnessless=0；覆盖率 449/1675 = 26.81%）。
+- G5 / G6：INCOMPLETE（既有工具边界）。
+- 二进制函数覆盖：449 / 1675 = 26.81%。

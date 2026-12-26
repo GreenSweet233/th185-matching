@@ -1,6 +1,6 @@
 {
   "_comment": "AGENTS.md §11 仪表盘。人类唯一审查对象。禁止粉饰。",
-  "updated_at": "2026-12-26T22:58:28",
+  "updated_at": "2026-12-26T23:31:01",
   "phase": "bootstrap",
   "gates_implemented": {
     "G1": true,
@@ -18,9 +18,9 @@
   "cross_run_consensus": null,
   "unresolved_count": 25,
   "coverage": {
-    "matched": 447,
+    "matched": 449,
     "total": 1675,
-    "ratio": 0.266866,
+    "ratio": 0.26806,
     "_definition": "matched functions / binary call targets（call 目标作为可枚举函数下界）"
   },
   "_null_means": "null = 该指标尚未测得（对应门槛脚本未实现）。禁止填 0 冒充「无问题」。",
@@ -29,30 +29,30 @@
     "witnessless_elements": "G2 实测值。0 表示当前源码的见证声明全部命中；不表示二进制已被完全解释（见 reverse_coverage）",
     "G6": "部分能力 UNSUPPORTED（无 RTTI 名 / 无 .pdata / 无多反编译器），gates_implemented.G6 记 false",
     "G5": "INCOMPLETE：编译器缺口（缺 MSVC 27412/31328/31332）导致两个原文要求都无法执行",
-    "byte_match": "P1 口径：有源码且能被单独编译验证的唯一函数地址。423/447 MATCH，24 DIFF（fsincos 19 + 8bff 5，均为已知不可得）。"
+    "byte_match": "P1 口径：有源码且能被单独编译验证的唯一函数地址。425/449 MATCH，24 DIFF（fsincos 19 + 8bff 5，均为已知不可得）。"
   },
   "_g1_last_run": {
     "failures": 0,
-    "definitions_checked": 443,
-    "definition_instances": 462
+    "definitions_checked": 446,
+    "definition_instances": 465
   },
   "_g2_last_run": {
     "status": "INCOMPLETE",
     "instruction_count": 203941,
     "binary_call_targets": 1675,
-    "witness_items": 545,
-    "function_coverage": 0.266866,
-    "matched_functions": 447
+    "witness_items": 547,
+    "function_coverage": 0.26806,
+    "matched_functions": 449
   },
   "_g4_last_run": {
     "status": "FAIL",
-    "files_checked": 232,
+    "files_checked": 234,
     "violations": 18,
     "clang_format_available": false
   },
   "_g3_last_run": {
     "status": "FAIL",
-    "functions": 447,
+    "functions": 449,
     "failures": 6
   },
   "_g6_last_run": {
@@ -75,9 +75,9 @@
   },
   "byte_match": {
     "status": "FAIL",
-    "matched": 423,
-    "verified": 447,
-    "_note": "P1 逐字节比对：423/447 MATCH，24 DIFF（fsincos 19 + 8bff 5，均为已知不可得）。FAIL 是因为未达 447/447。"
+    "matched": 425,
+    "verified": 449,
+    "_note": "P1 逐字节比对：425/449 MATCH，24 DIFF（fsincos 19 + 8bff 5，均为已知不可得）。FAIL 是因为未达 449/449。"
   },
   "batch4": {
     "_date": "2026-11-24",
@@ -137,5 +137,24 @@
       "matched": 423
     },
     "_note": "唯一地址口径；另删除重复 witness Batch31（0x4607A0 与 Batch107 重复）；function_extent 支持向后尾跳 + G3 不把越界向后跳计回边（附录 C 交叉验证）。"
+  },
+  "batch115": {
+    "_date": "2026-12-26",
+    "added": 2,
+    "added_passed": 2,
+    "added_failed": 0,
+    "files": [
+      "src/Batch115.cpp",
+      "include/Batch115.hpp"
+    ],
+    "before": {
+      "targets": 447,
+      "matched": 423
+    },
+    "after": {
+      "targets": 449,
+      "matched": 425
+    },
+    "_note": "G3 识别编译器内联 strcpy/strlen 循环（附录 C 交叉验证）；单行节点的 offset→line 回退。"
   }
 }

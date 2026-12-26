@@ -69,6 +69,17 @@ except ImportError:
 LOOP_KINDS = {"ForStmt", "WhileStmt", "DoStmt", "CXXForRangeStmt"}
 BRANCH_KINDS = {"IfStmt", "ConditionalOperator", "SwitchStmt", "CaseStmt"}
 
+# MSVC /O2 会把这些标准库调用内联成循环（AST 里是 CallExpr，不是循环节点）。
+# 2026-12-26 修正（AGENTS.md 附录 C 多方交叉验证）：
+# - 0x0043FE00：两次 strcpy → 目标二进制 2 条回边（Batch115）
+# - 0x0045AD40：strcpy + strlen → 目标二进制 2 条回边（U30，已知 P1 MATCH）
+# - 0x00471750：strlen + strcpy → 目标二进制 2 条回边（U30，已知 P1 MATCH）
+# 不把内联 helper 展开产生的回边记到源码循环数上，G3 会对这些真实调用误报
+# source_fully_unrolled（源码 0 循环 vs 二进制 2 回边）。只登记有实测证据的
+# 两个 helper，各计 1 个循环；若编译器没有内联（二进制实际无回边），则
+# src_loops=1 vs bin=0 会按 loop_count_mismatch 如实报出，不会掩盖差异。
+INLINED_LOOP_HELPERS = {"strcpy": 1, "strlen": 1}
+
 
 def binary_cfg_facts(insns, lo, hi):
     """统计 [lo, hi) 范围内的 CFG 特征。"""
@@ -221,6 +232,46 @@ def source_structure(clang, path, include_dirs, func_label, marker_line=None,
             return False
         return lo_line <= ln <= hi_line
 
+    # clang 在“同一行”的节点上常省略 line 字段（只给 offset）。用于 CallExpr
+    # 的内联 helper 判定做 offset->line 回退，避免单行函数里的 strcpy/strlen
+    # 调用因缺行号而漏计；不改动原有循环/分支的 node_line 口径。
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            _src_text = fh.read()
+    except OSError:
+        _src_text = ""
+    _line_starts = [0]
+    for _i, _ch in enumerate(_src_text):
+        if _ch == "\n":
+            _line_starts.append(_i + 1)
+
+    def offset_line(node):
+        off = ((node.get("range") or {}).get("begin") or {}).get("offset")
+        if off is None:
+            return None
+        # 二分查找 offset 所在 1-based 行号
+        lo_i, hi_i = 0, len(_line_starts)
+        while lo_i < hi_i:
+            mid = (lo_i + hi_i) // 2
+            if _line_starts[mid] <= off:
+                lo_i = mid + 1
+            else:
+                hi_i = mid
+        return lo_i
+
+    def callee_name(call):
+        """取 CallExpr 的直接被调函数名（沿隐式转换链找第一个 DeclRefExpr）。"""
+        for child in call.get("inner") or []:
+            cur = child
+            while isinstance(cur, dict):
+                if cur.get("kind") == "DeclRefExpr":
+                    return (cur.get("referencedDecl") or {}).get("name")
+                inner = cur.get("inner") or []
+                if not inner:
+                    break
+                cur = inner[0]
+        return None
+
     def walk(node):
         if not isinstance(node, dict):
             return
@@ -230,6 +281,14 @@ def source_structure(clang, path, include_dirs, func_label, marker_line=None,
                 counts["loops"] += 1
             if kind in BRANCH_KINDS:
                 counts["branches"] += 1
+            if kind == "CallExpr":
+                name = callee_name(node)
+                counts["loops"] += INLINED_LOOP_HELPERS.get(name, 0)
+        elif kind == "CallExpr":
+            oln = offset_line(node)
+            if oln is not None and lo_line <= oln <= hi_line:
+                name = callee_name(node)
+                counts["loops"] += INLINED_LOOP_HELPERS.get(name, 0)
         for child in node.get("inner") or []:
             walk(child)
 
