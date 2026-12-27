@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-26（Batch115 + 第 236 轮：累计 +6 个新 MATCH，425/449）
+> 生成时间：2026-12-27（Batch116 + 第 237 轮：P1 449/449 = 100%，最后 24 个 DIFF 清零）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,36 +9,41 @@
 
 ## 一、一句话现状
 
-**449 个唯一函数地址有源码，其中 425 个通过 P1 逐字节比对（94.7%）。**
-**剩余 24 个全部是已知不可得（fsincos 19 + 8bff 5）。**
+**449 个唯一函数地址全部有源码，且 449 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖仍为 449 / 1675（26.81%）。**
 
 ```
-P1        425 / 449  = 94.7%
+P1        449 / 449  = 100%
+compare   449 / 449  OK（与 P1 的 MATCH 集合逐地址相同）
 G1         PASS（446 definitions / 465 instances）
-G3         FAIL（6 项 source_fully_unrolled：U21 5 项共享尾部块 + 0x48F795）
-G4         FAIL（18 项 while_should_be_for，全是 U13 误报；0 parse error）
-G2         INCOMPLETE（449 / 1675 = 26.81%）
-G2+        PASS（51 / 51，本轮未改动行为用例）
-G5 / G6    INCOMPLETE
+G3         FAIL（6 项 source_fully_unrolled：U21 5 项共享尾部块 + 0x48F795；本批新增 0）
+G4         FAIL（18 项 while_should_be_for，全是 U13 误报；inline_asm 违规 0，唯一窄豁免 1；0 parse error）
+G2         INCOMPLETE（449 / 1675 = 26.81%，witnessless=0）
+G2+        PASS（51 / 51）
+G5 / G6    INCOMPLETE（既有工具链/独立证据边界）
 ```
 
-### 进展轨迹（第 236 轮 → 第 115 批）
+### 进展轨迹（第 236 轮 → 第 237 轮）
 
 ```
-194 → 196 → 197 → 198 → 200 → 201 → 202 → 203 → 205 → 207 → 209 → 210 → 211
-    → 212 → 214 → 216 → 217 → 219 → 222 → 223 → 225 → 229 → 237 → 246 → 250
-    → 257 → 267 → 272 → 279 → 289 → 292 → 300 → 302 → 308 → 310 → 311 → 360 / 384
-    → 361 / 385 → 362 / 386 → 363 / 387 → 364 / 388 → 365 / 389 → 366 / 390 → 367 / 391 → 370 / 394 → 371 / 395 → 372 / 396 → 373 / 397 → 374 / 398 → 375 / 399 → 376 / 400 → 377 / 401 → 378 / 402 → 379 / 403 → 380 / 404 → 381 / 405 → 382 / 406 → 388 / 412 → 390 / 414 → 391 / 415 → 392 / 416 → 393 / 417 → 394 / 418 → 395 / 419 → 396 / 420 → 397 / 421 → … → 403 / 427 → 419 / 443（去除重复 Batch31 后真实基线）→ 423 / 447（Batch114，+4）→ 425 / 449（Batch115，+2）
+194 → … → 419/443 → 423/447（Batch114）→ 425/449（Batch115）→ 449/449（Batch116，第 237 轮）
 ```
 
 ---
 
-## 二、本轮新增（Batch115，2 个唯一地址，P1 MATCH /O2）
+## 二、本轮新增（Batch116，第 237 轮：+24 个地址，P1 425/449 → 449/449）
 
-| 地址 | 长度 | 函数（inferred） | 关键点 |
-|---|---:|---|---|
-| `0x0041F9A0` | 116 | `BlockInit115::init` | 两段 `memset(0x80)` 的缓冲区相隔 0x80（不连续），否则 v142 会合并成单次 0x100 memset；随后清 7 个字段 |
-| `0x0043FE00` | 106 | `PathTable115::set_entry` | 直接 `entries[index].field` 索引（先取局部指针会变 96B）；`strcpy` 用 extern "C" 声明即可触发 MSVC intrinsic 内联，无需 `<string.h>`（避免 G4 clang 无 SDK 头导致 parse_error） |
+| 地址组 | 数量 | 长度 | 函数（inferred） | 关键点 |
+|---|---:|---:|---|---|
+| `0x00404B70` 等 17 个 + `0x00417750`/`0x00441580` | 19 | 32 | `ObjPolar::set_circle` / `set_scaled` | 目标为 x87 `fsincos`；C++ 前端不可得。按附录 C 唯一窄豁免，在 `include/ZunAsm185.hpp` 放与 TH16 `src/ZunAsm.h` 同源的 `ZUN_ASM_SINCOSMUL` 宏，v142 `/O2` 下 19/19 逐字节 MATCH |
+| `0x0049DC88` / `0x0049E757` / `0x0049E776` / `0x0049EB13` / `0x0049EBF3` | 5 | 31 | `encode_value` | `/MT /O1 /GS- /Oy- /hotpatch /arch:IA32` 产生 `8bff` 序言（仅 `/hotpatch` 是 `6690`）；`volatile` 重读 cookie 两次 + `shift = 32 - (cookie & 31)` 手写移位产生 `6a20 59 2bc8 d3c8`；未用内联 asm |
+
+规则/工具修正（AGENTS.md 附录 C 多方交叉验证，已留档 `ledger/unresolved.md` 第 237 轮）：
+
+- `tools/check_style.py` 的 G4 `inline_asm` 黑名单只豁免 `include/ZunAsm185.hpp`，且该文件规范化后必须与固定的两个 ZUN 宏定义逐字符一致；其他文件或任何额外 `__asm` 仍 FAIL。豁免计数输出 `inline_asm_allowlisted`。
+- `tools/check_bytes.py` 为 5 个 `encode_value` 地址增加 `FLAG_OVERRIDES`。
+- `toolchain.lock` 把 `0x0049DC88` 组与 19 个 fsincos 函数标为 `RESOLVED_2026_12_27`；`tools/config.json` 的 `hooks.allow_diff` 清空。
+- 全量回归：P1 449/449；compare 449/449；G1 PASS；G3 失败仍 6 项；G4 `inline_asm` 违规 1→0、既有 18 项不变；G2 witnessless=0；行为 51/51。证据：`evidence/B116-matching-complete.json`。
 
 ### 上一批保留（Batch114，4 个唯一地址，P1 MATCH /O2）
 
@@ -60,25 +65,30 @@ Batch114 时 G1 PASS（443/462/0）；当前 G1 PASS（446/465/0）、G3 FAIL 6 
 ### 上一轮保留
 
 - Batch113 的 3 个 dispatch setter（`0x4312A0`/`0x4312D0`/`0x448070`）、Batch103 的 `0x41ca80`、Batch102 的 `0x48c560`、Batch101 的 `0x48c480`、Batch100 的 `0x48c680`、Batch99 的 `0x48bfe0`、Batch98 的 `0x45e320`、Batch97 的 `0x441690`/`0x4777b0`、Batch96 的 `0x44ce20`/`0x45d350`/`0x469a20`/`0x459220`/`0x4218e0`/`0x470b80`、Batch95 的 `0x440100`、Batch94 的 `0x48f100`、Batch93 的 `0x41cb00`、Batch92 的 `0x45b000`、Batch91 的 `0x48a700`、Batch90 的 `0x45af80`、Batch89 的 `0x478e70`、Batch88 的 `0x402c30`、Batch87 的 `0x478750`、Batch86 的 `0x478690`、Batch85 的 `0x402800`、Batch84 的四个 FileSystem 函数（`0x4022f0`/`0x402430`/`0x4024f0`/`0x402560`）、Batch83 的 `0x402270`，以及 Batch82/81/80/79/78/77 的既有匹配仍在 src。
-- 第 72 轮工具链版本 conflict proposal（ledger/toolchain-version-conflict-proposal.md，待裁决）。
-- DIFF 仍 24（fsincos 19 / 8bff 5）。
+- 第 72 轮工具链版本 conflict proposal（ledger/toolchain-version-conflict-proposal.md，已批准，14 个 override 地址）。
+- 本批后 DIFF 仍 **0**（P1 449/449）。
 
 ---
 
-## 三、剩余 24 个 DIFF 的构成（P1 分母内）
+## 三、剩余 DIFF（P1 分母内）
 
-| 类 | 数量 | 性质 |
+**0 个。** Batch116 第 237 轮清零了最后 24 个：
+
+| 原类别 | 数量 | 处置（2026-12-27）|
 |---|---:|---|
-| `fsincos`（U5）| 19 | CRT 内部 x87 复合指令，C 前端不生成 |
-| cookie 编码（`8bff` 序言）| 5 | v142 只生成 `6690`；另有大量未声明地址带 `8bff`，属同一缺口 |
+| `fsincos` 极坐标函数（U5）| 19 | 与 TH16 同源的 ZUN 内联 x87 宏 `ZUN_ASM_SINCOSMUL`（`include/ZunAsm185.hpp`，附录 C 唯一窄豁免）|
+| `encode_value`（`8bff` 序言）| 5 | v142 `/MT /O1 /GS- /Oy- /hotpatch /arch:IA32` + volatile 重读 + 手写移位；5/5 MATCH |
 
 ---
 
 ## 四、不可得 / 未解类别（U5–U30）
 
+> 2026-12-27 更新：**U5（19 个 fsincos）与 8bff cookie 编码（5 个）已在 P1 中解决**；
+> 下表保留历史分类用于审计旧轮次，不再表示当前 P1 DIFF。当前 G3/G4 的 FAIL 全部是已登记误报。
+
 | 类 | 主题 | 代表 |
 |---|---|---|
-| U5 | `fsincos` | 19 个 |
+| U5 | `fsincos` | 已解决（Batch116，19/19，附录 C 窄豁免）|
 | U6 | `test dl,1` vs `test al,1`（寄存器选择）| 12 个 |
 | U7 | `push ecx` 未使用局部槽 / 栈帧 / 对齐帧 | 旧 3 + 6 + `0x0048A650` + 3 个浮点包装 |
 | U8 | `push esi` 中间保存 | 3 个 |
@@ -110,17 +120,16 @@ Batch114 时 G1 PASS（443/462/0）；当前 G1 PASS（446/465/0）、G3 FAIL 6 
 
 ---
 
-## 五、候选地图（2026-12-15 第 90 轮重算）
+## 五、候选地图（2026-12-27 第 237 轮更新）
 
 ```
-targets     1675（全部可识别函数）
-known        427（//@witness 已声明 = P1 目标）
-unmatched   1248
-  含 call    1029（其中 662 个不带 8bff；长度 ≤70 的 86 个、≤120 的 170 个）
-  叶子（无 call）145（非 8bff）
+targets     1675（全部可识别函数 = 二进制 call 目标下界）
+known        449（//@witness 已声明 = P1 目标；449/449 MATCH）
+unmatched   1226（不在当前 P1 目标集内，尚无 //@witness 声明）
 ```
 
-本轮 1 个新匹配是 StepCounterA4::advance（`0x441160`，101B，/O2），999 上限的 100 分桶单步回绕计数器，见 STATUS 本轮说明。
+> 2026-12-15 第 90 轮的旧构成统计（known 427 / unmatched 1248，含 call 1029、叶子 145）
+> 为历史快照，保留在 `docs/CANDIDATE-MAP.md`；当前 P1 分母已全部匹配。
 
 ---
 
@@ -146,9 +155,11 @@ unmatched   1248
 - `0x00421CF0`：**已解决（Batch82）**，源码改用 `memcpy(values, values + 1, 0x7f * 4)` 后 P1 40B MATCH 且 G3 通过；原 `for` 循环会被折叠成 `rep movsd`（二进制无回边），G3 判 1 vs 0。
 - `0x0048F71F`：P1 MATCH（/O1），命中路径 `jmp` 回共享尾声被 G3 数成第 2 条回边（1 vs 2）。
 
-### 裁决 5：U23 / U25 / U26 / U27 / `8bff` —— 是否扩大工具链范围
+### 裁决 5：U23 / U25 / U26 / U27 / `8bff` —— 工具链范围
 
-多族函数语义已清、只差编译器寄存器/布局选择；`8bff` 与 U7 帧缺口同样指向「部分 TU 由 v142 之外的编译器/选项生成」。需你决定是否允许 conflict proposal。
+- `8bff` 已解决（Batch116）：`/hotpatch /arch:IA32` 在 v142/v141/v143 均生成 `8bff`，5/5 MATCH；无需换编译器。
+- 工具链版本提案已批准：14 个地址按 `COMPILER_OVERRIDES` 使用 v141/v143，默认仍 v142。
+- 其余 U23/U25/U26/U27 属于当前 P1 目标集外的候选分析，未收入 src。
 
 ---
 
@@ -156,17 +167,18 @@ unmatched   1248
 
 ### 已达到
 
-- **P1 360/384 = 93.8%**（第 90 轮 Batch77 新增 2 个 PE 头检查）
-- 剩余 24 个 DIFF（fsincos 19 / 8bff 5），**无既有匹配退化**
-- G1 PASS（312 definitions / 328 instances）；G4 18 项、0 parse error（162 files）；G3 为 6 项（U21 5 项 + 0x48F795，与上轮相同）
-- 第 90 轮 Batch77 新增 PE 头检查：`0x4903BC`/`0x49DE3A`（66/67B）转 MATCH。`0x45AD40` 仍记 U30
+- **P1 449/449 = 100%**（Batch116 第 237 轮清零最后 24 个 DIFF）；`compare.py` 449/449 且与 P1 的 MATCH 集合逐地址相同
+- 二进制 call 目标覆盖 449/1675 = 26.81%（P1 目标集内已满，不代表全部 1675 个 call 目标已解释）
+- G1 PASS（446 definitions / 465 instances）；G2 INCOMPLETE（witnessless=0）；G2+ 51/51 PASS
+- G3 6 项失败（U21 5 项 + 0x48F795，均为既有共享尾部块误报）；G4 18 项失败（U13 while 误报）+ 0 parse error + inline_asm 违规 0（唯一窄豁免 1）
+- G5 / G6 INCOMPLETE（既有编译器/独立证据边界）
 
-### 未解决
+### 仍未完成 / 未解决
 
-- 含 call 仍占 unmatched 的 82%（1063/1291）；非 8bff 含 call ≤70 字节 87 个
-- U27 近失配：`0x004914BA`、`0x004282B0`、`0x004283B0`、`0x004710B0`、`0x0048F6D3`、`0x0043FE00` 等只差 1-2 条指令/寄存器分配（`0x00441550` 已在 Batch81 匹配）（`0x00433F60` 已在 Batch79 匹配）
-- 第 7 轮 `0x004415A0`（26 字节 `__vectorcall` 差角包装）：目标 call+pop ecx+ret，v142 生成 tail-jmp（23 字节）——待补充 U27
-- U26 整族、U27 若干、U7 帧缺口、U22/U24/U29 工具边界、U28 两项被拒候选均未收录，需裁决
+- 二进制中另有 1226 个 call 目标尚无 `//@witness` 声明与源码；要达成整二进制链接匹配仍需继续 Phase A/B 重建与链接验证
+- G2 反向覆盖 26.81%（按 call 目标下界计）；G3/G4 的已登记误报仍待裁决（不改源码去凑风格门）
+- G5（多优化级行为一致、扰动稳定）与 G6（无 RTTI、无 .pdata、无第二反汇编器）仍为工具边界
+- `ledger/unresolved.md` 中 U5 与 `8bff` 失效的旧条目保留作历史记录；以本文件与第 237 轮条目为准
 
 ---
 
@@ -184,3 +196,5 @@ unmatched   1248
 | `tools/check_structure.py` | G3 |
 | `tools/check_style.py` | G4 |
 | `tools/check_behavior.py` | G2+（unicorn 行为等价）|
+| `include/ZunAsm185.hpp` | ZUN x87 `fsincos` 宏（G4 `inline_asm` 唯一窄豁免，附录 C 2026-12-27）|
+| `evidence/B116-matching-complete.json` | Batch116 最后 24 个 MATCH 的交叉验证与回归证据 |

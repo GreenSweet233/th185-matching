@@ -1,8 +1,10 @@
 # Unresolved 清单（AGENTS.md §8 第 4 条）
 
+> **2026-12-27 当前状态**：P1 已 **449/449 全部 MATCH（0 DIFF）**；本文件顶部「25 个物理不可得」及 U5/`8bff` 条目是历史记录，已于第 237 轮（Batch116）解决，见文末「2026-12-27 第 237 轮」。当前 G3/G4 FAIL 仍为已登记的门禁误报；G2/G5/G6 仍 INCOMPLETE。
+
 格式：每个未匹配函数一条，必须写残差 diff 与假设。禁止留空。
 
-## 单函数未匹配（25 个，全部已定性为物理不可得）
+## 单函数未匹配（25 个，全部已定性为物理不可得）（历史快照，2026-11-24；当前 0 DIFF）
 
 > 2026-11-24 第 4 批后更新。这 25 个不是「还没做」，是**已穷举确认生成不出来**。
 > 每次 P1 的 DIFF 地址集合都恰好等于这张表 —— 若将来多出任何地址，说明是新问题。
@@ -2700,3 +2702,57 @@ v142/v143 尝试 94-150B：
 - G2：INCOMPLETE（witnessless=0；覆盖率 449/1675 = 26.81%）。
 - G5 / G6：INCOMPLETE（既有工具边界）。
 - 二进制函数覆盖：449 / 1675 = 26.81%。
+
+---
+
+## 2026-12-27 第 237 轮：Batch116 最后 24 个 DIFF 清零，P1 449/449（100%）
+
+### 1. 19 个 fsincos 极坐标函数（U5）转 MATCH
+
+- 目标：17 个二参圆（`0x404B70 0x405A70 0x406290 0x407E10 0x417B00 0x4299D0 0x4305B0 0x430720 0x441670 0x44CDA0 0x4587B0 0x463DF0 0x467150 0x47FFE0 0x485B20 0x486080 0x48F370`）
+  与 2 个三参椭圆（`0x417750 0x441580`），均 32 字节，含 `d9fb fsincos`。
+- 根因：MSVC C++ 前端（v141/v142/v143 × 60 组选项）从不合成 `fsincos`；TH16 同源工程
+  `th16/src/ZunAsm.h` 保留了 ZUN 自己的内联汇编宏 `ZUN_ASM_SINCOSMUL_XY` /
+  `ZUN_ASM_SINCOSMUL`，调用点见 `th16/src/AnmPrimitives.cpp`、`Enemy.cpp` 等。
+- 实现：新增 `include/ZunAsm185.hpp`（固定规范形的两个宏）；`src/Trivial.cpp` 的
+  `ObjPolar::set_circle` / `set_scaled` 改为 `ObjPolar* dst = this; ZUN_ASM_SINCOSMUL...;`。
+  v142 `/MT /O2 /GS- /Oy-` 下 **19/19 逐字节 MATCH 32/32**；G3 token ratio 分别 1.0 / 1.214。
+- 规则窄豁免（附录 C 授权）：`tools/check_style.py` 的 `inline_asm` 黑名单只对
+  `include/ZunAsm185.hpp` 且规范化后逐字符等于固定两宏时放行；结果输出
+  `inline_asm_allowlisted: 1`。负向对照：同内容放其他文件 → 不放行；把 `fsincos` 改成
+  `fnop` → 不放行（`inline_asm_header_allowlisted` 实测 False/False）。
+- AGENTS.md 附录 C 已记录本条修正（2026-12-27，含两种独立来源与全量回归）。
+
+### 2. 5 个 `8bff` 指针编码函数（`0x49DC88 0x49E757 0x49E776 0x49EB13 0x49EBF3`）转 MATCH
+
+- 关键发现：`/hotpatch` 仅在配合 `/arch:IA32` 时输出 `8bff`（`mov edi,edi`）；只加
+  `/hotpatch` 时 v142/v141/v143 均输出 `6690`（此前误以为需换旧编译器）。
+- 源码形态（`src/Trivial.cpp` `encode_value`）：
+  `volatile` 重读 cookie 两次（首载 `a1`，末尾 `xor eax,[cookie]`），
+  `shift = 32u - (cookie & 0x1Fu)`，
+  `return ((value >> shift) | (value << (32u - shift))) ^ *reinterpret_cast<volatile unsigned*>(0x004C8A4Cu);`
+- flags 覆盖（`tools/check_bytes.py` `FLAG_OVERRIDES`）：
+  `/MT /O1 /GS- /Oy- /hotpatch /arch:IA32` → **5/5 MATCH 31/31**，无需内联 asm。
+- 注：C++ 层面 `shift == 32` 时移位有 UB 风险，但目标与 v142 实际代码就是 x86 `ror eax,cl`
+  的 5 位计数语义；G5 原文未执行。若未来 G5 可见，需要以工具链/语义证据单独处理，不伪称 UB 已消。
+
+### 3. 全量回归（实跑，2026-12-27）
+
+- P1：`python tools/check_bytes.py` → **449 / 449 字节相等，[PASS]**（0 DIFF）。
+- compare：`python tools/compare.py --json build/_compare_batch116.json` → **449/449 OK**；
+  与 P1 MATCH 集合逐地址双向比对 `p1-not-compare=0`、`compare-not-p1=0`。
+- G1：`python tools/check_types.py` → PASS（446 definitions / 465 instances / 0 conflicts）。
+- G2：`python tools/check_witness.py` → INCOMPLETE（547 items / 449 functions；witnessless=0；
+  449/1675 = 26.8060%；call coverage 5/1675 = 0.2985%）。
+- G3：`python tools/check_structure.py` → FAIL 6 项，仍为既有 U21/`0x48F795` 共享尾部块误报；
+  本批 19+5 个函数 loops/branches/token ratio 全部通过（例：`0x404B70` ratio 1.0、
+  `0x417750` 1.214、`0x49DC88` 2.231）。
+- G4：`python tools/check_style.py` → FAIL 18 项，仍为既有 U13 `while_should_be_for` 误报；
+  `inline_asm` 违规 0（豁免 1）、parse errors 0；clang-format 仍 UNAVAILABLE（如实标）。
+- G5：INCOMPLETE（files_probed 117，未执行 2 项，blockers 1：既有工具链缺口）。
+- G6：INCOMPLETE（既有 3 项 UNSUPPORTED；117 vtables 交叉一致）。
+- G2+：`python tools/check_behavior.py` → 51 / 51 PASS。
+- `tools/config.json` `hooks.allow_diff` 清空（原 24 地址全部转 MATCH）；
+  `toolchain.lock` 两组 `_unresolved` 标 `RESOLVED_2026_12_27`；
+  `tools/render_progress.py` → `docs/progress.svg`（449 functions, 449 matched）。
+- 证据文件：`evidence/B116-matching-complete.json`。

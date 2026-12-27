@@ -15,7 +15,7 @@
 
 | 指标 | 值 |
 |---|---|
-| 已匹配函数 | **425 / 449**（94.7%）|
+| 已匹配函数（P1） | **449 / 449**（100%）|
 | 二进制函数覆盖 | **449 / 1675**（26.81%）|
 | 门禁 PASS | G1 |
 | 门禁 FAIL（均为已登记误报）| G3（6 项：U21 5 项 + 0x48F795）/ G4（U13，18 项）|
@@ -118,10 +118,10 @@ __m128 __fastcall f(void* self, void* unused_edx) {
 ## 仓库结构
 
 ```
-src/         字节匹配源码（3 个 .cpp，485 行）
-include/     头文件（3 个 .hpp，332 行）
-tools/       8 个验证器 + 公共库（约 4600 行）
-evidence/    每次发现的证据（32 个 JSON）
+src/         字节匹配源码（117 个 .cpp，7671 行）
+include/     头文件（118 个 .hpp，6248 行；含 ZunAsm185.hpp 的 ZUN x87 sincos 宏）
+tools/       16 个验证/工作流脚本 + 公共库（约 6100 行）
+evidence/    每次发现的证据（37 个 JSON）
 docs/        STATUS.md（现状与决策）+ MATCHED.md（函数分类清单）
 ledger/      违规登记 + 冲突提案 + unresolved
 types/       全局类型表（db.json / lock.json）
@@ -134,14 +134,21 @@ orig/        原版二进制占位（不入库）
 
 **这个仓库不追求「还原原始源码」** —— 编译是多对一映射，字节一致 ≠ 原像唯一。
 
-已知的**物理不可得**项：
+2026-12-27 Batch116（第 237 轮）后，P1 目标集 **449 / 449 全部字节匹配**。最后 24 个 DIFF 的处置：
 
-| 项 | 数量 | 原因 |
+| 项 | 数量 | 处置 |
 |---|---:|---|
-| `fsincos` 函数 | 19 | MSVC 编译器前端永不生成该指令，它是 CRT 内部实现 |
-| `encode_value` | 1 | 需 v141 的 `/hotpatch`（v142 生成 `66 90` 而非 `8b ff`）|
-| G6 三项 | 3 | `/GR-` 无 RTTI、PE32 无 `.pdata`、无第二个反汇编器 |
-| G5 | — | 编译器缺口 |
+| `fsincos` 极坐标函数 | 19 | 与 TH16 同源的 ZUN 内联 x87 宏 `ZUN_ASM_SINCOSMUL`（`include/ZunAsm185.hpp`，附录 C 唯一窄豁免）|
+| `encode_value`（`8bff` 序言） | 5 | v142 `/MT /O1 /GS- /Oy- /hotpatch /arch:IA32` + volatile 重读 + 手写移位（未用内联 asm）|
+
+仍为 INCOMPLETE 的门禁边界：
+
+| 项 | 原因 |
+|---|---|
+| G5 | 缺原版对应的 MSVC 工具链/扰动验证环境，未执行原文两项要求 |
+| G6 三项 | `/GR-` 无 RTTI、PE32 无 `.pdata`、无第二个反汇编器 |
+| G2 反向覆盖 | 449 / 1675（26.81%）；其余 1226 个二进制 call 目标尚无 `//@witness` 声明 |
+| G3 / G4 FAIL | 均为已登记误报（U21 共享尾部块 6 项；U13 `while_should_be_for` 18 项）；G4 另缺 clang-format |
 
 **宁可 unmatched，不可 garbage match。**
 

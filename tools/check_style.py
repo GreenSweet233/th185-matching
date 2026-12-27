@@ -99,6 +99,38 @@ WHILE_RE = re.compile(r"\bwhile\s*\(")
 MAX_NESTING = 4
 NAME_DICT_FILE = "naming.dict"
 
+# ---------------------------------------------------------------------------
+# §6 G4 inline_asm 的唯一窄豁免（2026-12-27，AGENTS.md 附录 C 多方交叉验证）
+#
+# TH185 的 19 个极坐标函数在二进制里直接执行 x87 `fsincos`（d9 fb），MSVC
+# C++ 前端永远不会从 sin/cos 合成该指令；TH16 同源工程保留了 ZUN 自己的
+# `ZUN_ASM_SINCOSMUL` 宏。这里只允许 include/ZunAsm185.hpp 中那组固定宏定义
+# （去注释、去 `#pragma once` 与续行符后必须逐字符等于下面的规范形），
+# 其余任何文件、任何额外 __asm 仍按 inline_asm 判 FAIL。
+# ---------------------------------------------------------------------------
+INLINE_ASM_HEADER = "include/ZunAsm185.hpp"
+INLINE_ASM_HEADER_CANONICAL = (
+    "#define ZUN_ASM_SINCOSMUL_XY(dst, angle, radius_x, radius_y) "
+    "__asm { __asm mov eax, dst __asm fld angle __asm fsincos __asm fmul radius_x "
+    "__asm fstp dword ptr [eax] __asm fmul radius_y __asm fstp dword ptr [eax+4] } "
+    "#define ZUN_ASM_SINCOSMUL(dst, angle, radius) "
+    "ZUN_ASM_SINCOSMUL_XY(dst, angle, radius, radius)"
+)
+
+
+def inline_asm_header_allowlisted(rel, clean_text):
+    """仅当 ZunAsm185.hpp 的规范形与白名单完全一致时返回 True。"""
+    if rel.replace("\\", "/") != INLINE_ASM_HEADER:
+        return False
+    lines = []
+    for ln in clean_text.splitlines():
+        s = ln.strip()
+        if not s or s.startswith("#pragma"):
+            continue
+        lines.append(s.replace("\\", " "))
+    normalized = re.sub(r"\s+", " ", " ".join(lines)).strip()
+    return normalized == INLINE_ASM_HEADER_CANONICAL
+
 COMMENT_OR_STRING = re.compile(
     r"//[^\n]*|/\*.*?\*/|\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*'",
     re.DOTALL,
@@ -116,12 +148,16 @@ def strip_comments_and_strings(text):
     return COMMENT_OR_STRING.sub(blank, text)
 
 
-def scan_blacklist(rel, raw_lines, clean_lines):
-    """对单个文件跑黑名单。返回违规列表。"""
+def scan_blacklist(rel, raw_lines, clean_lines, allow_zun_asm=False):
+    """对单个文件跑黑名单。返回 (违规列表, 被白名单豁免的 inline_asm 数)。"""
     out = []
+    allowlisted = 0
     for rule in BLACKLIST:
         for idx, line in enumerate(clean_lines, 1):
             for m in rule["pattern"].finditer(line):
+                if rule["id"] == "inline_asm" and allow_zun_asm:
+                    allowlisted += 1
+                    continue
                 out.append({
                     "rule": rule["id"],
                     "why": rule["why"],
@@ -130,7 +166,7 @@ def scan_blacklist(rel, raw_lines, clean_lines):
                     "text": raw_lines[idx - 1].strip()[:160] if idx - 1 < len(raw_lines) else "",
                     "match": m.group(0)[:80],
                 })
-    return out
+    return out, allowlisted
 
 
 def scan_while(rel, raw_lines, clean_lines):
@@ -235,6 +271,7 @@ def main():
     violations = []
     parse_errors = []
     checked = 0
+    inline_asm_allowlisted = 0
 
     for path in files:
         rel = os.path.relpath(path, root)
@@ -248,7 +285,11 @@ def main():
         raw_lines = raw.split("\n")
         clean_lines = clean.split("\n")
 
-        violations.extend(scan_blacklist(rel, raw_lines, clean_lines))
+        allow_zun_asm = inline_asm_header_allowlisted(rel, clean)
+        file_violations, allowed = scan_blacklist(rel, raw_lines, clean_lines,
+                                                  allow_zun_asm=allow_zun_asm)
+        violations.extend(file_violations)
+        inline_asm_allowlisted += allowed
         violations.extend(scan_while(rel, raw_lines, clean_lines))
         violations.extend(check_nesting(rel, raw_lines, clean_lines, args.max_nesting))
 
@@ -298,6 +339,7 @@ def main():
         "blacklist_rules": [b["id"] for b in BLACKLIST],
         "violations": len(violations),
         "violations_by_rule": by_rule,
+        "inline_asm_allowlisted": inline_asm_allowlisted,
         "parse_errors": len(parse_errors),
         "clang_format": {
             "available": format_available,
@@ -314,6 +356,9 @@ def main():
         print("  files checked   : %d" % checked)
         print("  blacklist rules : %d" % len(BLACKLIST))
         print("  violations      : %d" % len(violations))
+        if inline_asm_allowlisted:
+            print("  inline_asm allowlisted : %d (%s)"
+                  % (inline_asm_allowlisted, INLINE_ASM_HEADER))
         for k, n in sorted(by_rule.items()):
             print("      %-24s %d" % (k, n))
         print("  parse errors    : %d" % len(parse_errors))

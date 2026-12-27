@@ -3,6 +3,9 @@
 // __m128 / _mm_load_ss 需要这个头（形状 D 的返回类型是 __m128）。
 #include <xmmintrin.h>
 
+// ZUN 的内联 x87 sincos 宏（形状 E / E2 的 fsincos 指令只能由内联汇编产生）。
+#include "ZunAsm185.hpp"
+
 /**
  * 极简叶子函数组。
  *
@@ -118,7 +121,7 @@ struct ObjFirstIntSetter {
 // ---------------------------------------------------------------------------
 // 形状 E / E2：极坐标 → Vec2（fsincos 形状）
 // ---------------------------------------------------------------------------
-/// 20 个函数共享 `fsincos` 形状（0x00404B70 等）。
+/// 19 个函数共享 `fsincos` 形状（17 个二参圆 + 2 个三参椭圆）。
 ///
 /// ## ★★ 这里我错过一次，值得记录
 ///
@@ -131,17 +134,19 @@ struct ObjFirstIntSetter {
 ///
 /// **教训**：x87 栈序推断容易出错，这类语义必须实测。
 ///
-/// ## 但字节上永远无法匹配（见 docs/STATUS.md）
+/// ## 字节匹配：ZUN 自己的内联汇编
 ///
-/// 原版用 x87 复合指令 `fsincos`（d9fb），而 MSVC 前端**永不**内联出该指令
-/// （跨 v141/v142 穷举 60 种组合都不出现），它是静态链接的 x87 CRT 内部实现。
-/// 所以这 20 个函数的源码只保留「语义」，**不声称字节匹配**。
+/// 原版用 x87 复合指令 `fsincos`（d9fb），MSVC 前端**永不**从 C++ 内联出该
+/// 指令（跨 v141/v142/v143 穷举都不出现）。TH16 同源工程保留了 ZUN 的
+/// `ZUN_ASM_SINCOSMUL` 宏（th16/src/ZunAsm.h），其指令序列与 TH185 的 19 个
+/// 目标逐字节对应。因此这里使用 `ZunAsm185.hpp` 中同一组宏，而不是 sin/cos
+/// 的纯 C++ 近似。
 struct ObjPolar {
     float x;  ///< +0x00
     float y;  ///< +0x04
 
-    void set_circle(float angle, float length);
-    void set_scaled(float angle, float length_x, float length_y);
+    void set_circle(float angle, float radius);
+    void set_scaled(float angle, float radius_x, float radius_y);
 };
 
 // ---------------------------------------------------------------------------
@@ -149,12 +154,13 @@ struct ObjPolar {
 // ---------------------------------------------------------------------------
 /// 5 个：0x0049DC88 / 0x0049E757 / 0x0049E776 / 0x0049EB13 / 0x0049EBF3。
 ///
-/// 原版的移位量是 `32 - (cookie & 31)`，可能等于 32。
-/// x86 的 `ror eax, cl` 对 32 位操作数把 CL **按 5 位掩码**，
-/// 所以 cl=32 时实际旋转 0 次。
+/// 原版的移位量是 `32 - (cookie & 31)`，可能等于 32；x86 的 `ror eax, cl`
+/// 对 32 位操作数把 CL **按 5 位掩码**，所以 cl=32 时实际旋转 0 次。
 ///
-/// ★ 写成 `(v >> s) | (v << (32-s))` 在 s==32 时是**未定义行为**。
-///   这里先掩码到 0..31，与 x86 硬件行为一致。
+/// 字节匹配形态（/MT /O1 /GS- /Oy- /hotpatch /arch:IA32）：
+///   `volatile` 重读 cookie 两次（`a1` 首载 + `xor eax,[cookie]`）；
+///   `s = 32 - (cookie & 31)` 与 `(v >> s) | (v << (32 - s))` 让 v142 生成
+///   目标的 `6a20 59 2bc8 d3c8`，`/hotpatch /arch:IA32` 给出 `8bff` 序言。
 unsigned encode_value(unsigned value);
 
 // ---------------------------------------------------------------------------

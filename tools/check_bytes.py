@@ -425,6 +425,13 @@ def main():
         "0x004927B1": "/MT /O1 /GS- /Oy-",
         # ★ Batch76：0x00492677 线程创建包装目标为 /O1 形态
         "0x00492677": "/MT /O1 /GS- /Oy-",
+        # ★ Batch116：5 个指针编码函数（0x49DC88 等）目标带 8bff hotpatch
+        #   序言与 push 0x20/pop ecx；/O1 + /hotpatch + /arch:IA32 精确复现。
+        "0x0049DC88": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049E757": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049E776": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049EB13": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049EBF3": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：

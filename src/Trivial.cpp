@@ -1,6 +1,5 @@
 #include "Trivial.hpp"
 
-#include <cmath>
 #include <xmmintrin.h>
 
 // ---------------------------------------------------------------------------
@@ -70,15 +69,17 @@ void ObjFirstIntSetter::set_00(int value) { f_00 = value; }
 // ---------------------------------------------------------------------------
 // 形状 E：极坐标 → Vec2（圆）
 //
-// 20 个函数共享 fsincos 形状。语义经 unicorn 实测确认：
-//   x = cos(angle)*length，y = sin(angle)*length
+// 19 个函数共享 fsincos 形状（17 个二参圆 + 2 个三参椭圆）。语义经 unicorn
+// 实测确认：x = cos(angle)*radius，y = sin(angle)*radius。
 //
-// ★ 不声称字节匹配 —— MSVC 不生成 fsincos（见 Trivial.hpp 说明）。
+// 原版用 ZUN 自己的内联 x87 汇编（fsincos，d9fb）；与 TH16 的
+// ZUN_ASM_SINCOSMUL 宏同源（th16/src/ZunAsm.h）。纯 C++ 的 sin/cos 不会
+// 生成 fsincos（evidence/P9-fsincos-definitive.json），所以走 ZunAsm185.hpp。
 // ---------------------------------------------------------------------------
 //@witness func=0x00404B70+0x00405A70+0x00406290+0x00407E10+0x00417B00+0x004299D0+0x004305B0+0x00430720+0x00441670+0x0044CDA0+0x004587B0+0x00463DF0+0x00467150+0x0047FFE0+0x00485B20+0x00486080+0x0048F370 kind=stdcall
-void ObjPolar::set_circle(float angle, float length) {
-    x = std::cos(angle) * length;
-    y = std::sin(angle) * length;
+void ObjPolar::set_circle(float angle, float radius) {
+    ObjPolar* dst = this;
+    ZUN_ASM_SINCOSMUL(dst, angle, radius);
 }
 
 // ---------------------------------------------------------------------------
@@ -87,26 +88,28 @@ void ObjPolar::set_circle(float angle, float length) {
 // 2 个：0x00417750 / 0x00441580。`ret 0xC` = 3 个参数。
 // ---------------------------------------------------------------------------
 //@witness func=0x00417750+0x00441580 kind=stdcall
-void ObjPolar::set_scaled(float angle, float length_x, float length_y) {
-    x = std::cos(angle) * length_x;
-    y = std::sin(angle) * length_y;
+void ObjPolar::set_scaled(float angle, float radius_x, float radius_y) {
+    ObjPolar* dst = this;
+    ZUN_ASM_SINCOSMUL_XY(dst, angle, radius_x, radius_y);
 }
 
 // ---------------------------------------------------------------------------
-// 形状 I：指针编码
+// 形状 I：指针编码（rotl + xor cookie）
 //
 // 5 个：0x0049DC88 / 0x0049E757 / 0x0049E776 / 0x0049EB13 / 0x0049EBF3。
+//
+// 字节匹配形态（/MT /O1 /GS- /Oy- /hotpatch /arch:IA32）：
+//   - volatile 重读 cookie 两次：首载用 eax（a1），末尾直接 xor eax,[cookie]；
+//   - s = 32 - (cookie & 31) 的移位写法让 v142 生成目标的手写 shift 序列
+//     6a20 59 2bc8 d3c8，而不是 _rotr 的 mov ecx,0x20 版本；
+//   - /hotpatch 在 /arch:IA32 下给出 8bff（mov edi,edi）两字节序言。
 // ---------------------------------------------------------------------------
 //@witness func=0x0049DC88+0x0049E757+0x0049E776+0x0049EB13+0x0049EBF3 kind=cdecl
 unsigned encode_value(unsigned value) {
-    const unsigned cookie = *reinterpret_cast<const unsigned*>(0x004C8A4Cu);
-    // 掩码到 5 位：与 x86 对 ror 计数器的处理一致（cl=32 实际旋转 0 次）
-    const unsigned shift = (32u - (cookie & 0x1Fu)) & 0x1Fu;
-    if (shift == 0u) {
-        return value ^ cookie;
-    }
-    const unsigned rotated = (value >> shift) | (value << (32u - shift));
-    return rotated ^ cookie;
+    unsigned cookie = *reinterpret_cast<volatile unsigned*>(0x004C8A4Cu);
+    unsigned shift = 32u - (cookie & 0x1Fu);
+    return ((value >> shift) | (value << (32u - shift))) ^
+           *reinterpret_cast<volatile unsigned*>(0x004C8A4Cu);
 }
 
 // ---------------------------------------------------------------------------

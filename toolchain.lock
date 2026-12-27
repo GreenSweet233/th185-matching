@@ -146,21 +146,49 @@
         "status": "UNRESOLVED"
       },
       {
-        "func": "0x0049DC88",
+        "funcs": [
+          "0x0049DC88",
+          "0x0049E757",
+          "0x0049E776",
+          "0x0049EB13",
+          "0x0049EBF3"
+        ],
         "symptom": "原版有 mov edi,edi（hotpatch 序言）+ push 0x20/pop ecx",
         "tested": "25 种选项组合，0 匹配",
-        "status": "UNRESOLVED",
+        "status": "RESOLVED_2026_12_27",
         "new_evidence_2026_11_24": {
           "hotpatch_flag": "/hotpatch 确实插入 2 字节序言，但 MSVC v142 生成 `66 90`（2 字节 nop），原版是 `8b ff`（mov edi,edi）",
           "implication": "间接支持原版可能含更早 VS 版本（v141/VS2017 的 /hotpatch 用 8bff）",
           "caveat": "只有 1 个函数作为证据，不足以推翻 prodId 未定的结论",
           "push_pop_test": "测了 4 种源码写法 × 4 种选项组合，0 个产生 `push 0x20 / pop ecx`"
+        },
+        "resolution_2026_12_27": {
+          "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+          "detail": "/hotpatch 配合 /arch:IA32 时 v142 生成 `8bff` 序言；volatile 重读 cookie 两次 + `s = 32 - (cookie & 31)` 的手写移位写法生成 `6a20 59 2bc8 d3c8`。5/5 地址 31 字节 MATCH。",
+          "evidence": "evidence/B116-matching-complete.json"
         }
       },
       {
         "funcs": [
           "0x00404B70",
-          "0x00417750"
+          "0x00405A70",
+          "0x00406290",
+          "0x00407E10",
+          "0x00417B00",
+          "0x004299D0",
+          "0x004305B0",
+          "0x00430720",
+          "0x00441670",
+          "0x0044CDA0",
+          "0x004587B0",
+          "0x00463DF0",
+          "0x00467150",
+          "0x0047FFE0",
+          "0x00485B20",
+          "0x00486080",
+          "0x0048F370",
+          "0x00417750",
+          "0x00441580"
         ],
         "symptom": "原版用 x87 fsincos 复合指令；MSVC 前端不合成 fsincos",
         "tested": [
@@ -169,7 +197,11 @@
           "__asm fsincos — 'fsincos' 是保留字"
         ],
         "note": "写 __asm 会违反 AGENTS.md §6 G4 的 inline-asm 禁令，不采用",
-        "status": "UNRESOLVED"
+        "status": "RESOLVED_2026_12_27",
+        "resolution_2026_12_27": {
+          "detail": "按 Appendix C 窄豁免，include/ZunAsm185.hpp 使用与 TH16 src/ZunAsm.h 同源的 ZUN_ASM_SINCOSMUL 宏；19/19 地址（17 个 32B 圆 + 2 个 32B 椭圆）在 v142 /MT /O2 /GS- /Oy- 下逐字节 MATCH。",
+          "evidence": "evidence/B116-matching-complete.json"
+        }
       }
     ],
     "_approved_alternates": {

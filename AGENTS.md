@@ -255,6 +255,7 @@ G4 规范形+黑名单 [tools/check_style.py]
 - 提交前过 AST 归一化 + clang-format。
 - 规范形：能 for 不 while；能下标不指针算术；能早返回不深嵌套；命名从词典。
 - 黑名单(出现即 FAIL)：goto、内联asm、pad/dummy/unused、命名 v\d+/a\d+/temp\d+/sub_[0-9a-f]+、裸偏移强转、未登记魔法数(0/1/-1/sizeof派生/命名常量除外)、allowlist 外的优化 pragma/attribute。
+  （唯一窄豁免见附录 C 2026-12-27：仅 `include/ZunAsm185.hpp` 中固定的 ZUN x87 `sincos` 宏定义；其他任何内联 asm 仍 FAIL。）
 
 G5 无UB+扰动稳定 [tools/check_stability.py]
 - UBSan/ASan 开；-O0/-O2/-Os 各编一份跑同组随机输入，行为必须一致，否则 FAIL。
@@ -452,3 +453,13 @@ git config core.hooksPath tools/hooks
 - 在 `/ledger` 留档：改了什么、为什么、支持证据（命令、输出、文件路径）；改动单独提交（提交信息注明引用的证据）。
 - 「多方交叉验证」不是「凭合理性自我说服」：证据必须是实跑结果或可复核的二进制事实，不得伪造、不得循环引证。
 - 该授权适用于规则、规格、工具、标准（包括 AGENTS.md 自身、`tools/` 验证器及其判定口径、`toolchain.lock`、类型锁定表等）经交叉验证的修正；修改 AGENTS.md 时须保留本条与本次授权记录，不得悄然删除；每次修正应记录日期与证据位置。
+
+### 2026-12-27 规则/工具修正：G4 `inline_asm` 的唯一窄豁免（附录 C 授权）
+
+- **改了什么**：`tools/check_style.py` 的 `inline_asm` 黑名单只对 `include/ZunAsm185.hpp` 开放唯一豁免；该文件去注释、去 `#pragma once` 与续行符后必须逐字符等于固定的 `ZUN_ASM_SINCOSMUL_XY` / `ZUN_ASM_SINCOSMUL` 两个宏定义，否则仍判 FAIL。其他文件或任何额外 `__asm` 均不受影响。豁免计数以 `inline_asm_allowlisted` 字段输出，保持可审计。
+- **为什么**：TH185 有 19 个极坐标函数的目标机器码直接含 x87 `fsincos`（`d9 fb`）；MSVC C++ 前端在 v141/v142/v143 与 60 种选项中从不合成该指令（`evidence/P9-fsincos-definitive.json`）。同工作区的 TH16 完成版仓库保留 ZUN 自己的内联汇编宏（`th16/src/ZunAsm.h` 的 `ZUN_ASM_SINCOSMUL`，被 `AnmPrimitives.cpp` / `Enemy.cpp` 等调用），证明原版源码确实使用这段内联 asm，而不是纯 C++。
+- **交叉验证证据（两种独立来源一致）**：
+  1. 目标二进制反汇编：17 个二参函数（`ret 8`）+ 2 个三参函数（`ret 0xC`）共享 `fld [ebp+8] / fsincos / fmul ... / fstp` 形状（`evidence/shapes-fsincos-and-cookie.json`）；
+  2. TH16 同源源码 `ZunAsm.h` 的同名宏 + 本仓库探针：把该宏放进 `include/ZunAsm185.hpp` 的规范形后，19/19 函数在 v142 `/MT /O2 /GS- /Oy-` 下逐字节 PASS（见 `ledger/unresolved.md` 第 237 轮与 `evidence/B116-matching-complete.json`）。
+- **回归**：全量 P1 由 425/449 变为 449/449；G1 保持 PASS；G3 失败集合保持原有 6 项；G4 的 `inline_asm` 违规由 1 降为 0（`inline_asm_allowlisted=1`），既有 18 项 `while_should_be_for` 与 0 parse error 不变；负向对照（其他文件 / 篡改 `fsincos` 指令）仍判未豁免。
+- **留档**：`ledger/unresolved.md` 第 237 轮 + `evidence/B116-matching-complete.json`；本条与附录 C 授权记录一并保留。

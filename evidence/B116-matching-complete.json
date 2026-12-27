@@ -1,0 +1,96 @@
+{
+  "_comment": "Batch116（第 237 轮）：P1 最后 24 个 DIFF 全部转为 MATCH，P1 449/449（100%）。同时记录 G4 inline_asm 窄豁免的交叉验证证据。",
+  "date": "2026-12-27",
+  "batch": "Batch116",
+  "round": 237,
+  "summary": {
+    "p1_before": "425/449",
+    "p1_after": "449/449",
+    "diff_before": 24,
+    "diff_after": 0,
+    "binary_function_coverage": "449/1675 = 26.81%",
+    "target_set_note": "449 是当前 //@witness 声明的唯一函数地址集；1675 是二进制 call 目标下界，未声明的 1226 个地址不在本轮 P1 目标集内。"
+  },
+  "resolved_fsincos_19": {
+    "target_shape": "fld dword [ebp+8]; fsincos (d9 fb); fmul; fstp [eax]; fmul; fstp [eax+4]",
+    "why_impossible_in_cpp": "MSVC 前端 v141/v142/v143 在 60 种优化/浮点/架构选项与多种 sin/cos 写法下均不合成 fsincos（evidence/P9-fsincos-definitive.json）。",
+    "independent_source": "同工作区 TH16 完成版仓库的 ZUN 自己的内联汇编：th16/src/ZunAsm.h 定义 ZUN_ASM_SINCOSMUL_XY / ZUN_ASM_SINCOSMUL，调用点见 th16/src/AnmPrimitives.cpp、Enemy.cpp、BulletManager.cpp 等。",
+    "implementation": {
+      "header": "include/ZunAsm185.hpp",
+      "macros": [
+        "ZUN_ASM_SINCOSMUL_XY(dst, angle, radius_x, radius_y)",
+        "ZUN_ASM_SINCOSMUL(dst, angle, radius)"
+      ],
+      "source": "src/Trivial.cpp ObjPolar::set_circle / ObjPolar::set_scaled",
+      "flags": "/MT /O2 /GS- /Oy-",
+      "compiler": "v142 19.29.30159"
+    },
+    "circle_17": {
+      "count": 17,
+      "addresses": [
+        "0x00404B70", "0x00405A70", "0x00406290", "0x00407E10",
+        "0x00417B00", "0x004299D0", "0x004305B0", "0x00430720",
+        "0x00441670", "0x0044CDA0", "0x004587B0", "0x00463DF0",
+        "0x00467150", "0x0047FFE0", "0x00485B20", "0x00486080",
+        "0x0048F370"
+      ],
+      "length": 32,
+      "target_bytes": "558bec51894dfc8b45fcd94508d9fbd84d0cd918d84d0cd958048be55dc20800",
+      "result": "17/17 MATCH 32/32"
+    },
+    "scaled_2": {
+      "count": 2,
+      "addresses": ["0x00417750", "0x00441580"],
+      "length": 32,
+      "target_bytes": "558bec51894dfc8b45fcd94508d9fbd84d0cd918d84d10d958048be55dc20c00",
+      "result": "2/2 MATCH 32/32"
+    }
+  },
+  "resolved_encode_5": {
+    "addresses": [
+      "0x0049DC88", "0x0049E757", "0x0049E776", "0x0049EB13", "0x0049EBF3"
+    ],
+    "length": 31,
+    "target_bytes": "8bff558beca14c8a4c0083e01f6a20592bc88b4508d3c833054c8a4c005dc3",
+    "implementation": {
+      "source": "src/Trivial.cpp encode_value",
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "compiler": "v142 19.29.30159",
+      "source_shape": "两次 volatile 读 cookie（a1 首载 + 末尾 xor eax,[cookie]）；shift = 32u - (cookie & 0x1Fu)；return ((value >> shift) | (value << (32u - shift))) ^ *cookie;"
+    },
+    "why_it_works": {
+      "hotpatch_prefix": "/hotpatch 与 /arch:IA32 组合时 v142 输出 8bff（mov edi,edi）；仅 /hotpatch 时输出 6690。实测 v141/v142/v143 一致。",
+      "push_pop": "/O1 下手写移位形态生成 6a20 59 2bc8 d3c8（push 0x20 / pop ecx / sub ecx,eax / ror eax,cl），而 _rotr 形态生成 b920000000 ...。",
+      "volatile_reload": "volatile 左值第二次读生成 xor eax,[cookie]，与目标 3305 编码一致。"
+    },
+    "result": "5/5 MATCH 31/31"
+  },
+  "g4_inline_asm_whitelist": {
+    "authority": "AGENTS.md 附录 C 多方交叉验证修正条款（2026-12-17 人类授权）",
+    "rule_change": "tools/check_style.py：inline_asm 黑名单仅豁免 include/ZunAsm185.hpp，且该文件规范化后必须逐字符等于固定的 ZUN_ASM_SINCOSMUL_XY / ZUN_ASM_SINCOSMUL 两个宏定义。",
+    "audit_field": "inline_asm_allowlisted",
+    "negative_controls": {
+      "valid_header": "allowlisted",
+      "other_file": "not allowlisted",
+      "tampered_fsincos_to_fnop": "not allowlisted"
+    }
+  },
+  "regression": {
+    "p1": "449/449 MATCH (0 DIFF)",
+    "compare": "449/449 OK",
+    "g1": "PASS (446 definitions / 465 instances, 0 conflicts)",
+    "g2": "INCOMPLETE (witnessless=0; 449/1675 = 26.81%)",
+    "g3": "FAIL 6 项（既有 U21 共享尾部块误报：0x48F795 / 0x49117E / 0x49CFBF / 0x49CFE0 / 0x49D001 / 0x49D023；本批新增 0 项）",
+    "g4": "FAIL 18 项（既有 U13 while_should_be_for 误报；inline_asm 违规 0，豁免 1；0 parse error；clang-format 不可用）",
+    "g5": "INCOMPLETE（既有编译器缺口；本批未改工具链）",
+    "g6": "INCOMPLETE（3 项 UNSUPPORTED，既有边界）",
+    "behavior": "51/51 PASS"
+  },
+  "artifacts": {
+    "ledger": "ledger/unresolved.md 第 237 轮",
+    "source": ["src/Trivial.cpp", "include/Trivial.hpp", "include/ZunAsm185.hpp"],
+    "tools": ["tools/check_bytes.py", "tools/check_style.py", "tools/config.json"],
+    "lock": "toolchain.lock",
+    "docs": ["README.md", "docs/STATUS.md", "docs/progress.svg", "dashboard/metrics.json"]
+  }
+}
