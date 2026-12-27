@@ -3024,3 +3024,18 @@ v142/v143 尝试 94-150B：
 - 关键经验：目标里 `68 <相同地址>` 连续出现三次时，若源码写字面量会被 `/O1` CSE 成 `mov eax,imm; push eax; ...; push eax`；改用两个不同的 extern 数组符号即可让编译器分别生成 `push imm32`，P1 只屏蔽 ADDR32 重定位，字节即一致。
 - 回归：P1 560/560；G1 PASS（468/490/0）；G2 560/1675=33.4328%（witness_items 658，witnessless 0）；G3 PASS（560/0）；G4 PASS（files 259，违规 0）；G6 PASS（560 函数 8695 指令 0 分歧）；G2+ 51/51；compare 560/560；G5 扰动 PASS 560/560（多优化级 harness 未执行，保持 INCOMPLETE）。
 - 证据：`evidence/B131-batch128.json`。
+
+
+---
+
+## 2026-12-27 第 253 轮：Batch129 新增 4 个 MATCH（P1 560→564）
+
+| 地址 | 长度 | 函数（inferred） | flags | 关键点 |
+|---|---:|---|---|---|
+| `0x0049C085` | 66 | `Eval129A::run` | O1hp | switch kind==2/3 尾调 t2/t3；case 4 用 `bool ok=chk(); ... return ok;` 复用 al，避免 mov al,1 |
+| `0x0049C0C7` | 66 | `Eval129B::run` | O1hp | 同型另一布局（f48/flag30/f58） |
+| `0x00495F50` | 63 | `Slot129::f` | O1hp | clear() 后调 0x495F8F(&f08,n*2,this)；成功清 f0c/flag 返回 r，失败置 flag=1/f0c=n 返回 0 |
+| `0x004A51F0` | 64 | `lookup_clamped_129` | O1hp | 调 0x4A8BA5(&v,a,b,c)；r<=4 时钳制 v 到 0xFFFF（超限 0xFFFD）并写入 *out，返回 r |
+
+- 回归：P1 564/564；G2 564/1675=33.6716%（witness_items 662，witnessless 0）；G3 PASS（564/0）；G4 PASS（files 261，违规 0）；G5 扰动 PASS 564/564（多优化级 harness 未执行，保持 INCOMPLETE）；G6 PASS（564 函数 8803 指令 0 分歧）；G2+ 51/51；compare 564/564。
+- 证据：`evidence/B132-batch129.json`。

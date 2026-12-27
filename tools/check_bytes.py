@@ -557,6 +557,11 @@ def main():
         "0x004A0FCA": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
         "0x004A10E5": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
         "0x0049ED46": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch129：4 个新匹配（switch 成员两连 / 槽位重建 / 查表钳位）
+        "0x0049C085": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049C0C7": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x00495F50": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A51F0": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：
