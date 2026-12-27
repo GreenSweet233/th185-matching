@@ -3172,3 +3172,15 @@ v142/v143 尝试 94-150B：
 - 注：初版误将已由 Batch124 匹配的 0x49F051 再次声明，已在提交前移除（P1 608/608）。
 - 回归：P1 608/608；G1 PASS（488/510/0）；G2 INCOMPLETE 608/1675 = 36.2985%（witness_items 706，witnessless=0）；G3 PASS（608/0）；G4 PASS（files 277，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 608/608，files 277，local_renames 377，literal_constexpr 1436）；G6 PASS（608 函数 9984 指令 0 分歧）；compare 608/608；G2+ 51/51。
 - 证据：`evidence/B140-batch137.json`。
+
+
+---
+
+## 2026-12-27 第 262 轮：Batch138 新增 1 个 MATCH（P1 608→609）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x004A7E63` | 105 | O1hp | `realloc_138` | p==0→0x49F003(size)；p!=0&&size==0→0x49F051(p) 返回0；size>0xFFFFFFE0/失败 errno=0xC；HeapReAlloc(4AF180,flag0) 经 49EE85+49DA5A 重试 |
+
+- 回归：P1 609/609；G1 PASS（488/510/0）；G2 INCOMPLETE 609/1675 = 36.3582%（witness_items 707，witnessless=0）；G3 PASS（609/0）；G4 PASS（files 279，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 609/609，files 279，local_renames 378，literal_constexpr 1444）；G6 PASS（609 函数 10028 指令 0 分歧）；compare 609/609；G2+ 51/51。
+- 证据：`evidence/B141-batch138.json`。

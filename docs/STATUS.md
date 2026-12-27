@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（第 261 轮 Batch137：P1 608/608；G2 608/1675 = 36.30%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-27（第 262 轮 Batch138：P1 609/609；G2 609/1675 = 36.36%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,29 @@
 
 ## 一、一句话现状
 
-**608 个唯一函数地址全部有源码，且 608 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 608 / 1675（36.30%）。**
+**609 个唯一函数地址全部有源码，且 609 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 609 / 1675（36.36%）。**
 
 ```
-P1        608 / 608  = 100%
-compare   608 / 608  OK
+P1        609 / 609  = 100%
+compare   609 / 609  OK
 G1         PASS（488 definitions / 510 instances）
-G3         PASS（608 functions, 0 failures）
+G3         PASS（609 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（608 / 1675 = 36.30%，witnessless=0）
+G2         INCOMPLETE（609 / 1675 = 36.36%，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 608/608；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：608 函数 9984 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 609/609；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：609 函数 10028 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 262 轮（Batch138，+1 个地址，P1 608 → 609）
+
+| 地址 | 长度 | flags | 关键点 |
+|---|---:|---|---|
+| `0x4A7E63` | 105 | O1hp | realloc 封装：p==0→0x49F003(size)；size==0→0x49F051(p)；溢出/失败 errno=0xC；HeapReAlloc(4AF180,flag0) 经 49EE85+49DA5A 重试 |
+
+- 回归：P1 609/609；G1 PASS（488/510/0）；G2 609/1675=36.3582%（witness_items 707，witnessless=0）；G3 PASS（609/0）；G4 PASS（files 279，违规 0）；G6 PASS（609 函数 10028 指令 0 分歧）；compare 609/609；G2+ 51/51；G5 扰动 PASS 609/609（files 279，local_renames 378，literal_constexpr 1444；多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B141-batch138.json`；留档：`ledger/unresolved.md` 第 262 轮。
 
 ### 第 261 轮（Batch137，+4 个地址，P1 604 → 608）
 

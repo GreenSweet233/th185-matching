@@ -1,0 +1,34 @@
+{
+  "_comment": "第 262 轮 Batch138：1 个新函数逐字节匹配（P1 608→609）。",
+  "date": "2026-12-27",
+  "round": 262,
+  "batch": "Batch138",
+  "result": {
+    "new_addresses": 1,
+    "new_bytes": 105,
+    "p1_before": 608,
+    "p1_after": 609,
+    "p1_total": 609,
+    "binary_coverage": "609/1675 = 36.3582%",
+    "compare": "609/609 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {"va": "0x004A7E63", "length": 105, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "realloc_138"}
+  ],
+  "key_findings": [
+    "0x4A7E63 realloc 封装：p==0 尾返回 0x49F003(size)；p!=0 且 size==0 调 0x49F051(p) 返回 0；size>0xFFFFFFE0 写 errno=0xC 返回 0；否则 HeapReAlloc 导入 0x4AF180(flag=0) 失败时经 49EE85/49DA5A 重试，最终 errno=0xC。",
+    "四参导入按 stdcall 声明（call 后无 add esp），循环为 for(;;)+breaks 单回边结构。"
+  ],
+  "gates": {
+    "P1": "PASS 609/609",
+    "G1": "PASS (definitions 488, instances 510, conflicts 0)",
+    "G2": "INCOMPLETE 609/1675 = 36.3582% (witness_items 707, witnessless 0)",
+    "G3": "PASS (609 functions, 0 failures)",
+    "G4": "PASS (files 279, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS P1 609/609, files 279, local_renames 378, literal_constexpr 1444; multi-optimization behavior harness still pending)",
+    "G6": "PASS (609 funcs 10028 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "609/609"
+  }
+}

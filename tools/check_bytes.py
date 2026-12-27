@@ -615,6 +615,8 @@ def main():
         "0x004A0C02": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x0049F051": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x0049DA5A": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
+        # ★ Batch138：1 个新匹配（realloc 封装）
+        "0x004A7E63": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：
