@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（合并 main / reverse/highaddr-20261227：P1 653/653；G2 653/1675 = 38.99%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-27（第 274 轮 Batch141Rev10：P1 654/654；G2 654/1675 = 39.04%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,29 @@
 
 ## 一、一句话现状
 
-**653 个唯一函数地址全部有源码，且 653 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 653 / 1675（38.99%）。**
+**654 个唯一函数地址全部有源码，且 654 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 654 / 1675（39.04%）。**
 
 ```
-P1        653 / 653  = 100%
-compare   653 / 653  OK
-G1         PASS（528 definitions / 548 instances）
-G3         PASS（653 functions, 0 failures）
+P1        654 / 654  = 100%
+compare   654 / 654  OK
+G1         PASS（526 definitions / 548 instances）
+G3         PASS（654 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（653 / 1675 = 38.9851%，witness_items 753，witnessless=0）
+G2         INCOMPLETE（654 / 1675 = 39.0448%，witness_items 754，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 653/653；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：653 函数 11078 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 654/654；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：654 函数 11116 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 274 轮（Batch141Rev10，+1 个地址，P1 653 → 654）
+
+| 地址 | 长度 | 关键点 |
+|---|---:|---|
+| `0x004AABB0` | 94 | IEEE-754 double 分类：宏直接读栈上 double 的 32/16 位切片，避免 union 赋值引入 fld/fstp；`(HIW & 0x7ff8)` 内联表达式生成 16 位 `mov cx,word` + `and cx,dx` |
+
+- 回归：P1 654/654；compare 654/654；G1 PASS（526/548/0）；G2 INCOMPLETE 654/1675=39.0448%（witness_items 754，witnessless=0）；G3 PASS（654/0）；G4 PASS（files 313，违规 0）；G5 INCOMPLETE（files_probed 156）；G6 PASS（654 函数 11116 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B153-batch141rev10.json`；留档：`ledger/unresolved.md` 第 274 轮。
 
 ### 合并 `reverse/highaddr-20261227`（倒序高地址匹配）
 

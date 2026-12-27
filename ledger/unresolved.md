@@ -3427,3 +3427,18 @@ v142/v143 尝试 94-150B：
 - 地址去重：`0x004A4C16`（80 字节，`/MT /O1 /GS- /Oy- /hotpatch /arch:IA32`）在 main Batch142 与倒序 Batch141Rev 重复命中且字节、flags 均相同；保留 `src/Batch142.cpp` 的 `replace_ref_142`，删除 `src/Batch141Rev.cpp` 的 `assign_ref_slot_141rev` 及其 witness，净增 18 个唯一地址 → P1 653/653。
 - G3 修复：`src/Batch145.cpp` `forward_145` 合并中间变量为 `outer->inner->ptr`，token/指令 4.33→3.00（≤4.00），P1 字节不变；`tools/check_bytes.py` 的 `FLAG_OVERRIDES` 同步合并两边并去重。
 - 合并后全量回归：P1 653/653；compare 653/653；G1 PASS（528/548/0）；G2 INCOMPLETE 653/1675=38.9851%（witness_items 753，witnessless=0）；G3 PASS（653/0）；G4 PASS（files 311，违规 0）；G5 INCOMPLETE（files_probed 155）；G6 PASS（653 函数 11078 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+
+
+---
+
+## 2026-12-27 第 274 轮：Batch141Rev10 新增 1 个 MATCH（P1 653→654）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x004AABB0` | 94 | O1hp | `classify_double_141rev10` | IEEE-754 double 分类：±inf→1/2，quiet NaN→3，signaling NaN→4，其余→0；宏直接读栈上 double 的 32/16 位切片 |
+
+- 关键点：`union { double; unsigned[2] }` 赋值触发 `fld/fstp` 并改变栈槽形态；宏展开 `(*(unsigned*)&d)` / `(*((unsigned*)&d + 1))` / `(*((unsigned short*)&d + 3))` 直接读 `[ebp+8]`/`[ebp+0xc]`/`[ebp+0xe]`，宏置于匿名 namespace 内以便 `check_bytes.py` 组装 TU 时带入（沿 §0.2 规则 4）。
+- 关键点：掩码比较必须写成内联表达式 `(DOUBLE_HIW & 0x7ff8) == 0x7ff8`；赋给 `unsigned short` 局部会生成 `movzx ecx,word` + `and ecx,edx`（32 位），而目标是 `mov cx,word` + `and cx,dx`（16 位）。
+- 回归：P1 654/654；compare 654/654；G1 PASS（526/548/0）；G2 INCOMPLETE 654/1675 = 39.0448%（witness_items 754，witnessless=0）；G3 PASS（654/0）；G4 PASS（files 313，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 654/654，files 313）；G6 PASS（654 函数 11116 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B153-batch141rev10.json`。
+- 同轮未收入：`0x0049C1F0`（43B，thiscall 字段清零 41B vs 43B，`xor edx,edx`/`xor eax,eax` 双零寄存器调度差）、`0x004948B4`（65B，范围谓词共享 true/false 收尾块未对齐）、`0x004A8A32`（79B 等长，宽字符比较寄存器分配差）。

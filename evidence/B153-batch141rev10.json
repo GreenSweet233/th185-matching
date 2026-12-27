@@ -1,0 +1,58 @@
+{
+  "_comment": "第 274 轮（合并 main 后倒序高地址继续）Batch141Rev10：1 个 IEEE-754 double 分类函数逐字节匹配（P1 653→654）。",
+  "date": "2026-12-27",
+  "round": 274,
+  "batch": "Batch141Rev10",
+  "branch": "main (reverse/highaddr-20261227 续)",
+  "result": {
+    "new_addresses": 1,
+    "new_bytes": 94,
+    "p1_before": 653,
+    "p1_after": 654,
+    "p1_total": 654,
+    "binary_coverage": "654/1675 = 39.0448%",
+    "compare": "654/654 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x004AABB0",
+      "length": 94,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "classify_double_141rev10",
+      "notes": "位读栈上 double 参数：±inf→1/2，quiet NaN→3，signaling NaN→4，其余→0；宏展开直接读 [ebp+8]/[ebp+0xc]/[ebp+0xe]"
+    }
+  ],
+  "key_findings": [
+    "union { double; unsigned[2] } 赋值会让 MSVC 发射 fld/fstp 并改写栈槽；用宏对 &d 直接取 32/16 位切片（匿名 namespace 内保证 check_bytes 的 TU 组装带入）可完全避免浮点发射，与 §0.2 规则 4 同源。",
+    "0x7ff8 掩码比较必须写成内联表达式 `(DOUBLE_HIW & 0x7ff8) == 0x7ff8`；若先赋给 unsigned short 局部变量，MSVC 生成 movzx ecx,word + and ecx,edx，而目标是 mov cx,word + and cx,dx（16 位运算）"
+  ],
+  "near_misses": [
+    {
+      "va": "0x0049C1F0",
+      "length": 43,
+      "detail": "thiscall 字段清零 41B vs 43B，目标额外 xor edx,edx / xor eax,eax 双零寄存器调度差。"
+    },
+    {
+      "va": "0x004948B4",
+      "length": 65,
+      "detail": "范围谓词 60B vs 65B，目标共享 true/false 收尾块。"
+    },
+    {
+      "va": "0x004A8A32",
+      "length": 79,
+      "detail": "宽字符忽略大小写比较 79B 等长，但目标 ebx=b/edi=a/esi=cb 寄存器分配与当前候选不同。"
+    }
+  ],
+  "gates": {
+    "P1": "PASS 654/654",
+    "G1": "PASS (definitions 526, instances 548, conflicts 0)",
+    "G2": "INCOMPLETE 654/1675 = 39.0448% (witness_items 754, witnessless 0)",
+    "G3": "PASS (654 functions, 0 failures)",
+    "G4": "PASS (files 313, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 654/654, files 313; multi-optimization behavior harness not executed)",
+    "G6": "PASS (654 funcs 11116 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "654/654"
+  }
+}
