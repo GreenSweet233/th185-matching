@@ -2851,3 +2851,12 @@ v142/v143 尝试 94-150B：
 - `0x004A91CF`（28B）：`bounded_len118`，`if (*s != 0) do { if (i==max) break; ++i; } while (s[i] != 0); return i;`；`/O1 /hotpatch /arch:IA32`（早期返回会变 `je`+短 ret，必须用 do-while 才生成 jump-over-loop）。
 
 回归：P1 470/470；G1 PASS（451/470/0）；G2 470/1675=28.06%（witness_items 568，witnessless=0）；G3 PASS（470/0）；G4 PASS（files 239，violations 0，inline_asm 豁免 1）；G6 PASS（470 函数 7152 指令 0 分歧）。证据：`evidence/B120-batch118.json`。
+
+
+---
+
+## 2026-12-27 第 241 轮：Batch119 新增 3 个 8bff 成员函数 MATCH（P1 470→473）
+
+- `0x0049CF42`（31B）：`RingState119::step_back(int mode)`，`/O2 /hotpatch /arch:IA32`；`v==start` 直接返回，`v==end && mode==-1` 不递减，否则 `--v; index=v; return v;`。
+- `0x0049C21B` / `0x0049C240`（各 37B）：`PairEntry119::equals(int x,int y)`，`/O1 /hotpatch /arch:IA32`；必须写 `if (x != key_a || y != key_b) { *flag=0; return false; } return true;` 才生成目标 `jmp` 跨 else 的单出口布局（先 return true 的写法是 39B/36B DIFF）。
+- 回归：P1 473/473；G1 PASS（451/470/0）；G2 473/1675=28.24%（571 items，witnessless=0）；G3 PASS（473/0）；G4 PASS（files 241，violations 0）；G6 PASS（473 函数 7198 指令 0 分歧）。证据 `evidence/B121-batch119.json`。

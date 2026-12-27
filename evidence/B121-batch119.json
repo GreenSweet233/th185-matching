@@ -1,0 +1,23 @@
+{
+  "_comment": "第 241 轮 Batch119：+3 个 8bff 成员函数 MATCH（P1 470→473/473）。",
+  "date": "2026-12-27",
+  "round": 241,
+  "batch": "Batch119",
+  "new_matches": {
+    "RingState119::step_back": [
+      "0x0049CF42"
+    ],
+    "PairEntry119::equals": [
+      "0x0049C21B",
+      "0x0049C240"
+    ]
+  },
+  "regression": {
+    "p1": "473/473 MATCH",
+    "g1": "PASS (451/470/0)",
+    "g2": "INCOMPLETE (473/1675 = 28.2388%, witness_items 571, witnessless 0)",
+    "g3": "PASS (473 functions, 0 failures)",
+    "g4": "PASS (files 241, violations 0, inline_asm_allowlisted 1, parse_errors 0)",
+    "g6": "PASS (473 funcs / 7198 instructions 0 mismatch; 593 vtable targets 0 mismatch)"
+  }
+}
