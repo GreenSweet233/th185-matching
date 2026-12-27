@@ -2840,3 +2840,14 @@ v142/v143 尝试 94-150B：
 - flags：全部在 `tools/check_bytes.py` `FLAG_OVERRIDES` 中登记（Batch117 16 项）。
 - 全量回归：P1 **465/465 MATCH**；G1 PASS（451 definitions / 470 instances / 0 conflicts）；G2 **465/1675 = 27.7612%**（witness_items 563，witnessless=0）；G3 PASS（465 函数 0 失败）；G4 PASS（files 237，violations 0，inline_asm 违规 0/豁免 1，parse errors 0）；G6 PASS（465 函数 7074 指令 0 分歧、593 vtable 目标 0 分歧）；G2+ 51/51。
 - G5 扰动与 compare 结果见同轮后续实跑（详见 `evidence/B119-batch117.json`）。
+
+
+---
+
+## 2026-12-27 第 240 轮：Batch118 新增 5 个 8bff hotpatch 族 MATCH（P1 465→470）
+
+- `0x004A3CE2`（30B）：`set_four_globals118`，四连写 4D7A6C/70/74/78，`/O2 /hotpatch /arch:IA32`。
+- `0x004A1744` / `0x004A1770` / `0x004A179C`（各 44B）：getter 组，空指针走 `*err_slot()=0x16; notify(); return 0x16;`，成功写 `g_4d7818/4d781c/4d7814` 并返回 0；`/O1 /hotpatch /arch:IA32`。
+- `0x004A91CF`（28B）：`bounded_len118`，`if (*s != 0) do { if (i==max) break; ++i; } while (s[i] != 0); return i;`；`/O1 /hotpatch /arch:IA32`（早期返回会变 `je`+短 ret，必须用 do-while 才生成 jump-over-loop）。
+
+回归：P1 470/470；G1 PASS（451/470/0）；G2 470/1675=28.06%（witness_items 568，witnessless=0）；G3 PASS（470/0）；G4 PASS（files 239，violations 0，inline_asm 豁免 1）；G6 PASS（470 函数 7152 指令 0 分歧）。证据：`evidence/B120-batch118.json`。

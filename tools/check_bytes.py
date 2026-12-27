@@ -451,6 +451,12 @@ def main():
         "0x0049EBE4": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
         "0x0049EC2A": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
         "0x0049DD81": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch118：5 个新匹配（4a1744 getter 组 /O1、4a3ce2 setter /O2、4a91cf /O1）
+        "0x004A3CE2": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A1744": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A1770": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A179C": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A91CF": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：

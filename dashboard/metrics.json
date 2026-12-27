@@ -1,6 +1,6 @@
 {
   "_comment": "AGENTS.md §11 仪表盘。人类唯一审查对象。禁止粉饰。",
-  "updated_at": "2026-12-27T12:28:58",
+  "updated_at": "2026-12-27T12:53:50",
   "phase": "bootstrap",
   "gates_implemented": {
     "G1": true,
@@ -18,9 +18,9 @@
   "cross_run_consensus": null,
   "unresolved_count": 0,
   "coverage": {
-    "matched": 465,
+    "matched": 470,
     "total": 1675,
-    "ratio": 0.277612,
+    "ratio": 0.280597,
     "_definition": "matched functions / binary call targets（call 目标作为可枚举函数下界）"
   },
   "_null_means": "null = 该指标尚未测得（对应门槛脚本未实现）。禁止填 0 冒充「无问题」。",
@@ -42,20 +42,20 @@
     "status": "INCOMPLETE",
     "instruction_count": 203941,
     "binary_call_targets": 1675,
-    "witness_items": 563,
-    "function_coverage": 0.277612,
-    "matched_functions": 465
+    "witness_items": 568,
+    "function_coverage": 0.280597,
+    "matched_functions": 470
   },
   "_g4_last_run": {
     "status": "PASS",
-    "files_checked": 237,
+    "files_checked": 239,
     "violations": 0,
     "inline_asm_allowlisted": 1,
     "clang_format_available": false
   },
   "_g3_last_run": {
     "status": "PASS",
-    "functions": 465,
+    "functions": 470,
     "failures": 0
   },
   "_g6_last_run": {
@@ -81,9 +81,9 @@
   },
   "byte_match": {
     "status": "PASS",
-    "matched": 465,
-    "verified": 465,
-    "_note": "P1 逐字节比对：465/465 MATCH，0 DIFF。"
+    "matched": 470,
+    "verified": 470,
+    "_note": "P1 逐字节比对：470/470 MATCH，0 DIFF。"
   },
   "batch4": {
     "_date": "2026-11-24",
@@ -201,5 +201,24 @@
       "matched": 465
     },
     "_note": "8bff hotpatch 族 16 个：Holder 清除 6（word/byte 各 3，/O2 hotpatch arch:IA32）、InitObj117::init 2（/O1）、set_node117 2、全局 setter 5、异常码谓词 1。"
+  },
+  "batch118": {
+    "_date": "2026-12-27",
+    "added": 5,
+    "added_passed": 5,
+    "added_failed": 0,
+    "files": [
+      "src/Batch118.cpp",
+      "include/Batch118.hpp"
+    ],
+    "before": {
+      "targets": 465,
+      "matched": 465
+    },
+    "after": {
+      "targets": 470,
+      "matched": 470
+    },
+    "_note": "4A3CE2 setter(1) + 4A1744/1770/179C getter 组(3) + 4A91CF bounded_len(1)，均 8bff hotpatch 族。"
   }
 }

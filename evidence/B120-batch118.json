@@ -1,0 +1,23 @@
+{
+  "_comment": "第 240 轮 Batch118：再 +5 个 8bff hotpatch 族 MATCH（P1 465→470/470）。",
+  "date": "2026-12-27",
+  "round": 240,
+  "batch": "Batch118",
+  "p1_before": "465/465",
+  "p1_after": "470/470",
+  "new_matches": {
+    "set_four_globals118": ["0x004A3CE2"],
+    "get_4d7818_118": ["0x004A1744"],
+    "get_4d781c_118": ["0x004A1770"],
+    "get_4d7814_118": ["0x004A179C"],
+    "bounded_len118": ["0x004A91CF"]
+  },
+  "regression": {
+    "p1": "470/470 MATCH",
+    "g1": "PASS (451/470/0)",
+    "g2": "INCOMPLETE (470/1675 = 28.0597%, witness_items 568, witnessless 0)",
+    "g3": "PASS (470 functions, 0 failures)",
+    "g4": "PASS (files 239, violations 0, inline_asm_allowlisted 1, parse_errors 0)",
+    "g6": "PASS (470 funcs / 7152 instructions 0 mismatch; 593 vtable targets 0 mismatch)"
+  }
+}
