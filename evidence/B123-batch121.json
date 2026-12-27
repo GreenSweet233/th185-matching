@@ -1,0 +1,19 @@
+{
+  "_comment": "第 243 轮 Batch121：+1 个 8bff 叶子 MATCH（P1 475→476/476）。",
+  "date": "2026-12-27",
+  "round": 243,
+  "batch": "Batch121",
+  "new_matches": {
+    "flag_range_predicate121": [
+      "0x00494883"
+    ]
+  },
+  "regression": {
+    "p1": "476/476 MATCH",
+    "g1": "PASS",
+    "g2": "INCOMPLETE (476/1675 = 28.4179%)",
+    "g3": "PASS (476 functions, 0 failures)",
+    "g4": "PASS (files 245, violations 0)",
+    "g6": "PASS (476 funcs / 7256 instructions 0 mismatch)"
+  }
+}

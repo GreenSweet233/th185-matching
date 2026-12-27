@@ -2869,3 +2869,11 @@ v142/v143 尝试 94-150B：
 - `0x00494650`（34B）：`table_lookup_mask120`，`if ((unsigned)(index+1) <= 0x100u) return table[index] & mask; return 0;`，`/O2 /hotpatch /arch:IA32`（写成 `> 0x100` 早期返回会生成 7604/jbe 布局 DIFF）。
 - `0x004935AD`（49B）：`classify_char120`，switch 只列 2/3/12，13 再用 if 判断，`/O1 /hotpatch /arch:IA32` 才生成目标 `dec eax; sub eax,1; ...; cmp [ebp+0x14],0xd` 链。
 - 回归：P1 475/475；G1 PASS；G2 475/1675=28.36%（573 items，witnessless=0）；G3 PASS（475/0）；G4 PASS（files 243，violations 0）；G6 PASS（475 函数 7237 指令 0 分歧）。证据 `evidence/B122-batch120.json`。
+
+
+---
+
+## 2026-12-27 第 243 轮：Batch121 新增 1 个 8bff 叶子 MATCH（P1 475→476）
+
+- `0x00494883`（49B）：`flag_range_predicate121`，返回类型必须是 `bool`（`int` 会多 `33c0 40`）；参数必须是 `int flags` 生成 `test byte [ebp+8],4`；`flags&2` 分支必须写在前面；`/O1 /hotpatch /arch:IA32`。
+- 回归：P1 476/476；G1 PASS；G2 476/1675=28.42%（574 items，witnessless=0）；G3 PASS（476/0）；G4 PASS（files 245，violations 0）；G6 PASS（476 函数 7256 指令 0 分歧）。证据 `evidence/B123-batch121.json`。
