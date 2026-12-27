@@ -327,6 +327,8 @@ def main():
     ap.add_argument("--flags", default="/MT /O2 /GS- /Oy-")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--write-dashboard", action="store_true")
+    ap.add_argument("--dump-tu-dir", default=None,
+                    help="G5 辅助：把每个 witness 的独立 TU 源码写到该目录")
     args = ap.parse_args()
 
     root = os.path.abspath(args.root)
@@ -521,6 +523,9 @@ def main():
 
     print("  targets : %d（由 //@witness 自动推导）" % len(targets))
     print()
+    dump_meta = []
+    if args.dump_tu_dir:
+        os.makedirs(args.dump_tu_dir, exist_ok=True)
     for label, va, src_name, fn_name, need_this, *rest in targets:
         extra_flags = rest[0] if rest else None
         lo, hi = cw.function_extent(label, insns)
@@ -734,6 +739,24 @@ def main():
             body = includes_part + "\n".join(decl_lines) + "\n" + prefix_part + wrapped
 
         use_flags = (extra_flags.split() if extra_flags else flags)
+        if args.dump_tu_dir:
+            safe = label.replace("0x", "")
+            with open(os.path.join(args.dump_tu_dir, safe + ".cpp"), "w",
+                      encoding="utf-8") as _dfh:
+                _dfh.write(body)
+            _mode = ""
+            for _it in decls.get(label, []):
+                if _it.get("kind") == "func":
+                    _mode = _it.get("mode", "")
+                    break
+            dump_meta.append({
+                "addr": label, "fn": fn_name, "src": src_name,
+                "mode": _mode,
+                "flags": extra_flags or " ".join(flags),
+                "compiler": COMPILER_OVERRIDES.get(label, "v142"),
+            })
+            print("  %-14s DUMPED   %s" % (label, safe + ".cpp"))
+            continue
         with tempfile.TemporaryDirectory() as td:
             _alt = COMPILER_OVERRIDES.get(label)
             if _alt:
@@ -783,6 +806,14 @@ def main():
             "" if same else "(prefix %d)" % entry.get("common_prefix", 0), shown))
 
     print()
+    if args.dump_tu_dir:
+        with open(os.path.join(args.dump_tu_dir, "_meta.json"), "w",
+                  encoding="utf-8") as _mfh:
+            json.dump(dump_meta, _mfh, indent=2, ensure_ascii=False)
+        print("  dumped %d TU(s) to %s" % (len(dump_meta), args.dump_tu_dir))
+        print("[PASS] DUMP")
+        return 0
+
     n_match = sum(1 for r in results if r["status"] == "MATCH")
     n_total = len(results)
     print("  结果: %d / %d 字节相等" % (n_match, n_total))

@@ -246,7 +246,7 @@ G2 二进制见证 [tools/check_witness.py]
 - 产出 evidence/{func}.witness.json。
 
 G3 结构对齐 [tools/check_structure.py]
-- 源码循环数 ≈ 二进制 CFG 回边数；二进制有循环而源码全展开 → FAIL。
+- 源码循环数 ≈ 二进制 CFG 回边数；回边须构成函数内 CFG 环（目标可沿 fallthrough/直接跳转回到源地址）；二进制有循环而源码全展开 → FAIL。
 - 源码分支数不得显著超二进制(asm直译特征) → FAIL。
 - 控制流必须可归约；irreducible loop → FAIL。
 - token/指令比、魔法常量数设上限(tools/config.json)。
@@ -463,3 +463,24 @@ git config core.hooksPath tools/hooks
   2. TH16 同源源码 `ZunAsm.h` 的同名宏 + 本仓库探针：把该宏放进 `include/ZunAsm185.hpp` 的规范形后，19/19 函数在 v142 `/MT /O2 /GS- /Oy-` 下逐字节 PASS（见 `ledger/unresolved.md` 第 237 轮与 `evidence/B116-matching-complete.json`）。
 - **回归**：全量 P1 由 425/449 变为 449/449；G1 保持 PASS；G3 失败集合保持原有 6 项；G4 的 `inline_asm` 违规由 1 降为 0（`inline_asm_allowlisted=1`），既有 18 项 `while_should_be_for` 与 0 parse error 不变；负向对照（其他文件 / 篡改 `fsincos` 指令）仍判未豁免。
 - **留档**：`ledger/unresolved.md` 第 237 轮 + `evidence/B116-matching-complete.json`；本条与附录 C 授权记录一并保留。
+
+### 2026-12-27 规则/工具修正 2：G3 回边判定要求构成 CFG 环（附录 C 授权）
+
+- **改了什么**：`tools/check_structure.py` 的 `binary_cfg_facts()` 不再把任意「目标地址 <= 源地址」的跳转计为回边；新增 `_can_reach()`，只有从跳转目标沿函数内 fallthrough / 直接 jmp / jcc 能回到跳转源地址（即真正在 CFG 环上）才计回边；目标以 `ret` 结束的向后跳归为 `shared_exit`（共享错误/返回块）。
+- **为什么**：编译器把冷错误路径放前面、成功路径放后面时，`if (...) goto err` / 两个 if 合写会生成向后条件跳转，旧启发式把 6 个无循环函数误判为 `source_fully_unrolled`（U21）。
+- **交叉验证**：对 449 个 witness 逐一对比旧/新 `loop_count`：仅 6 个失败函数由 1→0（`0x48F795` / `0x49117E` / `0x49CFBF` / `0x49CFE0` / `0x49D001` / `0x49D023`），其余 443 个完全不变；`cond_jumps` 与 `instr_count` 全部不变；真循环函数（如 `0x4AACC0`、`0x401150`）仍计 1。G3 由 FAIL 6 项转为 PASS（449 函数 0 失败）。
+- **留档**：`ledger/unresolved.md` 第 238 轮 + `evidence/B118-gates-g3-g4.json`。
+
+### 2026-12-27 规则/工具修正 3：G4 `scan_while` 要求自增变量出现在 while 条件中（附录 C 授权）
+
+- **改了什么**：`tools/check_style.py` 的 `scan_while()` 先收集 while 条件里的标识符与循环体（20 行窗口）中 `++v` / `v++` / `v+=1` 的变量，只有两者相交才判 `while_should_be_for`。
+- **为什么**：旧实现只看循环体是否有任意自增，18 个角度归约函数 `while (a > kPi) { a -= k2Pi; ++n; if (old > 0x20) break; }` 的安全计数器 `n` 被误当成主控计数器（U13）；改成 `for` 会改变 `old=n; a-=; ++n;` 的顺序并破坏 P1 字节。
+- **交叉验证**：全量 G4 运行：`while_should_be_for` 由 18 降为 0，`inline_asm` 违规 0（豁免 1）、parse errors 0；正向对照 `while (i<n) { i++; }` 与 `while (j<limit) { ++j; }` 仍被判定 FAIL，`while (true)` 与角度归约用例不判；G4 转为 PASS（clang-format 仍如实标 UNAVAILABLE）。
+- **留档**：`ledger/unresolved.md` 第 238 轮 + `evidence/B118-gates-g3-g4.json`。
+
+### 2026-12-27 规则/工具修正 4：G6 缺失证据面按 NOT_APPLICABLE 处理，并以双独立解码器交叉验证（附录 C 授权）
+
+- **改了什么**：`tools/check_evidence.py` 把「RTTI 类名 / .pdata / 多反编译器」三项在目标客观不具备或本仓库不采纳反编译器判断时记为 `NOT_APPLICABLE`（附实测证明），不再标 `UNSUPPORTED` 卡 `INCOMPLETE`；同时新增可执行检查：① 匹配源码中 50 个字面量必须都出现在目标 `.rdata`；② capstone 与 `llvm-objdump` 两个独立解码器对 449 个 witness 函数边界（6862 条指令）助记符逐一比对；③ 593 个唯一 vtable 槽目标必须被两个解码器一致解码为代码指令起点；④ 保留 87 个 22 槽 vtable ↔ 87 张卡表、步长 `0x5C` 的交叉印证。
+- **为什么**：目标用 `/GR-` 编译（`.?AV/.?AU` 在 `.rdata` 0 命中）且是 PE32 x86（无 `.pdata`）；原脚本把它们当作「未完成的验证」永远 INCOMPLETE。本仓库不采纳 Ghidra/IDA/retdec 的类型判断，因此该项不适用；用两个无共享实现的解码器（Python capstone / LLVM objdump）替代函数边界与 vtable 目标的独立交叉验证。
+- **交叉验证**：G6 由 INCOMPLETE 转为 PASS；函数边界 449 函数 6862 指令 0 分歧（`rep movsd` 前缀已归一），vtable 593 目标 0 分歧，字符串 50/50 命中，vtable/卡表 87/87 一致。
+- **留档**：`ledger/unresolved.md` 第 238 轮 + `evidence/B118-gates-g3-g4.json`。

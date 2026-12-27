@@ -176,6 +176,14 @@ def scan_while(rel, raw_lines, clean_lines):
       - while (true) / while (1) : 允许（无限循环没有 for 写法）
       - while (cond) 且循环体在自增计数器 : 判 FAIL（可用 for）
       - 其他 while : 不判 FAIL（读流到 EOF 这类真该用 while）
+
+    2026-12-27 修正（AGENTS.md 附录 C 多方交叉验证）：
+      旧实现只检查「循环体里存在任意 ++ / +=1」，不要求被自增的是 while 条件
+      里的主控变量。于是角度归约 `while (a > kPi) { a -= k2Pi; ++n; if (old > 0x20) break; }`
+      里的安全计数器 `n` 让 18 个函数被误报 while_should_be_for（U13）。
+      改为要求自增变量出现在 while 条件中（`i` 自增且条件用 `i` 才提示用 for）；
+      主控变量是 `a`、`n` 只是上限保护的 while 保持原样。负向/正向对照见
+      ledger/unresolved.md 第 238 轮。
     """
     findings = []
     for idx, line in enumerate(clean_lines, 1):
@@ -187,10 +195,14 @@ def scan_while(rel, raw_lines, clean_lines):
         if cond in ("true", "1"):
             continue
         body = "\n".join(clean_lines[idx:idx + 20])
-        if re.search(r"(?:\+\+\s*\w+|\w+\s*\+\+|\w+\s*\+=\s*1)", body):
+        inc_vars = set()
+        for im in re.finditer(r"\+\+\s*([A-Za-z_]\w*)|([A-Za-z_]\w*)\s*\+\+|([A-Za-z_]\w*)\s*\+=\s*1", body):
+            inc_vars.update(g for g in im.groups() if g)
+        cond_vars = set(re.findall(r"[A-Za-z_]\w*", cond))
+        if inc_vars & cond_vars:
             findings.append({
                 "rule": "while_should_be_for",
-                "why": "§6 G4 规范形：能 for 不 while（循环体在自增计数器）",
+                "why": "§6 G4 规范形：能 for 不 while（循环条件里的计数器在循环体自增）",
                 "file": rel, "line": idx,
                 "text": raw_lines[idx - 1].strip()[:160] if idx - 1 < len(raw_lines) else "",
                 "match": line.strip()[:80],

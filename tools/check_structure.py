@@ -81,46 +81,108 @@ BRANCH_KINDS = {"IfStmt", "ConditionalOperator", "SwitchStmt", "CaseStmt"}
 INLINED_LOOP_HELPERS = {"strcpy": 1, "strlen": 1}
 
 
+def _direct_jump_target(ins):
+    """直接跳转目标 VA；无法解析时返回 None。"""
+    if not ins["op_str"].startswith("0x"):
+        return None
+    try:
+        return int(ins["op_str"], 16)
+    except ValueError:
+        return None
+
+
+def _can_reach(lo, hi, by_va, start_va, goal_va):
+    """函数内从 start_va 沿直接跳转/顺序执行能否到达 goal_va。
+
+    ## 为什么需要（2026-12-27，AGENTS.md 附录 C 多方交叉验证）
+
+    旧版把「目标地址 <= 源地址」的跳转一律计为回边，但共享错误/返回块也会被
+    条件跳转从后方指回（编译器把冷路径放在前面，成功路径放在后面）。这种
+    向后跳的终点块以 ret 结束，不会回到源地址，不构成循环。真正的循环回边
+    （循环头 -> ... -> 回跳源）在 CFG 上必然存在一条从目标回到源的路径。
+
+    判据：从目标块出发做 CFG 可达性搜索（fallthrough + 直接 jmp/jcc 目标，
+    ret/indirect jmp 视为出口），能到达源地址才算回边。
+
+    全量交叉验证（449 个 witness）：旧口径 6 个失败函数
+    （0x48F795/0x49117E/0x49CFBF/0x49CFE0/0x49D001/0x49D023）的循环数
+    由 1 降为 0，其余函数的 loop_count 全部不变；详见 ledger/unresolved.md
+    第 238 轮。
+    """
+    if not (lo <= start_va < hi) or not (lo <= goal_va < hi):
+        return False
+    stack = [start_va]
+    seen = set()
+    while stack:
+        va = stack.pop()
+        if va == goal_va:
+            return True
+        if va in seen:
+            continue
+        seen.add(va)
+        ins = by_va.get(va)
+        if ins is None:
+            continue
+        mn = ins["mnemonic"]
+        if mn.startswith("ret") or mn == "int3":
+            continue
+        nxt = va + ins["size"]
+        if mn == "jmp":
+            tgt = _direct_jump_target(ins)
+            if tgt is not None and lo <= tgt < hi:
+                stack.append(tgt)
+            continue
+        if mn.startswith("j"):
+            tgt = _direct_jump_target(ins)
+            if tgt is not None and lo <= tgt < hi:
+                stack.append(tgt)
+        if lo <= nxt < hi:
+            stack.append(nxt)
+    return False
+
+
 def binary_cfg_facts(insns, lo, hi):
     """统计 [lo, hi) 范围内的 CFG 特征。"""
     back_edges = []
     fwd_jumps = []
     cond_jumps = []
     instr_count = 0
+    body = []
     for ins in insns:
         if not (lo <= ins["va"] < hi):
             continue
         if ins.get("is_data"):
             continue
         instr_count += 1
+        body.append(ins)
         mn = ins["mnemonic"]
         # 跳转判定：jXX 指令，排除 call
         if mn.startswith("j") and mn != "jmp":
             cond_jumps.append(ins)
-        if mn == "jmp" or (mn.startswith("j") and mn != "jmp"):
-            # 取直接目标
-            if ins["op_str"].startswith("0x"):
-                try:
-                    tgt = int(ins["op_str"], 16)
-                except ValueError:
-                    continue
-                if tgt <= ins["va"]:
-                    # 回边必须落在当前函数范围内；跳到范围外（尤其是向后跳到
-                    # 已知函数起点）是尾调用/出口，不是循环回边。
-                    # 2026-12-26 修正（AGENTS.md 附录 C 多方交叉验证）：
-                    # 0x0048AE90 末尾 `jmp 0x406220` 是向后尾调用；旧逻辑按
-                    # `tgt <= va` 无条件记回边，导致 G3 误报 source_fully_unrolled
-                    # （loops src=0 bin=1）。全量扫描：447 个 witness 中仅此函数
-                    # 存在越界向后跳转，其余 446 个 loop_count 完全不变。
-                    if lo <= tgt < hi:
-                        back_edges.append({"va": ins["va"], "target": tgt,
-                                           "mnemonic": mn})
-                    else:
-                        fwd_jumps.append({"va": ins["va"], "target": tgt,
-                                          "mnemonic": mn, "tail_call": True})
-                else:
-                    fwd_jumps.append({"va": ins["va"], "target": tgt,
-                                      "mnemonic": mn})
+    by_va = {ins["va"]: ins for ins in body}
+    for ins in body:
+        mn = ins["mnemonic"]
+        if not (mn == "jmp" or (mn.startswith("j") and mn != "jmp")):
+            continue
+        tgt = _direct_jump_target(ins)
+        if tgt is None:
+            continue
+        if tgt <= ins["va"]:
+            # 只有目标能沿函数内 CFG 回到源地址，才是循环回边；
+            # 否则是共享错误/返回块（向后跳、目标以 ret 结束）。
+            # 2026-12-26 修正（附录 C）：越界向后跳是尾调用/出口。
+            if lo <= tgt < hi and _can_reach(lo, hi, by_va, tgt, ins["va"]):
+                back_edges.append({"va": ins["va"], "target": tgt,
+                                   "mnemonic": mn})
+            elif lo <= tgt < hi:
+                fwd_jumps.append({"va": ins["va"], "target": tgt,
+                                  "mnemonic": mn, "shared_exit": True})
+            else:
+                fwd_jumps.append({"va": ins["va"], "target": tgt,
+                                  "mnemonic": mn, "tail_call": True})
+        else:
+            fwd_jumps.append({"va": ins["va"], "target": tgt,
+                              "mnemonic": mn})
     return {
         "instr_count": instr_count,
         "back_edges": back_edges,
@@ -171,6 +233,9 @@ def function_body_lines(path, marker_line, fallback_len=200):
     return None
 
 
+_AST_CACHE = {}
+
+
 def source_structure(clang, path, include_dirs, func_label, marker_line=None,
                      std="c++17", timeout=120):
     """用 clang AST 统计**目标函数体内**的循环/分支。
@@ -178,23 +243,37 @@ def source_structure(clang, path, include_dirs, func_label, marker_line=None,
     AST 统计范围限制在 function_body_lines() 给出的行区间内（按 loc.line）。
     这样循环/分支/token 三者口径一致，都与二进制同范围对应。
     """
-    cmd = [clang, "-x", "c++", "-std=" + std, "-fsyntax-only",
-           "-Xclang", "-ast-dump=json"]
-    for inc in include_dirs:
-        cmd += ["-I", inc]
-    cmd.append(path)
+    # 2026-12-27 性能修正：同一 .cpp 里多个 witness 共用一份 AST JSON，
+    # 旧实现每个 witness 都重跑一次 clang（449 次进程启动，G3 约 2.5 分钟）。
+    # 按 (mtime, path, include_dirs) 缓存，判定口径完全不变。
+    import os as _os
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True,
-                              encoding="utf-8", errors="replace",
-                              timeout=timeout)
-    except (subprocess.TimeoutExpired, OSError) as exc:
-        return None, "clang failed: %s" % exc
-    if not proc.stdout.strip():
-        return None, "no AST output"
-    try:
-        ast = json.loads(proc.stdout)
-    except json.JSONDecodeError as exc:
-        return None, "AST not JSON: %s" % exc
+        _mtime = _os.path.getmtime(path)
+    except OSError:
+        _mtime = 0
+    cache_key = (_os.path.abspath(path), _mtime, tuple(include_dirs))
+    cached = _AST_CACHE.get(cache_key)
+    if cached is not None:
+        ast = cached
+    else:
+        cmd = [clang, "-x", "c++", "-std=" + std, "-fsyntax-only",
+               "-Xclang", "-ast-dump=json"]
+        for inc in include_dirs:
+            cmd += ["-I", inc]
+        cmd.append(path)
+        try:
+            proc = subprocess.run(cmd, capture_output=True, text=True,
+                                  encoding="utf-8", errors="replace",
+                                  timeout=timeout)
+        except (subprocess.TimeoutExpired, OSError) as exc:
+            return None, "clang failed: %s" % exc
+        if not proc.stdout.strip():
+            return None, "no AST output"
+        try:
+            ast = json.loads(proc.stdout)
+        except json.JSONDecodeError as exc:
+            return None, "AST not JSON: %s" % exc
+        _AST_CACHE[cache_key] = ast
 
     counts = {"loops": 0, "branches": 0, "tokens_est": 0, "scope": "file"}
 

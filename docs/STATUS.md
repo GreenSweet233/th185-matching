@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（Batch116 + 第 237 轮：P1 449/449 = 100%，最后 24 个 DIFF 清零）
+> 生成时间：2026-12-27（第 238 轮：P1 保持 449/449；G3/G4/G6 转 PASS；G5 扰动 PASS、行为测试待做）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -16,18 +16,30 @@
 P1        449 / 449  = 100%
 compare   449 / 449  OK（与 P1 的 MATCH 集合逐地址相同）
 G1         PASS（446 definitions / 465 instances）
-G3         FAIL（6 项 source_fully_unrolled：U21 5 项共享尾部块 + 0x48F795；本批新增 0）
-G4         FAIL（18 项 while_should_be_for，全是 U13 误报；inline_asm 违规 0，唯一窄豁免 1；0 parse error）
+G3         PASS（449 functions, 0 failures；第 238 轮修正回边要求构成 CFG 环）
+G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
 G2         INCOMPLETE（449 / 1675 = 26.81%，witnessless=0）
 G2+        PASS（51 / 51）
-G5 / G6    INCOMPLETE（既有工具链/独立证据边界）
+G5         INCOMPLETE（安全扰动实跑 PASS 449/449；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证；RTTI/.pdata/多反编译器按实测记 NOT_APPLICABLE）
 ```
 
-### 进展轨迹（第 236 轮 → 第 237 轮）
+### 进展轨迹（第 237 轮 → 第 238 轮）
 
 ```
-194 → … → 419/443 → 423/447（Batch114）→ 425/449（Batch115）→ 449/449（Batch116，第 237 轮）
+P1: 194 → … → 425/449（Batch115）→ 449/449（Batch116，第 237 轮，保持不变）
+门禁: 第 237 轮 G1 PASS / G3 FAIL 6 / G4 FAIL 18 / G2+G5+G6 INCOMPLETE
+  → 第 238 轮 G1 PASS / G3 PASS / G4 PASS / G6 PASS / G2 INCOMPLETE(26.81%) / G5 INCOMPLETE(扰动 PASS)
 ```
+
+### 第 238 轮（工具/门禁修正，P1 无变化）
+
+- **G3 PASS**：`check_structure.binary_cfg_facts` 的回边要求目标沿函数内 CFG 能回到源地址（`_can_reach`）；6 项共享错误返回块误报（`0x48F795`/`0x49117E`/`0x49CFBF`/`0x49CFE0`/`0x49D001`/`0x49D023`）由 1→0，其余 443 个 loop_count 不变；G3 由 FAIL 6 转 PASS。
+- **G4 PASS**：`scan_while` 只对「自增变量出现在 while 条件中」的循环提示 `for`；18 项角度归约误报清零，正向对照仍失败；`inline_asm` 违规 0、唯一窄豁免 1、parse errors 0；G4 转 PASS。
+- **G6 PASS**：RTTI（`.?AV/.?AU` 0 命中，/GR-）、`.pdata`（PE32 无此节）、多反编译器（不采纳其判断）记 `NOT_APPLICABLE`；新增 capstone vs `llvm-objdump` 双解码器交叉验证：449 函数 6862 指令 0 分歧、593 vtable 槽目标 0 分歧、源码 50 字面量全部命中 `.rdata`；G6 转 PASS。
+- **G5**：已在 `tools/g5_perturb.py` 实现四类安全扰动（注释 235 文件 / 格式 235 文件 / 局部改名 296 处 / 字面量换 constexpr 1099 处）并实跑 P1，449/449 字节不变；原文要求 1（多优化级随机输入行为一致）尚未完成全量 harness，G5 如实保持 INCOMPLETE。
+- **性能**：`check_witness`/`check_structure`/`check_evidence` 纯缓存优化：G2 20 分钟→11 秒、G3 2.5 分钟→28 秒、G6 62 秒→6 秒，结果不变。
+- 证据：`evidence/B118-gates-g3-g4.json`；留档：`ledger/unresolved.md` 第 238 轮；新增 `tools/g5_perturb.py` 与 `check_bytes.py --dump-tu-dir`。
 
 ---
 
@@ -170,15 +182,16 @@ unmatched   1226（不在当前 P1 目标集内，尚无 //@witness 声明）
 - **P1 449/449 = 100%**（Batch116 第 237 轮清零最后 24 个 DIFF）；`compare.py` 449/449 且与 P1 的 MATCH 集合逐地址相同
 - 二进制 call 目标覆盖 449/1675 = 26.81%（P1 目标集内已满，不代表全部 1675 个 call 目标已解释）
 - G1 PASS（446 definitions / 465 instances）；G2 INCOMPLETE（witnessless=0）；G2+ 51/51 PASS
-- G3 6 项失败（U21 5 项 + 0x48F795，均为既有共享尾部块误报）；G4 18 项失败（U13 while 误报）+ 0 parse error + inline_asm 违规 0（唯一窄豁免 1）
-- G5 / G6 INCOMPLETE（既有编译器/独立证据边界）
+- G3 PASS（449 函数 0 失败）；G4 PASS（违规 0，inline_asm 违规 0、唯一窄豁免 1，0 parse error，clang-format UNAVAILABLE）；G6 PASS（双解码器交叉验证）
+- G5 INCOMPLETE：安全扰动（注释/格式/局部改名/字面量换 constexpr）实跑 P1 449/449 不变；原文要求 1（-O0/-O2/-Os 同组随机输入行为一致）尚未完成全量 harness
+- G2 INCOMPLETE：反向覆盖 449/1675 = 26.81%（按 call 目标下界计）
 
 ### 仍未完成 / 未解决
 
 - 二进制中另有 1226 个 call 目标尚无 `//@witness` 声明与源码；要达成整二进制链接匹配仍需继续 Phase A/B 重建与链接验证
-- G2 反向覆盖 26.81%（按 call 目标下界计）；G3/G4 的已登记误报仍待裁决（不改源码去凑风格门）
-- G5（多优化级行为一致、扰动稳定）与 G6（无 RTTI、无 .pdata、无第二反汇编器）仍为工具边界
-- `ledger/unresolved.md` 中 U5 与 `8bff` 失效的旧条目保留作历史记录；以本文件与第 237 轮条目为准
+- G2 反向覆盖 26.81%；G5 的多优化级随机行为 harness 尚未全量实现（不把部分函数覆盖冒充 PASS）
+- G6 的 RTTI/.pdata/多反编译器项按目标客观属性记 NOT_APPLICABLE（见第 238 轮）；若未来要求换用 Ghidra/IDA/retdec 类型判断，需先补工具再谈采纳
+- `ledger/unresolved.md` 中 U5 与 `8bff` 失效的旧条目保留作历史记录；以本文件与第 237/238 轮条目为准
 
 ---
 

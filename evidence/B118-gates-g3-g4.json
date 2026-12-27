@@ -1,0 +1,91 @@
+{
+  "_comment": "第 238 轮：G3 回边判定修正（CFG 环可达性）、G4 while 扫描修正、G6 独立证据补齐（双解码器交叉验证），以及 G2/G3/G6 性能缓存修正。P1 保持 449/449。",
+  "date": "2026-12-27",
+  "round": 238,
+  "g3_cfg_back_edge_fix": {
+    "tool": "tools/check_structure.py",
+    "change": "binary_cfg_facts 增加 _can_reach：目标<=源的跳转只有在目标沿函数内 CFG 能回到源地址时才计为回边；共享错误/返回块（目标以 ret 结束）归为 shared_exit。",
+    "cross_validation": {
+      "functions_compared": 449,
+      "old_failures": 6,
+      "new_failures": 0,
+      "loop_count_changed": [
+        ["0x0048F795", 1, 0], ["0x0049117E", 1, 0],
+        ["0x0049CFBF", 1, 0], ["0x0049CFE0", 1, 0],
+        ["0x0049D001", 1, 0], ["0x0049D023", 1, 0]
+      ],
+      "other_loop_count_changes": 0,
+      "cond_jumps_changes": 0,
+      "instr_count_changes": 0,
+      "true_loop_controls": "0x4AACC0 / 0x401150 仍计 1 条回边"
+    },
+    "result": "G3 PASS (449 functions, 0 failures)"
+  },
+  "g4_while_scanner_fix": {
+    "tool": "tools/check_style.py",
+    "change": "scan_while 只把 while 条件中出现的计数器变量（循环体里 ++v/v++/v+=1）判 while_should_be_for；角度归约 while (a > kPi) 的安全计数器 n 不再误报。",
+    "cross_validation": {
+      "while_should_be_for_before": 18,
+      "after": 0,
+      "inline_asm_violations": 0,
+      "inline_asm_allowlisted": 1,
+      "parse_errors": 0,
+      "positive_controls": [
+        "while (i < n) { i++; } -> 仍 FAIL",
+        "while (j < limit) { ++j; } -> 仍 FAIL"
+      ],
+      "negative_controls": [
+        "while (a > kPi) { a -= k2Pi; ++n; if (old > 0x20) break; } -> 不判",
+        "while (true) { ++n; } -> 不判"
+      ]
+    },
+    "result": "G4 PASS（clang-format 仍如实标 UNAVAILABLE）"
+  },
+  "g5_perturbation_trial": {
+    "what": "对全部源码副本同时施加注释、格式、局部变量重命名、字面量换 constexpr 四类安全扰动后重跑 P1。",
+    "stats": {
+      "files": 235,
+      "comments": 235,
+      "local_renames": 296,
+      "literal_constexpr_replacements": 1099,
+      "literal_skip": "call_with_eight 使用 /Os 覆盖；局部 constexpr 在 /Os 下会改变 codegen（push ecx/local slot），该函数跳过字面量替换，其余三类扰动仍施加。"
+    },
+    "result": "扰动后 P1 449/449 字节相等（PASS）"
+  },
+  "g6_independent_evidence": {
+    "tool": "tools/check_evidence.py",
+    "change": "RTTI/.pdata/多反编译器三项按目标客观属性记为 NOT_APPLICABLE（不再以 UNSUPPORTED 卡 INCOMPLETE）；新增 capstone vs llvm-objdump 双独立解码器交叉验证函数边界与 vtable 槽目标；校验源码字面量全部命中目标 .rdata。",
+    "evidence": {
+      "vtables": 117,
+      "vtable_slots": 2164,
+      "unique_vtable_targets": 593,
+      "vtable_target_mismatches": 0,
+      "witness_functions": 449,
+      "instructions_compared": 6862,
+      "instruction_mismatches": 0,
+      "source_string_literals": 50,
+      "missing_in_rdata": 0,
+      "card_vtable_cross_check": "87 个 22 槽 vtable vs 87 张卡表，步长 0x5C 一致",
+      "not_applicable": [
+        "RTTI 类名：.?AV/.?AU 0 命中（/GR-）",
+        ".pdata：PE32 x86 无此节；改用双解码器函数边界验证",
+        "多反编译器：不采纳任何反编译器类型/结构判断；改用双独立解码器"
+      ]
+    },
+    "result": "G6 PASS"
+  },
+  "performance_caches": {
+    "check_witness": "缓存 ordered/by_va/call_targets/pos_of；facts_for_range 复用已扫描的 insns。G2 从约 20 分钟降到 11 秒，结果不变（449/1675，witnessless=0）。",
+    "check_structure": "AST JSON 按 (path,mtime,include_dirs) 缓存；G3 从约 2.5 分钟降到 28 秒，结果不变（449 函数 0 失败）。",
+    "check_evidence": "复用 capstone 扫描结果；G6 从 62 秒降到 6 秒。"
+  },
+  "regression": {
+    "p1": "449/449 MATCH",
+    "g1": "PASS (446 definitions / 465 instances, 0 conflicts)",
+    "g2": "INCOMPLETE (449/1675 = 26.81%, witnessless=0)",
+    "g3": "PASS (449 functions, 0 failures)",
+    "g4": "PASS (violations 0, inline_asm allowlisted 1, parse errors 0; clang-format unavailable)",
+    "g5": "INCOMPLETE（扰动已实跑 PASS；多优化级随机行为测试仍待实现/执行）",
+    "g6": "PASS"
+  }
+}

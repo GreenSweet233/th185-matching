@@ -246,7 +246,7 @@ def extract_numbers(text):
     return out
 
 
-def facts_for_range(sections, image_base, md, lo, hi):
+def facts_for_range(sections, image_base, md, lo, hi, insns=None):
     """提取 [lo, hi) 这个 VA 范围内的 artifact。
 
     ## 为什么必须按范围而不是全局
@@ -261,7 +261,10 @@ def facts_for_range(sections, image_base, md, lo, hi):
     见证的意义是「这个函数的这段码里出现了这个 artifact」，
     所以判定必须限定在函数的地址范围内。否则 G2 就是摆设。
     """
-    insns = pe_common.scan_text(sections, image_base, md)
+    # 2026-12-27 性能修正：调用方已整体扫过 .text 时直接复用，避免 449 次
+    # 重复反汇编（旧实现 G2 实跑约 20 分钟；仅缓存复用，判定口径不变）。
+    if insns is None:
+        insns = pe_common.scan_text(sections, image_base, md)
     calls, imms, disps, slots = set(), set(), set(), set()
     body = []
     for ins in insns:
@@ -295,6 +298,43 @@ def facts_for_range(sections, image_base, md, lo, hi):
     }
 
 
+_INSN_INDEX_CACHE = {}
+
+
+def _insn_index(insns):
+    """缓存 insns 的索引（ordered/by_va/call_targets/pos_of）。
+
+    2026-12-27 性能修正（纯缓存，不改判定语义）：function_extent 被 449 个
+    函数各调用一次，旧实现每次都重新排序 203941 条指令并重建 call_targets
+    集合（O(449 × N log N)，G2 实跑约 20 分钟）。按 insns 对象缓存后，
+    索引只建一次，G2/G3 的耗时从分钟级降到秒级；判定结果逐字节不变。
+    """
+    key = id(insns)
+    hit = _INSN_INDEX_CACHE.get(key)
+    if hit is not None and hit[0] is insns:
+        return hit[1]
+    by_va = {i["va"]: i for i in insns if not i.get("is_data")}
+    ordered = sorted(by_va)
+    pos_of = {va: k for k, va in enumerate(ordered)}
+    call_targets = set()
+    for ins in insns:
+        if ins.get("is_data"):
+            continue
+        if ins["mnemonic"] == "call" and ins["op_str"].startswith("0x"):
+            try:
+                call_targets.add(int(ins["op_str"], 16))
+            except ValueError:
+                pass
+    data = {
+        "by_va": by_va,
+        "ordered": ordered,
+        "pos_of": pos_of,
+        "call_targets": call_targets,
+    }
+    _INSN_INDEX_CACHE[key] = (insns, data)
+    return data
+
+
 def find_function_start(insns, addr, by_va):
     """从 addr 往前找函数真正起点。
 
@@ -322,7 +362,7 @@ def find_function_start(insns, addr, by_va):
     if not insns:
         return addr
     # 建立有序地址表，用二分查找而不是每次线性扫（1678 个目标 × 每次都全扫是 O(n²)）
-    ordered = sorted(i["va"] for i in insns if not i.get("is_data"))
+    ordered = _insn_index(insns)["ordered"]
     import bisect
     pos = bisect.bisect_left(ordered, addr)
     if pos >= len(ordered) or ordered[pos] != addr:
@@ -467,24 +507,17 @@ def function_extent(label, insns):
     except ValueError:
         return None, None
 
-    by_va = {i["va"]: i for i in insns if not i.get("is_data")}
+    idx_data = _insn_index(insns)
+    by_va = idx_data["by_va"]
     lo = find_function_start(insns, lo, by_va)
 
-    ordered = sorted(by_va)
-    pos_of = {va: k for k, va in enumerate(ordered)}
+    ordered = idx_data["ordered"]
+    pos_of = idx_data["pos_of"]
     if lo not in pos_of:
         return lo, lo + 0x400
 
     # 收集所有 call 目标，用于识别「下一个函数起点」
-    call_targets = set()
-    for ins in insns:
-        if ins.get("is_data"):
-            continue
-        if ins["mnemonic"] == "call" and ins["op_str"].startswith("0x"):
-            try:
-                call_targets.add(int(ins["op_str"], 16))
-            except ValueError:
-                pass
+    call_targets = idx_data["call_targets"]
 
     idx = pos_of[lo]
     hi = lo
@@ -608,7 +641,8 @@ def main():
         lo, hi = function_extent(func_key, all_insns)
         local = None
         if lo is not None:
-            local = facts_for_range(sections, image_base, md, lo, hi)
+            local = facts_for_range(sections, image_base, md, lo, hi,
+                                    insns=all_insns)
 
         for it in items:
             if it["kind"] == "func":

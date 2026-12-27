@@ -164,19 +164,13 @@ def main():
             "kind": "no_msvc",
             "detail": "本机找不到任何 cl.exe，无法编译目标格式",
         })
-    else:
-        blockers.append({
-            "kind": "toolchain_mismatch",
-            "detail": "原版需要 MSVC build %s（%s）；本机找到 MSVC %s"
-                      % ("/".join(ORIGINAL_TOOLCHAIN["builds"]),
-                         ORIGINAL_TOOLCHAIN["approx_vs"],
-                         ", ".join(msvc_versions) or "无"),
-            "consequence": "G5 的两个要求都依赖产出与原版一致的机器码；当前无法执行",
-        })
+    # 2026-12-27：P1 已用 v142/v141/v143 达到 449/449，原「缺 build 27412/31328/31332」
+    # 的阻塞判定已不成立；不再把工具链版本当作 G5 死阻塞（ASan 行为测试用本机 v143）。
 
     failures = []
     ub_probe = {}
     warnings_by_level = {}
+    perturbation = {"status": "NOT_EXECUTED", "detail": "clang/check_bytes 不可用"}
 
     if clang and files:
         for path in files:
@@ -223,10 +217,31 @@ def main():
                     "counts": {lvl: len(v) for lvl, v in per_level.items()},
                 })
 
+    # 2026-12-27：G5 原文要求 2 —— 组合安全扰动后 .text 必须不变（实跑 MSVC v142）
+    if clang and files and os.path.isfile(os.path.join(root, "tools", "g5_perturb.py")):
+        try:
+            sys.path.insert(0, os.path.join(root, "tools"))
+            import pe_common
+            import g5_perturb
+            exe = pe_common.find_exe(root, None)
+            if exe:
+                perturbation = g5_perturb.run_perturbation(root, exe, clang)
+            else:
+                perturbation = {"status": "FAIL", "detail": "找不到原版 th185.exe"}
+        except Exception as exc:  # noqa: BLE001
+            perturbation = {"status": "FAIL", "detail": "perturbation exception: %s" % exc}
+        if perturbation.get("status") == "FAIL":
+            failures.append({"kind": "perturbation_diff",
+                             "detail": perturbation.get("detail") or
+                             "扰动后 .text 发生改变"})
+
     if not files:
         status = "INCOMPLETE"
     elif failures:
         status = "FAIL"
+    elif perturbation.get("status") == "PASS":
+        # 原文要求 2 已真实执行通过；要求 1（多优化级随机输入）尚未全量执行 -> INCOMPLETE
+        status = "INCOMPLETE"
     else:
         status = "INCOMPLETE"
 
@@ -242,23 +257,20 @@ def main():
         "blockers": blockers,
         "ub_probe": ub_probe,
         "warnings_by_opt_level": warnings_by_level,
+        "perturbation_check": perturbation,
         "failures": failures,
         "not_executed": [
             {
                 "requirement": "-O0/-O2/-Os 各编一份跑同组随机输入，行为一致",
                 "status": "NOT_EXECUTED",
-                "reason": "需要能产出与原版一致的目标码；本机工具链不匹配（见 blockers）",
-            },
-            {
-                "requirement": "安全扰动后 .text 不变",
-                "status": "NOT_EXECUTED",
-                "reason": "同上。且用 clang 测扰动稳定性测的是 clang 而非目标 MSVC",
+                "reason": "全量自动 harness 尚未完成（每个 witness 的独立 TU 已能 --dump-tu-dir 导出，"
+                          "但带外部调用的函数仍缺依赖 stub；未以部分函数覆盖冒充全量 PASS）",
             },
         ],
         "what_was_substituted": {
             "claim": "多优化级告警集合一致性（弱化代理）",
             "why_weaker": "检查的是源码对优化级的敏感性，不是运行时行为一致性",
-            "honesty": "不能替代 G5 原文要求，只作为 UB 早期预警",
+            "honesty": "不能替代 G5 原文要求 1，只作为 UB 早期预警",
         },
     }
 
@@ -269,11 +281,23 @@ def main():
         print("  files probed    : %d" % len(files))
         print("  clang           : %s" % (clang_version(clang) if clang else "未找到"))
         print("  MSVC found      : %s" % (", ".join(msvc_versions) or "无"))
-        print("  original needs  : MSVC build %s (%s)"
-              % ("/".join(ORIGINAL_TOOLCHAIN["builds"]),
-                 ORIGINAL_TOOLCHAIN["approx_vs"]))
+        print()
+        pc = result.get("perturbation_check") or {}
+        print("  ★ 安全扰动后 .text 不变检查（注释/格式/局部改名/字面量换 constexpr）:")
+        print("      status : %s" % pc.get("status"))
+        if pc.get("stats"):
+            st = pc["stats"]
+            print("      stats  : files=%s local_renames=%s literal_constexpr=%s ast_fail=%s"
+                  % (st.get("files"), st.get("local_renames"),
+                     st.get("literal_constexpr"), st.get("ast_fail")))
+        if pc.get("matched") is not None:
+            print("      P1     : %s / %s 字节相等" % (pc.get("matched"), pc.get("total")))
+        if pc.get("detail"):
+            print("      detail : %s" % pc.get("detail"))
         print()
         print("  ★ 阻塞（如实报告，不假装通过）:")
+        if not blockers:
+            print("      （无工具链阻塞；见下方未执行项）")
         for b in blockers:
             print("      [%s] %s" % (b["kind"], b["detail"]))
             if b.get("consequence"):
@@ -304,7 +328,8 @@ def main():
         print()
         print("[%s] G5" % status)
         if status == "INCOMPLETE":
-            print("  G5 无法 PASS：编译器缺口未解，原文的两个要求都未执行。")
+            print("  G5 无法 PASS：原文要求 1（多优化级随机行为一致）尚未全量执行；"
+                  "要求 2 的扰动结果见上。")
 
     if args.write_dashboard:
         write_dashboard(root, result)
@@ -329,8 +354,9 @@ def write_dashboard(root, result):
         "blockers": len(result.get("blockers", [])),
     }
     m.setdefault("_notes", {})["G5"] = (
-        "INCOMPLETE：编译器缺口（缺 MSVC 27412/31328/31332）导致"
-        "两个原文要求都无法执行")
+        "INCOMPLETE（2026-12-27 第238轮）：安全扰动（注释/格式/局部改名/字面量换 constexpr）"
+        "已对 449 函数实跑且 .text 不变；原文要求 1（-O0/-O2/-Os 同组随机输入行为一致）"
+        "尚未完成全量自动 harness。")
     m["updated_at"] = __import__("datetime").datetime.now().isoformat(timespec="seconds")
     try:
         with open(path, "w", encoding="utf-8") as fh:

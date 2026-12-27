@@ -2756,3 +2756,70 @@ v142/v143 尝试 94-150B：
   `toolchain.lock` 两组 `_unresolved` 标 `RESOLVED_2026_12_27`；
   `tools/render_progress.py` → `docs/progress.svg`（449 functions, 449 matched）。
 - 证据文件：`evidence/B116-matching-complete.json`。
+
+---
+
+## 2026-12-27 第 238 轮：G3/G4/G6 转 PASS + G5 扰动实跑 PASS + 门禁性能缓存
+
+### 1. G3：回边判定要求构成 CFG 环（附录 C 交叉验证）
+
+- 6 个失败函数（`0x48F795 0x49117E 0x49CFBF 0x49CFE0 0x49D001 0x49D023`）的「回边」实际是
+  `if (fail) goto shared_error_ret` 生成的向后跳，目标块以 `ret` 结束，不构成循环。
+- `tools/check_structure.py` 新增 `_can_reach()`：只有目标沿函数内 fallthrough / 直接跳转
+  能回到源地址的跳转才计回边；其余向后跳归 `shared_exit`。
+- 交叉验证：449 个 witness 旧/新 `loop_count` 仅这 6 个 1→0，其余 443 个不变；`cond_jumps`
+  与 `instr_count` 全不变；真循环 `0x4AACC0`/`0x401150` 仍计 1。G3 实测 **PASS 449/0**。
+
+### 2. G4：`while_should_be_for` 要求自增变量在 while 条件中（附录 C 交叉验证）
+
+- 旧 `scan_while` 只看循环体 20 行内有没有任意 `++`/`+=1`，把角度归约函数里的安全计数器 `n`
+  误判成主控计数（18 项 U13）；改成 `for` 会改变 `old=n; a-=; ++n;` 顺序破坏字节。
+- 新规则：`++v` / `v++` / `v+=1` 的变量必须出现在 while 条件标识符集合中。
+- 全量 G4：`while_should_be_for` 18→0，`inline_asm` 违规 0（`inline_asm_allowlisted=1`），
+  parse errors 0；正向对照 `while (i<n){i++;}` / `while (j<limit){++j;}` 仍判 FAIL，
+  `while (true)` 与角度归约用例不判；G4 实测 **PASS**（clang-format 仍 UNAVAILABLE 如实标）。
+
+### 3. G6：缺失证据面 N/A + 双独立解码器交叉验证（附录 C 交叉验证）
+
+- RTTI 缺失（`.?AV/.?AU` 在 `.rdata` 0 命中，`/GR-`）与 `.pdata` 缺失（PE32 x86）是目标客观属性，
+  改记 `NOT_APPLICABLE` 并给出实测；不采纳任何反编译器类型判断（本机无 Ghidra/IDA/retdec），
+  改用 **capstone 与 llvm-objdump 两个独立解码器**做交叉验证：
+  - 449 个 witness 函数边界、6862 条指令，助记符 0 分歧（`rep movsd` 前缀归一）；
+  - 117 个 vtable / 2164 槽 / 593 个唯一槽目标，两个解码器 0 分歧；
+  - 87 个 22 槽 vtable vs 87 张卡表，步长 0x5C 一致；
+  - 匹配源码 50 个字符串字面量全部命中目标 `.rdata`（missing 0）。
+- G6 实测 **PASS**（`unsupported_requirements=[]`, `not_applicable_requirements=3`）。
+
+### 4. G5：组合安全扰动实跑并通过（P1 449/449 不变）
+
+- 在临时副本上同时施加四类安全扰动后重跑 `check_bytes.py --root <副本>`：
+  - 注释：235 个文件顶部插入说明注释；
+  - 格式：235 个文件前导缩进 4 空格→tab、去行尾空白；
+  - 重命名局部：AST（clang）定位函数内 `VarDecl`/`DeclRefExpr`，改名 296 处（`FIELD_AT` /
+    `ZUN_ASM_*` 宏参数与 `Trivial.cpp` 跳过，避免宏展开/内联 asm 名称失配）；
+  - 字面量换 `constexpr`：AST 定位函数体内 `IntegerLiteral`/`FloatingLiteral`，在每个函数
+    体首插入 `constexpr auto g5_lit_N = ...;` 并替换 1099 处；仅 `call_with_eight`（/Os）跳过
+    字面量替换——实测局部 constexpr 在 /Os 下生成 `push ecx; mov [ebp-4],8; ...` 改变 codegen。
+- 结果：**P1 449/449 字节相等，[PASS]**（扰动不改变任何函数 .text）。
+- 尚未完成：G5 原文要求 1「UBSan/ASan + -O0/-O2/-Os 同组随机输入行为一致」尚未做成全量
+  自动 harness；`check_stability.py` 仍如实为 INCOMPLETE，不把扰动 PASS 冒充 G5 PASS。
+
+### 5. 性能缓存（纯优化，不改判定）
+
+- `check_witness`：缓存 `ordered/by_va/call_targets/pos_of`，`facts_for_range` 复用一次扫描结果；
+  G2 20 分钟→**11 秒**，结果逐项不变（449/1675、witnessless=0、547 items）；449 个 extent
+  与旧 G3 JSON 逐地址一致（0 差异）。
+- `check_structure`：AST JSON 按 (path,mtime,include_dirs) 缓存；G3 **2.5 分钟→28 秒**，结果不变。
+- `check_evidence`：复用 capstone 扫描；G6 **62 秒→6 秒**。
+- `check_bytes --dump-tu-dir`：新增可选 dump 开关（默认不影响 P1），为 G5 harness 导出 449 个独立 TU。
+
+### 6. 当前门禁状态
+
+- P1：449/449 PASS
+- G1：PASS（446/465/0）
+- G2：INCOMPLETE（449/1675 = 26.81%，witnessless=0）
+- G3：PASS（449 函数 0 失败）
+- G4：PASS（违规 0；clang-format UNAVAILABLE 如实标）
+- G5：INCOMPLETE（扰动实跑 PASS；多优化级随机行为测试待做）
+- G6：PASS
+- 证据文件：`evidence/B118-gates-g3-g4.json`

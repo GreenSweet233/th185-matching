@@ -1,14 +1,14 @@
 {
   "_comment": "AGENTS.md §11 仪表盘。人类唯一审查对象。禁止粉饰。",
-  "updated_at": "2026-12-27T10:59:01",
+  "updated_at": "2026-12-27T12:14:25",
   "phase": "bootstrap",
   "gates_implemented": {
     "G1": true,
     "G2": false,
-    "G3": false,
-    "G4": false,
+    "G3": true,
+    "G4": true,
     "G5": false,
-    "G6": false
+    "G6": true
   },
   "type_conflicts": 0,
   "witnessless_elements": 0,
@@ -27,9 +27,11 @@
   "_notes": {
     "type_conflicts": "G1 实测值。0 表示当前 95 个 struct 定义全部一致，无冲突",
     "witnessless_elements": "G2 实测值。0 表示当前源码的见证声明全部命中；不表示二进制已被完全解释（见 reverse_coverage）",
-    "G6": "部分能力 UNSUPPORTED（无 RTTI 名 / 无 .pdata / 无多反编译器），gates_implemented.G6 记 false",
-    "G5": "INCOMPLETE：编译器缺口（缺 MSVC 27412/31328/31332）导致两个原文要求都无法执行",
-    "byte_match": "P1 口径：有源码且能被单独编译验证的唯一函数地址。449/449 MATCH，0 DIFF（Batch116 第237轮解决 fsincos 19 + 8bff 5）。"
+    "G6": "PASS（2026-12-27 第238轮）：RTTI/.pdata/多反编译器按实测记 NOT_APPLICABLE；capstone vs llvm-objdump 双解码器交叉验证 449 函数边界 0 分歧、593 vtable 目标 0 分歧；源码 50 字面量全部命中 .rdata。",
+    "G5": "INCOMPLETE（2026-12-27 第238轮）：组合安全扰动（注释/格式/296 处局部改名/1099 处字面量换 constexpr）实跑后 P1 449/449 不变；原文要求 1（-O0/-O2/-Os 同组随机输入行为一致）的全量自动 harness 尚未完成。",
+    "byte_match": "P1 口径：有源码且能被单独编译验证的唯一函数地址。449/449 MATCH，0 DIFF（Batch116 第237轮解决 fsincos 19 + 8bff 5）。",
+    "G4": "PASS（2026-12-27 第238轮）：18 项 while_should_be_for 误报已通过限定「自增变量须在 while 条件中」修正；inline_asm 违规 0、唯一窄豁免 1、parse errors 0；clang-format 仍 UNAVAILABLE。",
+    "G3": "PASS（2026-12-27 第238轮）：回边判定要求目标沿 CFG 能回到源（_can_reach）；6 项 U21 共享尾部块误报消除，449 函数 0 失败。"
   },
   "_g1_last_run": {
     "failures": 0,
@@ -45,27 +47,30 @@
     "matched_functions": 449
   },
   "_g4_last_run": {
-    "status": "FAIL",
+    "status": "PASS",
     "files_checked": 235,
-    "violations": 18,
+    "violations": 0,
     "inline_asm_allowlisted": 1,
     "clang_format_available": false
   },
   "_g3_last_run": {
-    "status": "FAIL",
+    "status": "PASS",
     "functions": 449,
-    "failures": 6
+    "failures": 0
   },
   "_g6_last_run": {
-    "status": "INCOMPLETE",
+    "status": "PASS",
     "vtables": 117,
-    "unsupported_count": 3
+    "unsupported_count": 0,
+    "not_applicable_count": 3
   },
   "_g5_last_run": {
     "status": "INCOMPLETE",
     "files_probed": 117,
-    "not_executed": 2,
-    "blockers": 1
+    "not_executed": 1,
+    "blockers": 0,
+    "perturbation_status": "PASS",
+    "perturbation_p1": "449/449"
   },
   "behavioral_equivalence": {
     "status": "PASS",

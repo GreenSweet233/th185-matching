@@ -17,9 +17,9 @@
 |---|---|
 | 已匹配函数（P1） | **449 / 449**（100%）|
 | 二进制函数覆盖 | **449 / 1675**（26.81%）|
-| 门禁 PASS | G1 |
-| 门禁 FAIL（均为已登记误报）| G3（6 项：U21 5 项 + 0x48F795）/ G4（U13，18 项）|
-| 门禁 INCOMPLETE | G2 / G5 / G6 |
+| 门禁 PASS | G1 / G3 / G4 / G6（G4 的 clang-format 仍 UNAVAILABLE，如实标）|
+| 门禁 FAIL | 无 |
+| 门禁 INCOMPLETE | G2 / G5 |
 | 行为验证（G2+）| 51 / 51 PASS |
 
 详见 [`docs/STATUS.md`](docs/STATUS.md)（现状与决策）、[`docs/CANDIDATE-MAP.md`](docs/CANDIDATE-MAP.md)（候选构成）和 [`ledger/unresolved.md`](ledger/unresolved.md)（U5–U30）。
@@ -120,7 +120,7 @@ __m128 __fastcall f(void* self, void* unused_edx) {
 ```
 src/         字节匹配源码（117 个 .cpp，7671 行）
 include/     头文件（118 个 .hpp，6248 行；含 ZunAsm185.hpp 的 ZUN x87 sincos 宏）
-tools/       16 个验证/工作流脚本 + 公共库（约 6100 行）
+tools/       17 个验证/工作流脚本 + 公共库（约 6500 行）
 evidence/    每次发现的证据（37 个 JSON）
 docs/        STATUS.md（现状与决策）+ MATCHED.md（函数分类清单）
 ledger/      违规登记 + 冲突提案 + unresolved
@@ -145,10 +145,14 @@ orig/        原版二进制占位（不入库）
 
 | 项 | 原因 |
 |---|---|
-| G5 | 缺原版对应的 MSVC 工具链/扰动验证环境，未执行原文两项要求 |
-| G6 三项 | `/GR-` 无 RTTI、PE32 无 `.pdata`、无第二个反汇编器 |
+| G5 | 安全扰动（注释/格式/局部改名/字面量换 constexpr）已实跑且 .text 不变（449/449）；原文要求 1（`-O0/-O2/-Os` 同组随机输入行为一致）的全量自动 harness 尚未完成 |
 | G2 反向覆盖 | 449 / 1675（26.81%）；其余 1226 个二进制 call 目标尚无 `//@witness` 声明 |
-| G3 / G4 FAIL | 均为已登记误报（U21 共享尾部块 6 项；U13 `while_should_be_for` 18 项）；G4 另缺 clang-format |
+
+2026-12-27 第 238 轮已完成的门禁修正：
+
+- G3 PASS：回边要求构成函数内 CFG 环（`_can_reach`），6 项共享尾部块误报消除，449 函数 0 失败。
+- G4 PASS：`while_should_be_for` 要求自增变量出现在 while 条件中，18 项 U13 误报消除；`inline_asm` 违规 0（唯一窄豁免 1）。
+- G6 PASS：RTTI/.pdata 缺失经实测记 `NOT_APPLICABLE`；capstone vs `llvm-objdump` 双独立解码器交叉验证 449 函数边界（6862 指令）与 593 个 vtable 槽目标 0 分歧；源码 50 个字面量全部命中 `.rdata`。
 
 **宁可 unmatched，不可 garbage match。**
 
