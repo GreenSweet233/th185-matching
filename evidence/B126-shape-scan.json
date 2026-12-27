@@ -1,0 +1,19 @@
+{
+  "_comment": "第 247 轮：对 479 个已匹配与 1196 个未匹配 call 目标做规范化指令形状交集扫描，确认已无可直接复用现有模板的未匹配函数。",
+  "date": "2026-12-27",
+  "round": 247,
+  "method": "function_extent 取函数体；逐指令规范化 mnemonic + op_str（立即数/绝对地址替换为 0xX），保留寻址方式与寄存器；对比已匹配与未匹配集合的形状交集。",
+  "result": {
+    "matched_functions": 479,
+    "unmatched_call_targets": 1196,
+    "shapes_with_both_known_and_unmatched": 0,
+    "unmatched_in_shared_shapes": 0,
+    "conclusion": "不存在可仅靠改常量/调用目标就复用现有 witness 源码的未匹配函数；剩余 1196 个函数需逐函数语义重建。"
+  },
+  "negative_probes": [
+    "0x4914BA (60B): strcmp(a+5,b+5) 已接近到 58B (/O2)，差异为共享尾声/分支布局",
+    "0x4A7C10 (64B): bts/bt 字符集合扫描，需完整位图栈帧与 intrinsic 形状",
+    "0x40A150 (48B): 仅差 push ecx 死帧槽 (U7)",
+    "0x496089 / 0x4948B4 / 0x49C1F0 / 0x498DD8: 寄存器分配或冗余零寄存器残差；v141/v143 也未命中"
+  ]
+}
