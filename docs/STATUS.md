@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（第 265 轮 分支 reverse/highaddr-20261227 / Batch141Rev：P1 619/619；G2 619/1675 = 36.96%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-27（第 266 轮 分支 reverse/highaddr-20261227 / Batch141Rev2：P1 623/623；G2 623/1675 = 37.19%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,35 @@
 
 ## 一、一句话现状
 
-**619 个唯一函数地址全部有源码，且 619 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 619 / 1675（36.96%）。**
+**623 个唯一函数地址全部有源码，且 623 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 623 / 1675（37.19%）。**
 
 ```
-P1        619 / 619  = 100%
-compare   619 / 619  OK
+P1        623 / 623  = 100%
+compare   623 / 623  OK
 G1         PASS（494 definitions / 516 instances）
-G3         PASS（619 functions, 0 failures）
+G3         PASS（623 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（619 / 1675 = 36.96%，witnessless=0）
+G2         INCOMPLETE（623 / 1675 = 37.19%，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 619/619；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：619 函数 10339 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 623/623；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：623 函数 10370 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 266 轮（分支 reverse/highaddr-20261227，Batch141Rev2，+4 个地址，P1 619 → 623）
+
+| 地址 | 长度 | flags | 关键点 |
+|---|---:|---|---|
+| `0x49EE85` | 7 | default O2 | 读全局 0x4D7508；`_ReadBarrier()` 生成 nop 后返回 |
+| `0x49DF13` | 38 | O1hp | 缓存 0x4D73BC != 0x4C8A4C 时 `__declspec(noreturn)` 尾跳 0x49EBA2；否则 0x49DC88 计算并写回 |
+| `0x493374` | 11 | O1hp | 8BFF 序言 malloc 转发，尾跳 0x49F003 |
+| `0x49337F` | 27 | O1hp | volatile result=0 读取强制 load 在 call 前，再调用 0x49F051(p) |
+
+- 关键点：noreturn 返回路径生成 0F85 条件尾跳；volatile 局部需 `(void)result` 才能保留 store+load，且函数返回 void 才会把 load 调度到 call 前。
+- 说明：同轮探查到的 0x498CB2/CE6/D1A/D54 与主分支 Batch141 重复，本分支不重复收录。
+- 回归：P1 623/623；G1 PASS（494/516/0）；G2 623/1675=37.1940%（witness_items 721，witnessless=0）；G3 PASS（623/0）；G4 PASS（files 287，违规 0）；G6 PASS（623 函数 10370 指令 0 分歧）；compare 623/623；G2+ 51/51；G5 扰动 PASS 623/623（files 287，local_renames 460，literal_constexpr 1722；多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B145-batch141rev2.json`。
+- 同轮未收入：0x49E9AE（仅两处存储顺序差）、0x4A2311（noreturn 尾部多 1 字节 cc）、0x49C1F0（2 字节寄存器/调度差）、0x49BB9A/4A（分支布局差）。
 
 ### 第 265 轮（分支 reverse/highaddr-20261227，Batch141Rev，+6 个地址，P1 613 → 619）
 

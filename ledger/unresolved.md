@@ -3234,3 +3234,21 @@ v142/v143 尝试 94-150B：
 - 回归：P1 619/619；G1 PASS（494/516/0）；G2 INCOMPLETE 619/1675 = 36.9552%（witness_items 717，witnessless=0）；G3 PASS（619/0）；G4 PASS（files 285，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 619/619，files 285，local_renames 457，literal_constexpr 1721）；G6 PASS（619 函数 10339 指令 0 分歧）；compare 619/619；G2+ 51/51。
 - 同轮未收入：0x4A48AC（O1 hotpatch 仅差 sub eax,8 vs add eax,-8 2 字节，v141/v142/v143 与表达式变体均同形）、0x4A40D0（and [ecx+8],0 / mov [ecx],eax 存储顺序与 call 清理调度差）、0x4A35CF（wcscpy_s 参数寄存器分配 ecx/esi 交换）、0x4A468D（0x3FFFFFFF 溢出保护循环未复现）。
 - 证据：`evidence/B144-batch141rev.json`。
+
+
+---
+
+## 2026-12-27 第 266 轮（分支 reverse/highaddr-20261227）：Batch141Rev2 新增 4 个 MATCH（P1 619→623）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x0049EE85` | 7 | default O2 | `read_global_4d7508_141rev2` | 读取全局 0x4D7508；`_ReadBarrier()` 生成 nop 后返回 |
+| `0x0049DF13` | 38 | O1hp | `remap_cached_global_141rev2` | 缓存 0x4D73BC != 0x4C8A4C 时 noreturn 尾跳 0x49EBA2；否则 0x49DC88 计算并写回 |
+| `0x00493374` | 11 | O1hp | `malloc_thunk_141rev2` | 8BFF 序言 malloc 转发，尾跳 0x49F003 |
+| `0x0049337F` | 27 | O1hp | `free_after_volatile_read_141rev2` | volatile result=0 读取强制 load 在 call 前，再调用 0x49F051(p) |
+
+- 关键点：`__declspec(noreturn)` 的返回语句生成 0F85 条件尾跳；volatile 局部需 `(void)result` 才保留 store+load，且函数返回 void 才会把 load 调度到 call 前。
+- 重复规避：0x498CB2/CE6/D1A/D54 已被主分支 Batch141 匹配，本分支不重复收录；0x4A4C16 也已在主分支 Batch142 工作区。
+- 回归：P1 623/623；G1 PASS（494/516/0）；G2 INCOMPLETE 623/1675 = 37.1940%（witness_items 721，witnessless=0）；G3 PASS（623/0）；G4 PASS（files 287，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 623/623，files 287，local_renames 460，literal_constexpr 1722）；G6 PASS（623 函数 10370 指令 0 分歧）；compare 623/623；G2+ 51/51。
+- 同轮未收入：0x49E9AE（O1 同长 45 字节，仅两处 mov 存储顺序交换）、0x4A2311（前 65 字节全同，noreturn 失败路径尾多 1 字节 cc）、0x49C1F0（init 返回 v 版本 41B，目标多 xor eax,eax + 先写 +0x14 的 2 字节差）、0x49BB9A/0x49BB4A（switch 分支布局差）、0x49F14D/177/1A1/1CB（栈参数区复用形态未复现）。
+- 证据：`evidence/B145-batch141rev2.json`。
