@@ -67,8 +67,9 @@ def compile_obj(src, flags, workdir):
     obj = os.path.join(workdir, "cand.obj")
     with open(cpp, "w", encoding="utf-8") as fh:
         fh.write(src)
+    proj_inc = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "include")
     proc = subprocess.run(
-        [CL, "/nologo", "/c"] + flags + ["/Fo" + obj, cpp],
+        [CL, "/nologo", "/c", "/I" + proj_inc] + flags + ["/Fo" + obj, cpp],
         capture_output=True, text=True, encoding="utf-8",
         errors="replace", env=make_env(), cwd=workdir, timeout=180)
     if not os.path.isfile(obj):
@@ -122,6 +123,10 @@ def main():
         os.path.dirname(os.path.abspath(__file__))))
     ap.add_argument("--all-opts", action="store_true",
                     help="try /O1 too (default: /O2 /O1)")
+    ap.add_argument("--flags", default=None,
+                    help="exact MSVC flag string, e.g. '/MT /O1 /GS- /Oy- /hotpatch /arch:IA32'")
+    ap.add_argument("--length", type=int, default=None,
+                    help="explicit target length (default: disassemble until first ret)")
     args = ap.parse_args()
 
     va = int(args.va, 16)
@@ -137,37 +142,43 @@ def main():
     _pe, sections = pe_common.load_pe(exe)
     image_base = _pe.OPTIONAL_HEADER.ImageBase
 
-    target = target_bytes(sections, image_base, va)
+    target = (CB.original_bytes(sections, image_base, va, args.length)
+              if args.length else target_bytes(sections, image_base, va))
     if target is None:
         print("[FAIL] 0x%08X not inside any section" % va)
         return 2
 
     print("target 0x%08X  len=%d  %s" % (va, len(target), target.hex()))
 
-    opts = ["/O2", "/O1"]
-    if args.all_opts:
-        opts = ["/O2", "/O1", "/Od", "/Ox", "/Os"]
+    if args.flags:
+        flagsets = [args.flags.split()]
+    else:
+        opts = ["/O2", "/O1"]
+        if args.all_opts:
+            opts = ["/O2", "/O1", "/Od", "/Ox", "/Os"]
+        flagsets = [["/MT", opt, "/GS-", "/Oy-"] for opt in opts]
 
     best = None
-    for opt in opts:
+    for flags in flagsets:
+        label = " ".join(flags)
         with tempfile.TemporaryDirectory() as td:
-            obj, err = compile_obj(src, ["/MT", opt, "/GS-", "/Oy-"], td)
+            obj, err = compile_obj(src, flags, td)
             if obj is None:
-                print("  %-4s COMPILE_ERROR  %s" % (opt, err[:100]))
+                print("  %s COMPILE_ERROR  %s" % (label, err[:100]))
                 continue
             ours = text_bytes(obj)
             if ours is None:
-                print("  %-4s no .text" % opt)
+                print("  %s no .text" % label)
                 continue
             relocs = CB.parse_coff_relocs(obj, ours)
             ok, detail = CB.bytes_match_with_relocs(ours, target, relocs)
             if ok:
-                print("  %-4s ★ MATCH   reloc=%d  %s" % (opt, len(relocs), detail))
+                print("  %s ★ MATCH   reloc=%d  %s" % (label, len(relocs), detail))
                 return 0
             if len(ours) == len(target):
                 if best is None:
-                    best = (opt, ours)
-            print("  %-4s DIFF  len=%d  %s" % (opt, len(ours), detail[:80]))
+                    best = (label, ours)
+            print("  %s DIFF  len=%d  %s" % (label, len(ours), detail[:80]))
 
     if best:
         print()
