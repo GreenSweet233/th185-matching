@@ -3442,3 +3442,18 @@ v142/v143 尝试 94-150B：
 - 回归：P1 654/654；compare 654/654；G1 PASS（526/548/0）；G2 INCOMPLETE 654/1675 = 39.0448%（witness_items 754，witnessless=0）；G3 PASS（654/0）；G4 PASS（files 313，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 654/654，files 313）；G6 PASS（654 函数 11116 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
 - 证据：`evidence/B153-batch141rev10.json`。
 - 同轮未收入：`0x0049C1F0`（43B，thiscall 字段清零 41B vs 43B，`xor edx,edx`/`xor eax,eax` 双零寄存器调度差）、`0x004948B4`（65B，范围谓词共享 true/false 收尾块未对齐）、`0x004A8A32`（79B 等长，宽字符比较寄存器分配差）。
+
+
+---
+
+## 2026-12-27 第 275 轮：Batch146 新增 1 个 MATCH（P1 654→655）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x00494502` | 66 | O1hp | `Holder146::push` | 流未满写 1 字节推进 ptr/cur 并递增 count 返回 1；满时按 flag 递增 count 或置 -1 并返回 flag 字节值 |
+
+- 关键点：`STREAM146(this)` 宏每次访问重新加载 `Holder146::stream`，复现目标中反复出现的 `mov eax,[edx]` 重载序列；宏实参必须用 `this` 而非局部 VarDecl，否则 G5 局部改名扰动导致宏实参失配（实测首版 654/655 FAIL 后修正）。
+- 关键点：返回类型 `unsigned char` 而非 `bool`：满分支目标直接 `mov al,[eax+0xc]` 返回 flag 字节，`bool` 会生成 `cmp+setne` 多 2 字节。
+- 回归：P1 655/655；compare 655/655；G1 PASS（528/548/0）；G2 INCOMPLETE 655/1675 = 39.1045%（witness_items 755，witnessless=0）；G3 PASS（655/0）；G4 PASS（files 315，违规 0）；G5 扰动 PASS 655/655（files 315）；G6 PASS（655 函数 11145 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B154-batch146.json`。
+- 同轮未收入：`0x00498DD8`（62B，构造函数 60B vs 62B，双零寄存器 `xor edx,edx`/`xor eax,eax` 调度差）、`0x00496089`（66B，62B 候选，64 位移位 edx 分配差）。

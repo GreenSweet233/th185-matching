@@ -680,6 +680,8 @@ def main():
         "0x004A402B": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         # ★ Batch141Rev10：1 个新匹配（double IEEE-754 分类）
         "0x004AABB0": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch146：1 个新匹配（流写入/缓冲满计数）
+        "0x00494502": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：

@@ -1,0 +1,54 @@
+{
+  "_comment": "第 275 轮 Batch146：1 个流写入/缓冲满计数函数逐字节匹配（P1 654→655）。",
+  "date": "2026-12-27",
+  "round": 275,
+  "batch": "Batch146",
+  "branch": "main",
+  "result": {
+    "new_addresses": 1,
+    "new_bytes": 66,
+    "p1_before": 654,
+    "p1_after": 655,
+    "p1_total": 655,
+    "binary_coverage": "655/1675 = 39.1045%",
+    "compare": "655/655 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x00494502",
+      "length": 66,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "Holder146::push",
+      "notes": "流未满写 1 字节推进 ptr/cur 并递增 count 返回 1；满时按 flag 递增 count 或置 -1 并返回 flag 字节值"
+    }
+  ],
+  "key_findings": [
+    "宏 STREAM146(this) 每次访问重新加载 Holder146::stream，复现目标中反复出现的 mov eax,[edx] 重载序列；宏实参用 this 而非局部 VarDecl，避免 G5 局部改名扰动失配（实测 654/655 扰动失败后修正）。",
+    "返回类型必须是 unsigned char 而非 bool：目标满分支直接 mov al,[eax+0xc] 返回 flag 字节，bool 会生成 cmp+setne 多 2 字节。",
+    "成员函数声明使 check_bytes.py 自动带入 include/Batch146.hpp 的 struct 定义（自由函数若用匿名 namespace 内 struct 作形参会触发 MSVC COFF 无 .text 缺陷）。"
+  ],
+  "near_misses": [
+    {
+      "va": "0x00498DD8",
+      "length": 62,
+      "detail": "同类构造函数 60B vs 62B，目标 xor edx,edx 与 xor eax,eax 双零寄存器分配未复现。"
+    },
+    {
+      "va": "0x0049C1F0",
+      "length": 43,
+      "detail": "字段清零 41B vs 43B，同一双零寄存器调度差。"
+    }
+  ],
+  "gates": {
+    "P1": "PASS 655/655",
+    "G1": "PASS (definitions 528, instances 548, conflicts 0)",
+    "G2": "INCOMPLETE 655/1675 = 39.1045% (witness_items 755, witnessless 0)",
+    "G3": "PASS (655 functions, 0 failures)",
+    "G4": "PASS (files 315, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 655/655, files 315; multi-optimization behavior harness not executed)",
+    "G6": "PASS (655 funcs 11145 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "655/655"
+  }
+}
