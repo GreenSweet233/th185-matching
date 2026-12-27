@@ -48,8 +48,36 @@ def _clang_ast(clang, cpp_path, root):
         return None
 
 
-def _collect_lits(node, out, raw):
+def _pos_in_main(pos, main_base):
+    if not isinstance(pos, dict):
+        return True
+    if pos.get("includedFrom"):
+        return False
+    f = pos.get("file")
+    if f and os.path.basename(f).lower() != main_base:
+        return False
+    exp = pos.get("expansionLoc")
+    if isinstance(exp, dict):
+        if exp.get("includedFrom"):
+            return False
+        ef = exp.get("file")
+        if ef and os.path.basename(ef).lower() != main_base:
+            return False
+    return True
+
+
+def _node_in_main(node, main_base):
+    rng = node.get("range") or {}
+    begin = rng.get("begin") or {}
+    if begin:
+        return _pos_in_main(begin, main_base)
+    return _pos_in_main(node.get("loc") or {}, main_base)
+
+
+def _collect_lits(node, out, raw, main_base):
     if not isinstance(node, dict):
+        return
+    if not _node_in_main(node, main_base):
         return
     if node.get("kind") in LIT_KINDS:
         rng = node.get("range") or {}
@@ -62,7 +90,7 @@ def _collect_lits(node, out, raw):
                 out.append((off, tok, tb))
         return
     for ch in node.get("inner") or []:
-        _collect_lits(ch, out, raw)
+        _collect_lits(ch, out, raw, main_base)
 
 
 def perturb_cpp(text, cpp_path, root, rel, clang, do_locals=True):
@@ -76,9 +104,12 @@ def perturb_cpp(text, cpp_path, root, rel, clang, do_locals=True):
     locals_by_id = {}
     refs_by_id = {}
     func_lits = []
+    main_base = os.path.basename(cpp_path).lower()
 
     def walk(node, depth):
         if not isinstance(node, dict):
+            return
+        if not _node_in_main(node, main_base):
             return
         kind = node.get("kind")
         if kind in FN_KINDS:
@@ -94,7 +125,7 @@ def perturb_cpp(text, cpp_path, root, rel, clang, do_locals=True):
                 boff = brng.get("offset")
                 if boff is not None and boff < len(raw) and raw[boff:boff + 1] == b"{":
                     lits = []
-                    _collect_lits(body, lits, raw)
+                    _collect_lits(body, lits, raw, main_base)
                     if lits:
                         func_lits.append((boff, lits))
         nid = node.get("id")

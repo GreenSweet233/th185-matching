@@ -3072,3 +3072,27 @@ v142/v143 尝试 94-150B：
 - 局部结果数组必须写 `int tmp[2] = {0,0}` 才会生成 `and [ebp-8],0 / and [ebp-4],0` 的 /O1 初始化形状。
 - 回归：P1 571/571；G1 PASS（473/495/0）；G2 571/1675=34.0896%（witness_items 669，witnessless 0）；G3 PASS（571/0）；G4 PASS（files 265，违规 0）；G6 PASS（571 函数 9019 指令 0 分歧）；G2+ 51/51；compare 571/571；G5 扰动 PASS 571/571（多优化级 harness 未执行，保持 INCOMPLETE）。
 - 证据：`evidence/B134-batch131.json`。
+
+
+---
+
+## 2026-12-27 第 256 轮：Batch132 新增 19 个 MATCH（P1 571→590）+ G3/G5 工具修正 + v141 白名单扩展
+
+| 组 | 地址 | 数量 | 长度 | flags | 关键点 |
+|---|---|---:|---:|---|---|
+| 构造转发 | `0x0049629C` / `0x004962BA` | 2 | 30 | O1hp | 5 参：首参作 this，其余 4 参 forwarding 到 init，返回首参 |
+| 7/4 参转发 | `0x0049D214` / `0x0049D238` / `0x004A90B9` | 3 | 36/36/27 | Oshp | `/Os + /hotpatch` 才保留 call（/O1/O2 尾跳成 jmp） |
+| 表/switch | `0x004A3C51` / `0x0049F08B` | 2 | 66/67 | O1hp | 稀疏 switch 返回全局地址 / 0x2D 项 (key,value) 表 + 范围回退 |
+| 纯逻辑 | `0x004A1802` | 1 | 66 | O1hp | 闰年：先 year%4/100 早退，再 (year+1900)%400 |
+| 错误路径转发 | `0x004A7E30` | 1 | 51 | O1hp | 空指针 errno=0x16 + 0x49D79D 返回 -1，否则 stdcall 导入 f17c |
+| 批量释放/分配 | `0x004A4624` / `0x0049EFBE` | 2 | 105/11 | O1hp | 5 指针字段比对全局哨兵后 0x49F051；2 参尾跳 thunk（自由函数用 void* 参数避开匿名结构体参数的 COFF_ERROR） |
+| 表查找/宽字符 | `0x004A6C14` / `0x004A3A69` / `0x004A3633` | 3 | 80/88/55 | O1hp（后者 +/Oi） | 0x4B3BC0 二分查表（85 宽字符）、0x4D74D4 字符串数组扫描、wcslen 内联双回边多重串结尾 |
+| 位/环境探测 | `0x004A6BBE` / `0x004A11F3` | 2 | 86/49 | O1hp（前者 v141） | 0x38 步长块标志位（v141 修复 1 字节 shr→sar）；`__readfsdword(0x30)` TEB/PEB 探测 |
+| 本地缓冲/内联 | `0x004A0671` / `0x004A1546` / `0x0049D9C0` | 3 | 52/85/106 | O1hp（2 个 +/Oi） | strlen 内联 +/Oi；0x18 Fmt132 显式逐字段清零（= {} 变 rep stosd） |
+
+- 回归：P1 **590/590**；G1 PASS（477/499/0）；G2 INCOMPLETE 590/1675 = 35.2239%（witness_items 688，witnessless 0）；G3 PASS（590/0）；G4 PASS（files 267，违规 0，inline_asm 豁免 1，parse errors 0）；G5 INCOMPLETE（扰动实跑 PASS 590/590，files 267，local_renames 357，literal_constexpr 1388；多优化级 harness 未完成）；G6 PASS（590 函数 9489 指令 0 分歧，593 vtable 目标 0 分歧）；compare 590/590；G2+ 51/51。
+- 工具修正（AGENTS.md 附录 C）：
+  1. `check_structure.py`：AST 节点加主文件过滤（排除 `<intrin.h>/<wchar.h>` 头文件同行号节点）、`offset_line` 改用 UTF-8 字节偏移、`INLINED_LOOP_HELPERS` 加 `wcslen:1`。旧/新全量 590 函数对比仅 16 个 source 计数变化（13 branch 下降、49D9C0 loops 1→0、4A0671 0→1、4A3633 1→2），binary 事实全不变；G3 FAIL 3→PASS 590/0。
+  2. `g5_perturb.py`：AST 只收主文件节点；修前头文件字面量偏移落到 cpp 把 `sub_4a903d_132` 损坏成 `sub_4a903d_g5_lit_032`（P1 589/590 FAIL），修后 590/590 PASS，literal_constexpr 1389→1388。
+  3. `COMPILER_OVERRIDES` 增 `0x004A6BBE: v141`（86B MATCH；v142/v143 只差偏移 44 `shr` vs `sar`）；`toolchain.lock` v141 白名单与 `ledger/toolchain-version-conflict-proposal.md` §5 同步。
+- 证据：`evidence/B135-batch132.json`。

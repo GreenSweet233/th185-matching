@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（第 255 轮 Batch131：P1 571/571；G2 571/1675 = 34.09%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-27（第 256 轮 Batch132：P1 590/590；G2 590/1675 = 35.22%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,35 @@
 
 ## 一、一句话现状
 
-**571 个唯一函数地址全部有源码，且 571 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 571 / 1675（34.09%）。**
+**590 个唯一函数地址全部有源码，且 590 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 590 / 1675（35.22%）。**
 
 ```
-P1        571 / 571  = 100%
-compare   571 / 571  OK
-G1         PASS（473 definitions / 495 instances）
-G3         PASS（571 functions, 0 failures）
+P1        590 / 590  = 100%
+compare   590 / 590  OK
+G1         PASS（477 definitions / 499 instances）
+G3         PASS（590 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（571 / 1675 = 34.09%，witnessless=0）
+G2         INCOMPLETE（590 / 1675 = 35.22%，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 571/571；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：571 函数 9019 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 590/590；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：590 函数 9489 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 256 轮（Batch132，+19 个地址，P1 571 → 590；G3/G5 工具修正；v141 白名单 +1）
+
+| 组 | 地址 | 数量 | 长度 | 关键点 |
+|---|---|---:|---:|---|
+| 构造/参数转发 | `0x49629C`/`0x4962BA`/`0x49D214`/`0x49D238`/`0x4A90B9` | 5 | 30–36 | 首参作 this 的 4 参转发；3 个纯转发需 `/Os+/hotpatch` 保留 call |
+| 表/switch/逻辑 | `0x4A3C51`/`0x49F08B`/`0x4A1802` | 3 | 66–67 | 稀疏 switch 返回全局地址；0x2D 表查找 + 范围回退；闰年 |
+| 错误/释放/thunk | `0x4A7E30`/`0x4A4624`/`0x49EFBE` | 3 | 11–105 | errno=0x16 路径；5 字段哨兵比对释放；2 参尾跳 thunk |
+| 宽字符/查表 | `0x4A6C14`/`0x4A3A69`/`0x4A3633` | 3 | 55–88 | 0x4B3BC0 二分查表；0x4D74D4 字符串数组；wcslen 内联（+/Oi） |
+| 位/环境探测 | `0x4A6BBE`/`0x4A11F3` | 2 | 49–86 | 0x38 块标志位（v141 修复 1B shr→sar）；`__readfsdword(0x30)` |
+| 本地缓冲/内联 | `0x4A0671`/`0x4A1546`/`0x49D9C0` | 3 | 52–106 | strlen 内联（+/Oi）；0x18 结构体显式逐字段清零 |
+
+- 工具修正（AGENTS.md 附录 C）：G3 AST 统计加主文件过滤 + UTF-8 字节偏移 offset + wcslen 内联（旧/新 590 函数仅 16 个 source 计数变化，binary 不变）；G5 `g5_perturb` 只收主文件节点（修前头文件字面量偏移损坏 `sub_4a903d_132`，P1 589/590 FAIL；修后 590/590）；`COMPILER_OVERRIDES` 增 `0x004A6BBE: v141`（86B MATCH，v142/v143 仅差 1 字节）。
+- 回归：P1 590/590；G1 PASS（477/499/0）；G2 590/1675=35.2239%（witness_items 688，witnessless=0）；G3 PASS（590/0）；G4 PASS（files 267，违规 0）；G6 PASS（590 函数 9489 指令 0 分歧）；compare 590/590；G2+ 51/51；G5 扰动 PASS 590/590（files 267，local_renames 357，literal_constexpr 1388；多优化级 harness 仍未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B135-batch132.json`；留档：`ledger/unresolved.md` 第 256 轮。
 
 ### 第 255 轮（Batch131，+2 个地址，P1 569 → 571）
 

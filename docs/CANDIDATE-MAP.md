@@ -1349,3 +1349,18 @@ unmatched   1104（尚无 //@witness）
 ```
 
 - Batch131 新增 2 个地址（P1 569→571，二进制覆盖 34.09%）；证据 `evidence/B134-batch131.json`。
+
+
+---
+
+## 2026-12-27 第 256 轮 Batch132 更新
+
+```
+targets     1675（全部可识别函数）
+known        590（//@witness 已声明 = P1 目标，全部 MATCH）
+unmatched   1085（去重后）
+```
+
+- Batch132 新增 19 个匹配（P1 571→590）：覆盖 5 个 cdecl 转发、3 个表/switch/逻辑、3 个错误/释放/thunk、3 个宽字符/查表、2 个位/环境探测、3 个本地缓冲/内联（其中 0x4A0671/0x4A3633 需 `/Oi`，0x4A6BBE 需 v141）。
+- 近失配未入库：0x4A48AC（`sub eax,8` vs `add eax,-8`）、0x4A4ABA / 0x4A4C16 / 0x4A4078 / 0x4A6B7E（寄存器分配/头文件 era nop 形状）、0x49CE0F / 49CDDB / 49BB4A / 49BB9A（调用约定/布局）、0x49C1F0 / 0x493729（零寄存器分配）、0x49F14D 四件套（0x18 参数结构体栈布局）、0x4AA9E2（分支块顺序）。
+- 0x4A9250 因 `function_extent` 把紧邻的 0x4A9282（17B）并入而 extent=66B，单独函数仅 50B，属边界噪声未纳入。

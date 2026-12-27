@@ -571,6 +571,26 @@ def main():
         # ★ Batch131：2 个新匹配（双 int 结果校验 / 哨兵生成校验）
         "0x004A8D69": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x004A8DB4": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch132：19 个新匹配（转发 wrapper / 表查找 / fs 探测 / 宽字符串 / 本地缓冲）
+        "0x0049629C": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004962BA": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049D214": "/MT /Os /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049D238": "/MT /Os /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A90B9": "/MT /Os /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A3C51": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A1802": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049F08B": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A7E30": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A4624": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049EFBE": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A6C14": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A3A69": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A6BBE": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A11F3": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A0671": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /Oi",
+        "0x004A3633": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /Oi",
+        "0x004A1546": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049D9C0": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：
@@ -581,6 +601,7 @@ def main():
         "0x0049CD9B": "v141",
         "0x0049CDBB": "v141",
         "0x0048C780": "v141",
+        "0x004A6BBE": "v141",
         # v143：14.44.35207（本机 VS2022 Community；19.44.35213.0）
         "0x00404CE0": "v143",
         "0x0045DE30": "v143",

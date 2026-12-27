@@ -78,7 +78,8 @@ BRANCH_KINDS = {"IfStmt", "ConditionalOperator", "SwitchStmt", "CaseStmt"}
 # source_fully_unrolled（源码 0 循环 vs 二进制 2 回边）。只登记有实测证据的
 # 两个 helper，各计 1 个循环；若编译器没有内联（二进制实际无回边），则
 # src_loops=1 vs bin=0 会按 loop_count_mismatch 如实报出，不会掩盖差异。
-INLINED_LOOP_HELPERS = {"strcpy": 1, "strlen": 1}
+# 2026-12-27 修正（AGENTS.md 附录 C）：wcslen 内联同理贡献 1 条回边（0x004A3633）。
+INLINED_LOOP_HELPERS = {"strcpy": 1, "strlen": 1, "wcslen": 1}
 
 
 def _direct_jump_target(ins):
@@ -303,7 +304,35 @@ def source_structure(clang, path, include_dirs, func_label, marker_line=None,
         exp = rng.get("expansionLoc") or {}
         return exp.get("line")
 
+    main_base = os.path.basename(path).lower()
+
+    def _pos_in_main(pos):
+        if not isinstance(pos, dict):
+            return True
+        if pos.get("includedFrom"):
+            return False
+        f = pos.get("file")
+        if f and os.path.basename(f).lower() != main_base:
+            return False
+        exp = pos.get("expansionLoc")
+        if isinstance(exp, dict):
+            if exp.get("includedFrom"):
+                return False
+            ef = exp.get("file")
+            if ef and os.path.basename(ef).lower() != main_base:
+                return False
+        return True
+
+    def node_in_main(node):
+        rng = node.get("range") or {}
+        begin = rng.get("begin") or {}
+        if begin:
+            return _pos_in_main(begin)
+        return _pos_in_main(node.get("loc") or {})
+
     def in_body(node):
+        if not node_in_main(node):
+            return False
         ln = node_line(node)
         if ln is None:
             # 三处都拿不到行号才排除。这类节点通常是编译器隐式生成的
@@ -320,8 +349,8 @@ def source_structure(clang, path, include_dirs, func_label, marker_line=None,
     except OSError:
         _src_text = ""
     _line_starts = [0]
-    for _i, _ch in enumerate(_src_text):
-        if _ch == "\n":
+    for _i, _b in enumerate(_src_text.encode("utf-8", errors="replace")):
+        if _b == 0x0a:
             _line_starts.append(_i + 1)
 
     def offset_line(node):
@@ -364,10 +393,11 @@ def source_structure(clang, path, include_dirs, func_label, marker_line=None,
                 name = callee_name(node)
                 counts["loops"] += INLINED_LOOP_HELPERS.get(name, 0)
         elif kind == "CallExpr":
-            oln = offset_line(node)
-            if oln is not None and lo_line <= oln <= hi_line:
-                name = callee_name(node)
-                counts["loops"] += INLINED_LOOP_HELPERS.get(name, 0)
+            if node_in_main(node):
+                oln = offset_line(node)
+                if oln is not None and lo_line <= oln <= hi_line:
+                    name = callee_name(node)
+                    counts["loops"] += INLINED_LOOP_HELPERS.get(name, 0)
         for child in node.get("inner") or []:
             walk(child)
 

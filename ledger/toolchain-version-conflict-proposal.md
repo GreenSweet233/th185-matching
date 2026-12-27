@@ -200,3 +200,10 @@ unsigned short Rng::rand_u16() {
 `0x48A7D0`/`0x48A810`/`0x417B70` 能通过声明一个返回 `Node*` 的假接口绕过，但 `0x45E0A0`/`0x417BB0` 仍无法用单函数源复现。
 
 因此更完整的工具链候选不只是按函数换 compiler，而是让 `check_bytes.py` 能对 **同一 TU / 链接期** 使用 `/GL` 并最终 `/LTCG` 链接后再提取字节；这需要工具链/门槛变更，当前未实施。TH16 的 `scripts/build.py` / `scripts/compare.py` / `docs/findings.md` 可作为实现参考。
+
+### 5. 2026-12-27 扩展白名单：`0x004A6BBE`（v141，1 字节代码生成差异）
+
+- 源码（`src/Batch132.cpp` `get_block_flag_132`）：`idx == -2` 与越界走 errno=9；否则 `hi = idx >> 6`、`lo = idx & 0x3f`，返回块 `+0x28` 字节的 `0x40` 位；`g_4d7730` 声明为 `unsigned int` 以产生 `js + jae` 范围检查。
+- v141 `/MT /O1 /GS- /Oy- /hotpatch /arch:IA32`：**86B MATCH**。
+- v142 同源同 flags：86B，仅偏移 44 一处不同（`shr eax,6`，目标为 `sar eax,6`）；v143 同源 86B 同样在偏移 44 处 DIFF；/O2/Ox/Os 长度均不等。
+- 回归：加入 `COMPILER_OVERRIDES["0x004A6BBE"]="v141"` 后全量 P1 590/590，其他地址编译器不变；留档 `ledger/unresolved.md` 第 256 轮 + `evidence/B135-batch132.json`。

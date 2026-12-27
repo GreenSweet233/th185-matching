@@ -490,3 +490,17 @@ git config core.hooksPath tools/hooks
 - **为什么**：Batch124 的 `0x004A4A91` / `0x004A4AEB` 含 `f0 0f c1 ...`（`lock xadd`）；llvm-objdump 输出 `4a4aa8: lock` 与 `4a4aa9: xadd dword ptr [ecx + 0xb0], eax` 两行，capstone 视为 0x4a4aa8 处单条 `lock xadd`。旧解析产生 2 处误报分歧（capstone=`lock xadd` vs objdump=`lock`）。
 - **交叉验证**：修正前 G6 FAIL（517 函数 / 7956 指令 / 2 mismatch：0x4a4aa8、0x4a4b02）；修正后 G6 PASS（517 函数 / 7956 指令 / 0 mismatch，593 vtable 目标 / 0 mismatch）。此前 479 个 witness 函数不含独立成行的 lock 前缀，逐地址结果不变；仅新增的两条指令受益。
 - **留档**：`ledger/unresolved.md` 第 248 轮 + `evidence/B127-batch124.json`。
+
+### 2026-12-27 规则/工具修正 6：G3 AST 统计只计主文件节点 + UTF-8 偏移 + wcslen 内联（附录 C 授权）
+
+- **改了什么**：`tools/check_structure.py` 的 `source_structure()`：① `in_body()` 与 CallExpr 回退路径先经 `node_in_main()` 排除来自被包含系统头文件的 AST 节点（带 `includedFrom` 或 `file` 非主文件），不再把 `immintrin.h`/`wchar.h` 等头文件里恰好同行号的循环/分支计入目标函数；② `offset_line()` 的行首表改为按 **UTF-8 字节偏移** 构建（与 clang AST 的 `offset` 一致），修复含中文注释的源文件 CallExpr 行号错位；③ `INLINED_LOOP_HELPERS` 追加 `wcslen: 1`（与既有 `strcpy/strlen` 同口径）。
+- **为什么**：Batch132 的 `0x0049D9C0`（行 293..307）源码无循环，却因 `<intrin.h>` 头文件 295/299/304 行的 IfStmt/WhileStmt 被误计成 1 loop / 5 branches；`0x004A0671` 的 `strlen` CallExpr 无 line 字段，字符偏移≠字节偏移导致回退行号落空；`0x004A3633` 用 `wcslen` + `/Oi` 生成 1 个 while 循环 + 1 个内联 wcslen 扫描回边，AST 只看到 1 个 while。
+- **交叉验证（全量 590 函数逐项对比旧/新统计）**：旧/新仅 16 个函数 source 计数变化：13 个函数 branch 计数下降（头文件节点误计被清除，例如 `0x00417940` 3→2、`0x00461260` 3→1、`0x004A3C51` 7→6），`0x0049D9C0` loops 1→0，`0x004A0671` loops 0→1，`0x004A3633` loops 1→2；其余 574 个函数计数完全不变。所有函数的 binary 事实（instr/loop/cond_jumps）不变；全量 G3 由 3 项 FAIL 转为 PASS（590 函数 0 失败），同时既有 571 个函数无退化。
+- **留档**：`ledger/unresolved.md` 第 256 轮 + `evidence/B135-batch132.json`。
+
+### 2026-12-27 规则/工具修正 7：G5 `g5_perturb` 只收集主文件 AST 节点（附录 C 授权）
+
+- **改了什么**：`tools/g5_perturb.py` 新增 `_pos_in_main()` / `_node_in_main()`，`walk()` 与 `_collect_lits()` 跳过范围位置来自被包含系统头文件（带 `includedFrom` 或 `file` 非主文件）的 AST 节点。
+- **为什么**：Batch132 新增 `<intrin.h>/<string.h>/<wchar.h>` 后，旧的 `_collect_lits()` 把系统头文件里的 IntegerLiteral 偏移（相对头文件字节）直接应用到 .cpp 字节串，把标识符 `sub_4a903d_132` 破坏成 `sub_4a903d_g5_lit_032`，导致扰动后 `0x004A90B9` COMPILE_ERROR（P1 589/590 FAIL）。
+- **交叉验证**：修正后 `tools/g5_perturb.py` 实跑扰动 P1 590/590 PASS；literal_constexpr 1389→1388（仅去除了那个头文件误收的字面量），local_renames=357、files=267 不变；全量 `tools/check_stability.py` 的扰动项 PASS，G5 仍因「多优化级随机输入 harness」未完成而如实保持 INCOMPLETE。
+- **留档**：`ledger/unresolved.md` 第 256 轮 + `evidence/B135-batch132.json`。

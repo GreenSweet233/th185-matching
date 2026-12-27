@@ -1,0 +1,164 @@
+{
+  "_comment": "第 256 轮 Batch132：19 个新函数逐字节匹配（P1 571→590）。",
+  "date": "2026-12-27",
+  "round": 256,
+  "batch": "Batch132",
+  "result": {
+    "new_addresses": 19,
+    "new_bytes": 1126,
+    "p1_before": 571,
+    "p1_after": 590,
+    "p1_total": 590,
+    "binary_coverage": "590/1675 = 35.2239%",
+    "compare": "590/590 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x0049629C",
+      "length": 30,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "ctor_9629c_132"
+    },
+    {
+      "va": "0x004962BA",
+      "length": 30,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "ctor_962ba_132"
+    },
+    {
+      "va": "0x0049D214",
+      "length": 36,
+      "flags": "/MT /Os /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "wrap_9d214_132"
+    },
+    {
+      "va": "0x0049D238",
+      "length": 36,
+      "flags": "/MT /Os /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "wrap_9d238_132"
+    },
+    {
+      "va": "0x004A90B9",
+      "length": 27,
+      "flags": "/MT /Os /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "wrap_a90b9_132"
+    },
+    {
+      "va": "0x004A3C51",
+      "length": 66,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "map_global_132"
+    },
+    {
+      "va": "0x004A1802",
+      "length": 66,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "is_leap_132"
+    },
+    {
+      "va": "0x0049F08B",
+      "length": 67,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "map_code_132"
+    },
+    {
+      "va": "0x004A7E30",
+      "length": 51,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "fopen_err_132"
+    },
+    {
+      "va": "0x004A4624",
+      "length": 105,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "free_fields_132"
+    },
+    {
+      "va": "0x0049EFBE",
+      "length": 11,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "thunk_efbe_132"
+    },
+    {
+      "va": "0x004A6C14",
+      "length": 80,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "bsearch_name_132"
+    },
+    {
+      "va": "0x004A3A69",
+      "length": 88,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "find_entry_132"
+    },
+    {
+      "va": "0x004A6BBE",
+      "length": 86,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "compiler": "v141",
+      "function": "get_block_flag_132"
+    },
+    {
+      "va": "0x004A11F3",
+      "length": 49,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "probe_os_132"
+    },
+    {
+      "va": "0x004A0671",
+      "length": 52,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /Oi",
+      "function": "shift_copy_132"
+    },
+    {
+      "va": "0x004A3633",
+      "length": 55,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /Oi",
+      "function": "skip_multistring_132"
+    },
+    {
+      "va": "0x004A1546",
+      "length": 85,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "format_call_132"
+    },
+    {
+      "va": "0x0049D9C0",
+      "length": 106,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "parse_call_132"
+    }
+  ],
+  "key_findings": [
+    "0x0049D214/0x0049D238/0x004A90B9 三个纯转发 wrapper 需要 /Os + /hotpatch 才保留 call（/O1,/O2 会生成尾跳 jmp）。",
+    "0x004A0671 与 0x004A3633 需要 /Oi：前者使 strlen 内联为 52B 循环，后者使 wcslen 内联为 55B 双回边扫描。",
+    "0x004A1546/0x0049D9C0 的 0x18 本地缓冲必须写 Fmt132 结构体 + 逐字段显式清零；聚合初始化 = {} 会生成 rep stosd 而非目标的 5 mov + byte 形状；匿名 namespace 结构体不能作为自由函数参数（否则 /hotpatch 产出无 .text 的 COFF_ERROR），故 0x004A4624 用 void* 参数再 reinterpret_cast。",
+    "0x004A6BBE 在 v142 下仅差偏移 44 的 1 字节（shr vs sar），v141 /O1 逐字节 MATCH；按既有 toolchain-version-conflict-proposal 模式扩展 COMPILER_OVERRIDES 与 toolchain.lock。",
+    "0x004A11F3 用 __readfsdword(0x30) 读 TEB/PEB；需要 <intrin.h>（check_bytes 自动带入 cpp 的系统 include）。"
+  ],
+  "tool_fixes": {
+    "G3_ast_main_file_and_utf8_offsets_and_wcslen": {
+      "what": "tools/check_structure.py source_structure(): node_in_main() excludes included-header AST nodes; offset_line() line-start table uses UTF-8 byte offsets; INLINED_LOOP_HELPERS adds wcslen:1.",
+      "why": "Batch132 触发三处旧缺陷：49D9C0 行区间 293..307 与 <intrin.h> 头文件节点行号碰撞（误计 1 loop/5 branches）；4A0671 的 strlen CallExpr 无 line 字段且中文注释使字符偏移≠字节偏移；4A3633 的 wcslen 内联回边未登记。",
+      "cross_validation": "旧/新全量 590 函数逐项对比：仅 16 个函数 source 计数变化（13 个 branch 下降 = 头文件节点误计清除；49D9C0 loops 1→0；4A0671 loops 0→1；4A3633 loops 1→2），其余 574 个不变；binary facts 全部不变；G3 由 FAIL 3 项转 PASS 590/0。"
+    },
+    "COMPILER_OVERRIDES_v141_4A6BBE": "v141 /MT /O1 /GS- /Oy- /hotpatch /arch:IA32 86B MATCH；v142/v143 同源同 flags 仅 offset 44 不同（目标 sar eax,6，编译器 shr eax,6）；全量 P1 590/590。",
+    "G5_ast_main_file_filter": {
+      "what": "tools/g5_perturb.py walk()/_collect_lits() filter AST nodes to the main source file (node_in_main), instead of collecting IntegerLiteral offsets from included system headers.",
+      "why": "Batch132 adds <intrin.h>/<string.h>/<wchar.h>; header IntegerLiteral offsets (relative to header bytes) were applied to the .cpp byte buffer, corrupting identifiers (observed: sub_4a903d_132 -> sub_4a903d_g5_lit_032, COMPILE_ERROR at 0x004A90B9); before fix perturbation P1 589/590 FAIL.",
+      "cross_validation": "After fix perturbation P1 590/590 PASS; literal_constexpr 1389->1388 (only the spurious header-site literal removed) with local_renames 357/files 267 unchanged; rerun check_stability confirms perturbation PASS."
+    }
+  },
+  "gates": {
+    "P1": "PASS 590/590",
+    "G1": "PASS (definitions 477, instances 499, conflicts 0)",
+    "G2": "INCOMPLETE 590/1675 = 35.2239% (witness_items 688, witnessless 0)",
+    "G3": "PASS (590 functions, 0 failures)",
+    "G4": "PASS (files 267, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS P1 590/590, files 267, local_renames 357, literal_constexpr 1388; multi-optimization behavior harness still pending)",
+    "G6": "PASS (590 funcs 9489 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "590/590"
+  }
+}
