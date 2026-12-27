@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（第 264 轮 Batch140：P1 613/613；G2 613/1675 = 36.60%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-27（第 265 轮 分支 reverse/highaddr-20261227 / Batch141Rev：P1 619/619；G2 619/1675 = 36.96%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,37 @@
 
 ## 一、一句话现状
 
-**613 个唯一函数地址全部有源码，且 613 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 613 / 1675（36.60%）。**
+**619 个唯一函数地址全部有源码，且 619 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 619 / 1675（36.96%）。**
 
 ```
-P1        613 / 613  = 100%
-compare   613 / 613  OK
-G1         PASS（488 definitions / 510 instances）
-G3         PASS（613 functions, 0 failures）
+P1        619 / 619  = 100%
+compare   619 / 619  OK
+G1         PASS（494 definitions / 516 instances）
+G3         PASS（619 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（613 / 1675 = 36.60%，witnessless=0）
+G2         INCOMPLETE（619 / 1675 = 36.96%，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 613/613；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：613 函数 10142 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 619/619；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：619 函数 10339 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 265 轮（分支 reverse/highaddr-20261227，Batch141Rev，+6 个地址，P1 613 → 619）
+
+| 地址 | 长度 | flags | 关键点 |
+|---|---:|---|---|
+| `0x4A4078` | 51 | O2hp | +0xC bit13 读带 `_ReadBarrier()`；谓词 0x4A40AB 假则 ++*counter 返 false，真返 true |
+| `0x4A4135` | 72 | O1hp | 空走 0x4A402B；0x4A40D0 非零返 -1；bit11 时 0x4A7F6E(0x4A0894(obj)) 非零返 -1 |
+| `0x4A4ABA` | 49 | O1hp | 排除哨兵 0x4B17E8；+0xB0 计数读带 `_ReadBarrier()`，为 0 时 0x4A46C5 + 0x49F051 |
+| `0x4A4C16` | 80 | O1hp | 引用计数槽赋值：同值早退/加引用/减引用/归零且非 0x4C8B48 时销毁 |
+| `0x4A6B7E` | 64 | O1hp | bit13+bit6 两次读带 `_ReadBarrier()`；释放 +4、_InterlockedAnd 清 0x140 位、三字段清零 |
+| `0x4A90D4` | 119 | O1hp | 空写 errno=EINVAL；bit13 时 0x4A40D0/0x4A6B7E/0x4A9EB8(0x4A0894)，失败 -1，否则释放清 +0x1C；末尾 0x4A9FE1 |
+
+- 关键点：原版字段读取后的单字节 `90` 是 MSVC `_ReadBarrier()` 内建（x86 生成 nop）；加入后 0x4A4078/0x4A4ABA 等精确匹配。
+- 关键点：匿名 namespace 内 struct 作为自由函数形参类型时 MSVC 不发射 .text（COFF_ERROR）；形参改 `void*` 后在函数体内强转，字节不变。
+- 回归：P1 619/619；G1 PASS（494/516/0）；G2 619/1675=36.9552%（witness_items 717，witnessless=0）；G3 PASS（619/0）；G4 PASS（files 285，违规 0）；G6 PASS（619 函数 10339 指令 0 分歧）；compare 619/619；G2+ 51/51；G5 扰动 PASS 619/619（files 285，local_renames 457，literal_constexpr 1721；多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B144-batch141rev.json`。
+- 同轮未收入：0x4A48AC（仅差 sub eax,8 vs add eax,-8 2 字节）、0x4A40D0（存储顺序/清理调度差）、0x4A35CF（wcscpy_s 参数寄存器分配差）、0x4A468D（0x3FFFFFFF 溢出保护循环未复现）。
 
 ### 第 264 轮（Batch140，+3 个地址，P1 610 → 613）
 

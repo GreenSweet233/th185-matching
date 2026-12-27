@@ -3212,3 +3212,25 @@ v142/v143 尝试 94-150B：
 - 关键点：Guard140 析构体必须写在结构体内部才能内联合并；后两个函数返回 int 才使析构使用 ecx 保留 eax；G4 要求形参名 arg1..arg8；g5_perturb 下局部名改用 guard 通过扰动。
 - 回归：P1 613/613；G1 PASS（488/510/0）；G2 INCOMPLETE 613/1675 = 36.5970%（witness_items 711，witnessless=0）；G3 PASS（613/0）；G4 PASS（files 283，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 613/613，files 283，local_renames 378，literal_constexpr 1444）；G6 PASS（613 函数 10142 指令 0 分歧）；compare 613/613；G2+ 51/51。
 - 证据：`evidence/B143-batch140.json`。
+
+
+---
+
+## 2026-12-27 第 265 轮（分支 reverse/highaddr-20261227）：Batch141Rev 新增 6 个 MATCH（P1 613→619）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x004A4078` | 51 | O2hp | `check_flag_predicate_141rev` | +0xC bit13 读带 `_ReadBarrier()`；0x4A40AB 假则 ++*counter 返 false，真返 true |
+| `0x004A4135` | 72 | O1hp | `validate_flag_obj_141rev` | 空走 0x4A402B；0x4A40D0 非零返 -1；bit11 时 0x4A7F6E(0x4A0894(obj)) 非零返 -1 |
+| `0x004A4ABA` | 49 | O1hp | `delete_sentinel_obj_141rev` | 排除哨兵 0x4B17E8；+0xB0 读带 `_ReadBarrier()`，为 0 时 0x4A46C5 + 0x49F051 |
+| `0x004A4C16` | 80 | O1hp | `assign_ref_slot_141rev` | 引用计数槽赋值：同值早退/加引用/旧值减引用/归零且非 0x4C8B48 时销毁 |
+| `0x004A6B7E` | 64 | O1hp | `release_flagged_obj_141rev` | bit13+bit6 两次读 `_ReadBarrier()`；释放 +4、_InterlockedAnd 清 0x140、三字段清零 |
+| `0x004A90D4` | 119 | O1hp | `finalize_flagged_obj_141rev` | 空写 errno=EINVAL；bit13 时 0x4A40D0/0x4A6B7E/0x4A9EB8(0x4A0894)，失败 -1，否则释放清 +0x1C；末尾 0x4A9FE1 |
+
+- 关键点：`_ReadBarrier()` 在 MSVC x86 生成单字节 `90`（nop），解释原版字段 load 后的 nop；去掉该调用候选少 1 字节。
+- 关键点：自由函数形参类型若为匿名 namespace 内 struct，编译产物不生成 .text（COFF_ERROR）；形参用 `void*` 后在函数体内强转，字节不变。
+- 关键点：0x4A4C16 需混合控制流（同值/空指针提前返回，末尾单一 `return obj`）使所有成功路径合并到共享 `mov eax,esi` 块。
+- 倒序（高地址先做）跳过 0x4AD-0x4AC CRT 手写 x87/SSE2 数学汇编（U18），从 0x4A9-0x4A4 的 C 编译辅助函数取 6 个。
+- 回归：P1 619/619；G1 PASS（494/516/0）；G2 INCOMPLETE 619/1675 = 36.9552%（witness_items 717，witnessless=0）；G3 PASS（619/0）；G4 PASS（files 285，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 619/619，files 285，local_renames 457，literal_constexpr 1721）；G6 PASS（619 函数 10339 指令 0 分歧）；compare 619/619；G2+ 51/51。
+- 同轮未收入：0x4A48AC（O1 hotpatch 仅差 sub eax,8 vs add eax,-8 2 字节，v141/v142/v143 与表达式变体均同形）、0x4A40D0（and [ecx+8],0 / mov [ecx],eax 存储顺序与 call 清理调度差）、0x4A35CF（wcscpy_s 参数寄存器分配 ecx/esi 交换）、0x4A468D（0x3FFFFFFF 溢出保护循环未复现）。
+- 证据：`evidence/B144-batch141rev.json`。

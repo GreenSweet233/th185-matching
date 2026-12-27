@@ -622,6 +622,13 @@ def main():
         "0x004A2E6B": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x004A518A": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x004A6E93": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch141Rev：6 个新匹配（高地址对象生命周期/引用计数/标志位辅助）
+        "0x004A4078": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A4135": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A4ABA": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A4C16": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A6B7E": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A90D4": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：
