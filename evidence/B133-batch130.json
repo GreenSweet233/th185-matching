@@ -1,0 +1,65 @@
+{
+ "_comment": "第 254 轮 Batch130：5 个新函数逐字节匹配（P1 564→569）。",
+ "date": "2026-12-27",
+ "round": 254,
+ "batch": "Batch130",
+ "result": {
+  "new_addresses": 5,
+  "new_bytes": 405,
+  "p1_before": 564,
+  "p1_after": 569,
+  "p1_total": 569,
+  "binary_coverage": "569/1675 = 33.9701%",
+  "compare": "569/569 functions match",
+  "g2plus": "51/51 PASS"
+ },
+ "addresses": [
+  {
+   "va": "0x0049C109",
+   "length": 72,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "Switch130::stepA"
+  },
+  {
+   "va": "0x0049C151",
+   "length": 72,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "Switch130::stepB"
+  },
+  {
+   "va": "0x004A100C",
+   "length": 75,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
+   "function": "lookup_cb_12_130"
+  },
+  {
+   "va": "0x004A0EB0",
+   "length": 93,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
+   "function": "dispatch9_a_130"
+  },
+  {
+   "va": "0x004A1057",
+   "length": 93,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
+   "function": "dispatch9_b_130"
+  }
+ ],
+ "key_findings": [
+  "49C109/49C151 为 mode==1 先调 pre()，再对 +0x18 子对象 eval() 结果做 switch(1->ha,2->hb,else false)；必须用 switch 才生成目标 sub eax,1 / sub eax,1 链，用 if(r==1)/if(r==2) 会生成 cmp+je 布局。",
+  "4A100C 为 id=0x12 的 3 参 stdcall CFG 包装；无回调时尾调 2 参导入 0x4AF1B4。",
+  "4A0EB0/4A1057 为 9 参 stdcall CFG 包装：有回调则 p(a1..a9)；否则按 7 个栈参调 0x4A10B4 再把结果交给导入 0x4AF0F0/0x4AF0EC。调用点按 callee 清 7 参（28B）编译，helper 必须声明为 7 参 stdcall 才不插 add esp。",
+  "G4 曾因形参名 a1..a9 触发 bad_name_short（18 项）+ 批量改名误伤 sub_4a10b4 导致 parse_error；改名为 arg1..arg9 并恢复 helper 名后 G4/P1 均 PASS。"
+ ],
+ "gates": {
+  "P1": "PASS 569/569",
+  "G1": "PASS (definitions 473, instances 495, conflicts 0)",
+  "G2": "INCOMPLETE 569/1675 = 33.9701% (witness_items 667, witnessless 0)",
+  "G3": "PASS (569 functions, 0 failures)",
+  "G4": "PASS (files 263, violations 0)",
+  "G5": "INCOMPLETE (perturbation PASS P1 569/569, files 263, local_renames 334, literal_constexpr 1280)",
+  "G6": "PASS (569 funcs 8953 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+  "G2plus": "PASS 51/51",
+  "compare": "569/569"
+ }
+}

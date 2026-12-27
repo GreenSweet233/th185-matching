@@ -3039,3 +3039,22 @@ v142/v143 尝试 94-150B：
 
 - 回归：P1 564/564；G2 564/1675=33.6716%（witness_items 662，witnessless 0）；G3 PASS（564/0）；G4 PASS（files 261，违规 0）；G5 扰动 PASS 564/564（多优化级 harness 未执行，保持 INCOMPLETE）；G6 PASS（564 函数 8803 指令 0 分歧）；G2+ 51/51；compare 564/564。
 - 证据：`evidence/B132-batch129.json`。
+
+
+---
+
+## 2026-12-27 第 254 轮：Batch130 新增 5 个 MATCH（P1 564→569）
+
+| 地址 | 长度 | 函数（inferred） | flags | 关键点 |
+|---|---:|---|---|---|
+| `0x0049C109` | 72 | `Switch130::stepA` | O1hp | mode==1 先 preA()；switch(sub.evalA()) case1 ha1 / case2 ha2 / default false |
+| `0x0049C151` | 72 | `Switch130::stepB` | O1hp | 同型 B：preB / evalB / hb1 / hb2 |
+| `0x004A100C` | 75 | `lookup_cb_12_130` | O1hp + `/guard:cf` | id=0x12 三参 stdcall 回调；无回调尾调 2 参导入 0x4AF1B4 |
+| `0x004A0EB0` | 93 | `dispatch9_a_130` | O1hp + `/guard:cf` | 9 参 CFG 包装；fallback 7 栈参调 0x4A10B4 → 导入 0x4AF0F0 |
+| `0x004A1057` | 93 | `dispatch9_b_130` | O1hp + `/guard:cf` | 同型 B：getter 0x4A0C93、导入 0x4AF0EC |
+
+- 49C109/49C151 必须写 `switch(sub.eval()) { case 1: ... case 2: ... }` 才生成 `sub eax,1; je; sub eax,1; je`；写成两个 if 会生成 `cmp eax,1; jne` 布局。
+- 4A0EB0/4A1057 的 fallback 调用按 7 个栈参数编译（callee 清 28 字节），因此 helper 声明也必须为 7 参 stdcall，否则编译器会在调用后插 `add esp` 与目标不符。
+- G4 修复记录：Batch130 首版形参 a1..a9 触发 `bad_name_short`（18 项），同时批量替换误伤 `sub_4a10b4` 导致 parse_error；改名 `arg1..arg9` 并恢复 helper 名后 G4=0 违规、P1 569/569。
+- 回归：P1 569/569；G1 PASS（473/495/0）；G2 569/1675=33.9701%（witness_items 667，witnessless 0）；G3 PASS（569/0）；G4 PASS（files 263，违规 0）；G6 PASS（569 函数 8953 指令 0 分歧）；G2+ 51/51；compare 569/569；G5 扰动 PASS 569/569（多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B133-batch130.json`。

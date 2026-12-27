@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（第 253 轮 Batch129：P1 564/564；G2 564/1675 = 33.67%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-27（第 254 轮 Batch130：P1 569/569；G2 569/1675 = 33.97%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,32 @@
 
 ## 一、一句话现状
 
-**564 个唯一函数地址全部有源码，且 564 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 564 / 1675（33.67%）。**
+**569 个唯一函数地址全部有源码，且 569 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 569 / 1675（33.97%）。**
 
 ```
-P1        564 / 564  = 100%
-compare   564 / 564  OK
-G1         PASS（468 definitions / 490 instances）
-G3         PASS（564 functions, 0 failures）
+P1        569 / 569  = 100%
+compare   569 / 569  OK
+G1         PASS（473 definitions / 495 instances）
+G3         PASS（569 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（564 / 1675 = 33.67%，witnessless=0）
+G2         INCOMPLETE（569 / 1675 = 33.97%，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 564/564；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：564 函数 8803 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 569/569；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：569 函数 8953 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 254 轮（Batch130，+5 个地址，P1 564 → 569）
+
+| 地址 | 长度 | flags | 关键点 |
+|---|---:|---|---|
+| `0x49C109`/`0x49C151` | 72 | O1hp | mode==1 先 pre；switch(sub.eval()) case1/case2 |
+| `0x4A100C` | 75 | O1hp + `/guard:cf` | id=0x12 三参 CFG 回调；无则尾调 2 参导入 |
+| `0x4A0EB0`/`0x4A1057` | 93 | O1hp + `/guard:cf` | 9 参 CFG 包装；fallback 7 栈参调 0x4A10B4 |
+
+- 回归：P1 569/569；G1 PASS（473/495/0）；G2 569/1675=33.9701%（witness_items 667，witnessless=0）；G3 PASS（569/0）；G4 PASS（files 263，违规 0）；G6 PASS（569 函数 8953 指令 0 分歧）；compare 569/569；G2+ 51/51；G5 扰动 PASS 569/569（多优化级 harness 仍未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B133-batch130.json`；留档：`ledger/unresolved.md` 第 254 轮。
+
 
 ### 第 253 轮（Batch129，+4 个地址，P1 560 → 564）
 

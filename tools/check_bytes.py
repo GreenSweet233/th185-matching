@@ -562,6 +562,12 @@ def main():
         "0x0049C0C7": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x00495F50": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x004A51F0": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch130：5 个新匹配（switch 成员分派 2 + CFG 回调包装 3）
+        "0x0049C109": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049C151": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A100C": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
+        "0x004A0EB0": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
+        "0x004A1057": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：

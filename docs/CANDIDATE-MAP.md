@@ -1325,3 +1325,15 @@ unmatched   1111（尚无 //@witness）
 ```
 
 - Batch129 新增 4 个地址（P1 560→564，二进制覆盖 33.67%）；证据 `evidence/B132-batch129.json`。
+
+---
+
+## 2026-12-27 第 254 轮更新（Batch130 之后）
+
+```
+targets     1675
+known        569（//@witness 已声明 = P1 目标；569/569 MATCH）
+unmatched   1106（尚无 //@witness）
+```
+
+- Batch130 新增 5 个地址（P1 564→569，二进制覆盖 33.97%）；证据 `evidence/B133-batch130.json`。
