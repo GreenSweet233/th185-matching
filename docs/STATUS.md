@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（第 254 轮 Batch130：P1 569/569；G2 569/1675 = 33.97%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-27（第 255 轮 Batch131：P1 571/571；G2 571/1675 = 34.09%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,31 @@
 
 ## 一、一句话现状
 
-**569 个唯一函数地址全部有源码，且 569 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 569 / 1675（33.97%）。**
+**571 个唯一函数地址全部有源码，且 571 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 571 / 1675（34.09%）。**
 
 ```
-P1        569 / 569  = 100%
-compare   569 / 569  OK
+P1        571 / 571  = 100%
+compare   571 / 571  OK
 G1         PASS（473 definitions / 495 instances）
-G3         PASS（569 functions, 0 failures）
+G3         PASS（571 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（569 / 1675 = 33.97%，witnessless=0）
+G2         INCOMPLETE（571 / 1675 = 34.09%，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 569/569；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：569 函数 8953 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 571/571；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：571 函数 9019 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 255 轮（Batch131，+2 个地址，P1 569 → 571）
+
+| 地址 | 长度 | flags | 关键点 |
+|---|---:|---|---|
+| `0x4A8D69` | 75 | O1hp | 两个 helper 后用 0x4A8D4C 产出的 int[2] 比较，不等返回 1 |
+| `0x4A8DB4` | 77 | O1hp | 写 out，tmp[0]|=0x1F 后交 0x4A8D69 校验，成功调 0x4A4D0D 返回 0 |
+
+- 回归：P1 571/571；G1 PASS（473/495/0）；G2 571/1675=34.0896%（witness_items 669，witnessless=0）；G3 PASS（571/0）；G4 PASS（files 265，违规 0）；G6 PASS（571 函数 9019 指令 0 分歧）；compare 571/571；G2+ 51/51；G5 扰动 PASS 571/571（多优化级 harness 仍未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B134-batch131.json`；留档：`ledger/unresolved.md` 第 255 轮。
+
 
 ### 第 254 轮（Batch130，+5 个地址，P1 564 → 569）
 

@@ -568,6 +568,9 @@ def main():
         "0x004A100C": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
         "0x004A0EB0": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
         "0x004A1057": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
+        # ★ Batch131：2 个新匹配（双 int 结果校验 / 哨兵生成校验）
+        "0x004A8D69": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A8DB4": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：

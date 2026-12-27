@@ -3058,3 +3058,17 @@ v142/v143 尝试 94-150B：
 - G4 修复记录：Batch130 首版形参 a1..a9 触发 `bad_name_short`（18 项），同时批量替换误伤 `sub_4a10b4` 导致 parse_error；改名 `arg1..arg9` 并恢复 helper 名后 G4=0 违规、P1 569/569。
 - 回归：P1 569/569；G1 PASS（473/495/0）；G2 569/1675=33.9701%（witness_items 667，witnessless 0）；G3 PASS（569/0）；G4 PASS（files 263，违规 0）；G6 PASS（569 函数 8953 指令 0 分歧）；G2+ 51/51；compare 569/569；G5 扰动 PASS 569/569（多优化级 harness 未执行，保持 INCOMPLETE）。
 - 证据：`evidence/B133-batch130.json`。
+
+
+---
+
+## 2026-12-27 第 255 轮：Batch131 新增 2 个 MATCH（P1 569→571）
+
+| 地址 | 长度 | 函数（inferred） | flags | 关键点 |
+|---|---:|---|---|---|
+| `0x004A8D69` | 75 | `check_pair_131` | O1hp | 用输入两个 int 调 helper，再让 0x4A8D4C 产出两个 int 并比较；不等返回 1 |
+| `0x004A8DB4` | 77 | `make_and_check_131` | O1hp | 取两个 int 写 out；tmp[0]|=0x1F 后交 0x4A8D69 校验；成功调 0x4A4D0D 返回 0 |
+
+- 局部结果数组必须写 `int tmp[2] = {0,0}` 才会生成 `and [ebp-8],0 / and [ebp-4],0` 的 /O1 初始化形状。
+- 回归：P1 571/571；G1 PASS（473/495/0）；G2 571/1675=34.0896%（witness_items 669，witnessless 0）；G3 PASS（571/0）；G4 PASS（files 265，违规 0）；G6 PASS（571 函数 9019 指令 0 分歧）；G2+ 51/51；compare 571/571；G5 扰动 PASS 571/571（多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B134-batch131.json`。

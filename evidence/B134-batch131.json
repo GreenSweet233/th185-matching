@@ -1,0 +1,45 @@
+{
+ "_comment": "第 255 轮 Batch131：2 个新函数逐字节匹配（P1 569→571）。",
+ "date": "2026-12-27",
+ "round": 255,
+ "batch": "Batch131",
+ "result": {
+  "new_addresses": 2,
+  "new_bytes": 152,
+  "p1_before": 569,
+  "p1_after": 571,
+  "p1_total": 571,
+  "binary_coverage": "571/1675 = 34.0896%",
+  "compare": "571/571 functions match",
+  "g2plus": "51/51 PASS"
+ },
+ "addresses": [
+  {
+   "va": "0x004A8D69",
+   "length": 75,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "check_pair_131"
+  },
+  {
+   "va": "0x004A8DB4",
+   "length": 77,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "make_and_check_131"
+  }
+ ],
+ "key_findings": [
+  "4A8D69 先以 p[0]/p[1] 调 0x4A7353/0x4A73BB，再用局部 int[2]={0,0} 接 0x4A8D4C 输出并逐一比较；不等或失败返回 1。",
+  "4A8DB4 用局部 int[2] 接 0x4A8D4C 输出并写入 out，然后把 tmp[0]|=0x1F 交给 0x4A8D69 校验，成功调 0x4A4D0D 返回 0。"
+ ],
+ "gates": {
+  "P1": "PASS 571/571",
+  "G1": "PASS (definitions 473, instances 495, conflicts 0)",
+  "G2": "INCOMPLETE 571/1675 = 34.0896% (witness_items 669, witnessless 0)",
+  "G3": "PASS (571 functions, 0 failures)",
+  "G4": "PASS (files 265, violations 0)",
+  "G5": "INCOMPLETE (perturbation PASS P1 571/571, files 265, local_renames 336, literal_constexpr 1305)",
+  "G6": "PASS (571 funcs 9019 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+  "G2plus": "PASS 51/51",
+  "compare": "571/571"
+ }
+}
