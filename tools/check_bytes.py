@@ -651,6 +651,33 @@ def main():
         # ★ Batch145：1 个新匹配（thiscall 尾转发）
         "0x004400B0": "/MT /O2 /GS- /Oy-",
         "0x0049EE23": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch141Rev：5 个新匹配（0x004A4C16 与 Batch142 重合，去重后保留 Batch142 实现）
+        "0x004A4078": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A4135": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A4ABA": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A6B7E": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A90D4": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch141Rev2：4 个新匹配（全局读屏障 / noreturn 尾跳 / malloc-free 薄封装）
+        "0x0049EE85": "/MT /O2 /GS- /Oy-",
+        "0x0049DF13": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x00493374": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049337F": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch141Rev3：2 个新匹配（空对象 this 调用的栈临时包装）
+        "0x0049E9AE": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A3CBB": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch141Rev4：1 个新匹配（全局标志初始化 + TEB/Interlocked 写回）
+        "0x004A11AF": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch141Rev5：2 个新匹配（尾跳薄封装 + PE 节表查找）
+        "0x0049007F": "/MT /O2 /GS- /Oy-",
+        "0x0048F71F": "/MT /O1 /GS- /Oy-",
+        # ★ Batch141Rev6：1 个新匹配（分配重试循环 + noreturn 失败分支）
+        "0x0048F6E1": "/MT /O1 /GS- /Oy-",
+        # ★ Batch141Rev7：1 个新匹配（FILETIME 转 time64）
+        "0x0049D2DD": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch141Rev8：1 个新匹配（__get_entropy cookie 熵源混合）
+        "0x004904B8": "/MT /O1 /GS- /Oy-",
+        # ★ Batch141Rev9：1 个新匹配（空对象 thiscall + 5 字段参数结构分发包装）
+        "0x004A402B": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：

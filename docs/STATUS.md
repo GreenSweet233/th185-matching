@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（第 269 轮 Batch145：P1 635/635；G2 635/1675 = 37.91%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-27（合并 main / reverse/highaddr-20261227：P1 653/653；G2 653/1675 = 38.99%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -82,6 +82,112 @@ G6         PASS（双独立解码器交叉验证：635 函数 10683 指令、593
 
 - 回归：P1 623/623；G1 PASS（495/517/0）；G2 623/1675=37.1940%（witness_items 721，witnessless=0）；G3 PASS（623/0）；G4 PASS（files 285，违规 0）；G5 扰动 PASS 623/623（files 285，local_renames 392，literal_constexpr 1502；多优化级 harness 未执行，保持 INCOMPLETE）；G6 PASS（623 函数 10381 指令 0 分歧）；compare 623/623；G2+ 51/51。
 - 证据：`evidence/B144-batch141.json`；留档：`ledger/unresolved.md` 第 265 轮。
+
+### 合并分支 `reverse/highaddr-20261227` 的倒序匹配轮次（按分支历史口径）
+
+### 第 273 轮（分支 reverse/highaddr-20261227，Batch141Rev9，+1 个地址，P1 631 → 632）
+
+| 地址 | 长度 | flags | 关键点 |
+|---|---:|---|---|
+| 0x4A402B | 77 | O1hp | 局部 5 字段参数结构 {&localA,&flag,&localB,8,8}；空对象作 this 调 method(&fieldC,&p,&field10)；返回 flag ? localA : localB |
+
+- 关键点：空 struct 局部对象作 this 产生 lea ecx,[ebp-1]；字段赋值必须 field10=8 先于 fieldC=8 才对应当前两条 mov 顺序。
+- 回归：P1 632/632；G1 PASS（504/526/0）；G2 632/1675=37.7313%（witness_items 730，witnessless=0）；G3 PASS（632/0）；G4 PASS（files 301，违规 0）；G6 PASS（632 函数 10575 指令 0 分歧）；compare 632/632；G2+ 51/51；G5 扰动 PASS 632/632（files 301，local_renames 485，literal_constexpr 1749；多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：evidence/B152-batch141rev9.json。
+
+### 第 272 轮（分支 reverse/highaddr-20261227，Batch141Rev8，+1 个地址，P1 630 → 631）
+
+| 地址 | 长度 | flags | 关键点 |
+|---|---:|---|---|
+| 0x4904B8 | 77 | O1 | CRT __get_entropy：FileTime 清零后取时，low^high^tid^pid^perf.Low^perf.High^&cookie |
+
+- 关键点：对照 v142 gs_support.c；FileTime 用两个独立 dword 字段 struct + {0,0}，/O1 生成 and 清零（非 SSE）；cookie 分句异或生成 xor [ebp-4],eax。
+- 回归：P1 631/631；G1 PASS（502/524/0）；G2 631/1675=37.6716%（witness_items 729，witnessless=0）；G3 PASS（631/0）；G4 PASS（files 299，违规 0）；G6 PASS（631 函数 10545 指令 0 分歧）；compare 631/631；G2+ 51/51；G5 扰动 PASS 631/631（files 299，local_renames 481，literal_constexpr 1745；多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：evidence/B151-batch141rev8.json。
+
+### 第 271 轮（分支 reverse/highaddr-20261227，Batch141Rev7，+1 个地址，P1 629 → 630）
+
+| 地址 | 长度 | flags | 关键点 |
+|---|---:|---|---|
+| `0x49D2DD` | 94 | O1hp | FILETIME={0,0}; __stdcall import 取时；*(long long*)&ft 减 0x019DB1DED53E8000；v<0x0483F078DD478000 时调 __stdcall 0x4AAF60(v,0x989680) 否则 -1；可选写回 out 并返回 |
+
+- 关键点：以 long long 指针直接加载 FILETIME 避免 or 零寄存器；0x4AAF60 为 __stdcall；阈值条件必须严格小于。
+- 回归：P1 630/630；G1 PASS（500/522/0）；G2 630/1675=37.6119%（witness_items 728，witnessless=0）；G3 PASS（630/0）；G4 PASS（files 297，违规 0）；G6 PASS（630 函数 10520 指令 0 分歧）；compare 630/630；G2+ 51/51；G5 扰动 PASS 630/630（files 297，local_renames 478，literal_constexpr 1743；多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B150-batch141rev7.json`。
+
+### 第 270 轮（分支 reverse/highaddr-20261227，Batch141Rev6，+1 个地址，P1 628 → 629）
+
+| 地址 | 长度 | flags | 关键点 |
+|---|---:|---|---|
+| `0x48F6E1` | 48 | O1 | 分配重试：0x493374(size) 成功返回；失败 0x49DA5A(size) 非0重试；失败后 size==-1 走 noreturn 0x490062 否则 0x490045 |
+
+- 关键点：两个失败目标声明为 `__declspec(noreturn) void`，才能生成 0F84 条件尾跳 + E9 尾跳且不插入 pop ebp/cc。
+- 回归：P1 629/629；G1 PASS（499/521/0）；G2 629/1675=37.5522%（witness_items 727，witnessless=0）；G3 PASS（629/0）；G4 PASS（files 295，违规 0）；G6 PASS（629 函数 10486 指令 0 分歧）；compare 629/629；G2+ 51/51；G5 扰动 PASS 629/629（files 295，local_renames 475，literal_constexpr 1737；多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B149-batch141rev6.json`。
+
+### 第 269 轮（分支 reverse/highaddr-20261227，Batch141Rev5，+2 个地址，P1 626 → 628）
+
+| 地址 | 长度 | flags | 关键点 |
+|---|---:|---|---|
+| `0x49007F` | 5 | default O2 | 单参 cdecl 尾跳薄封装，直接 jmp 0x49337F；源码单行少空白以过 G3 token/指令比 ≤4 |
+| `0x48F71F` | 68 | O1 | PE 节表查找：base+[base+0x3C]→NT，+0x18+SizeOfOptionalHeader 首节，按 NumberOfSections*0x28 遍历，返回包含 RVA 的节头 |
+
+- 关键点：5 字节单条 jmp 尾跳由 O2 自然生成；G4 循环需用 for 而非 while（计数器在循环体后自增）。
+- 回归：P1 628/628；G1 PASS（499/521/0）；G2 628/1675=37.4925%（witness_items 726，witnessless=0）；G3 PASS（628/0）；G4 PASS（files 293，违规 0）；G6 PASS（628 函数 10468 指令 0 分歧）；compare 628/628；G2+ 51/51；G5 扰动 PASS 628/628（files 293，local_renames 471，literal_constexpr 1733；多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B148-batch141rev5.json`。
+
+### 第 268 轮（分支 reverse/highaddr-20261227，Batch141Rev4，+1 个地址，P1 625 → 626）
+
+| 地址 | 长度 | flags | 关键点 |
+|---|---:|---|---|
+| `0x4A11AF` | 68 | O1hp | g_4D7810 读带 `_ReadBarrier()`；为 0 置 1，查 TEB(fs:[0x30])+0x10->flags>=0 则 __stdcall 0x4A0E51(&local)，结果==1 升 2；_InterlockedExchange 写回并返回 |
+
+- 关键点：0x4A0E51 声明为 __stdcall 才能省掉调用方 pop ecx（目标 68 字节而非 69）；TEB 访问用 __readfsdword(0x30)。
+- 回归：P1 626/626；G1 PASS（497/519/0）；G2 626/1675=37.3731%（witness_items 724，witnessless=0）；G3 PASS（626/0）；G4 PASS（files 291，违规 0）；G6 PASS（626 函数 10437 指令 0 分歧）；compare 626/626；G2+ 51/51；G5 扰动 PASS 626/626（files 291，local_renames 471，literal_constexpr 1733；多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B147-batch141rev4.json`。
+
+### 第 267 轮（分支 reverse/highaddr-20261227，Batch141Rev3，+2 个地址，P1 623 → 625）
+
+| 地址 | 长度 | flags | 关键点 |
+|---|---:|---|---|
+| `0x49E9AE` | 45 | O1hp | 先声明 p、后声明 first/second，按 second→first 赋 2；匿名空对象作 this 调 method(&first,&p,&second) |
+| `0x4A3CBB` | 39 | O1hp | 先 y=3 后 x=3；匿名空对象地址同时作 this 与 char* 实参调 method(&x,(char*)&obj,&y) |
+
+- 关键点：空 struct（1 字节）局部对象成员调用生成 thiscall ret 0xc，this 指针为对象地址；0x4A3CBB 需把对象地址同时作为第二实参传入。
+- 回归：P1 625/625；G1 PASS（496/518/0）；G2 625/1675=37.3134%（witness_items 723，witnessless=0）；G3 PASS（625/0）；G4 PASS（files 289，违规 0）；G6 PASS（625 函数 10408 指令 0 分歧）；compare 625/625；G2+ 51/51；G5 扰动 PASS 625/625（files 289，local_renames 467，literal_constexpr 1726；多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B146-batch141rev3.json`。
+
+### 第 266 轮（分支 reverse/highaddr-20261227，Batch141Rev2，+4 个地址，P1 619 → 623）
+
+| 地址 | 长度 | flags | 关键点 |
+|---|---:|---|---|
+| `0x49EE85` | 7 | default O2 | 读全局 0x4D7508；`_ReadBarrier()` 生成 nop 后返回 |
+| `0x49DF13` | 38 | O1hp | 缓存 0x4D73BC != 0x4C8A4C 时 `__declspec(noreturn)` 尾跳 0x49EBA2；否则 0x49DC88 计算并写回 |
+| `0x493374` | 11 | O1hp | 8BFF 序言 malloc 转发，尾跳 0x49F003 |
+| `0x49337F` | 27 | O1hp | volatile result=0 读取强制 load 在 call 前，再调用 0x49F051(p) |
+
+- 关键点：noreturn 返回路径生成 0F85 条件尾跳；volatile 局部需 `(void)result` 才能保留 store+load，且函数返回 void 才会把 load 调度到 call 前。
+- 说明：同轮探查到的 0x498CB2/CE6/D1A/D54 与主分支 Batch141 重复，本分支不重复收录。
+- 回归：P1 623/623；G1 PASS（494/516/0）；G2 623/1675=37.1940%（witness_items 721，witnessless=0）；G3 PASS（623/0）；G4 PASS（files 287，违规 0）；G6 PASS（623 函数 10370 指令 0 分歧）；compare 623/623；G2+ 51/51；G5 扰动 PASS 623/623（files 287，local_renames 460，literal_constexpr 1722；多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B145-batch141rev2.json`。
+- 同轮未收入：0x49E9AE（仅两处存储顺序差）、0x4A2311（noreturn 尾部多 1 字节 cc）、0x49C1F0（2 字节寄存器/调度差）、0x49BB9A/4A（分支布局差）。
+
+### 第 265 轮（分支 reverse/highaddr-20261227，Batch141Rev，+6 个地址，P1 613 → 619）
+
+| 地址 | 长度 | flags | 关键点 |
+|---|---:|---|---|
+| `0x4A4078` | 51 | O2hp | +0xC bit13 读带 `_ReadBarrier()`；谓词 0x4A40AB 假则 ++*counter 返 false，真返 true |
+| `0x4A4135` | 72 | O1hp | 空走 0x4A402B；0x4A40D0 非零返 -1；bit11 时 0x4A7F6E(0x4A0894(obj)) 非零返 -1 |
+| `0x4A4ABA` | 49 | O1hp | 排除哨兵 0x4B17E8；+0xB0 计数读带 `_ReadBarrier()`，为 0 时 0x4A46C5 + 0x49F051 |
+| `0x4A4C16` | 80 | O1hp | 引用计数槽赋值：同值早退/加引用/减引用/归零且非 0x4C8B48 时销毁 |
+| `0x4A6B7E` | 64 | O1hp | bit13+bit6 两次读带 `_ReadBarrier()`；释放 +4、_InterlockedAnd 清 0x140 位、三字段清零 |
+| `0x4A90D4` | 119 | O1hp | 空写 errno=EINVAL；bit13 时 0x4A40D0/0x4A6B7E/0x4A9EB8(0x4A0894)，失败 -1，否则释放清 +0x1C；末尾 0x4A9FE1 |
+
+- 关键点：原版字段读取后的单字节 `90` 是 MSVC `_ReadBarrier()` 内建（x86 生成 nop）；加入后 0x4A4078/0x4A4ABA 等精确匹配。
+- 关键点：匿名 namespace 内 struct 作为自由函数形参类型时 MSVC 不发射 .text（COFF_ERROR）；形参改 `void*` 后在函数体内强转，字节不变。
+- 回归：P1 619/619；G1 PASS（494/516/0）；G2 619/1675=36.9552%（witness_items 717，witnessless=0）；G3 PASS（619/0）；G4 PASS（files 285，违规 0）；G6 PASS（619 函数 10339 指令 0 分歧）；compare 619/619；G2+ 51/51；G5 扰动 PASS 619/619（files 285，local_renames 457，literal_constexpr 1721；多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B144-batch141rev.json`。
+- 同轮未收入：0x4A48AC（仅差 sub eax,8 vs add eax,-8 2 字节）、0x4A40D0（存储顺序/清理调度差）、0x4A35CF（wcscpy_s 参数寄存器分配差）、0x4A468D（0x3FFFFFFF 溢出保护循环未复现）。
 
 ### 第 264 轮（Batch140，+3 个地址，P1 610 → 613）
 

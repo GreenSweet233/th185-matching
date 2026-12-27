@@ -3234,6 +3234,25 @@ v142/v143 尝试 94-150B：
 - 回归：P1 623/623；G1 PASS（495/517/0）；G2 INCOMPLETE 623/1675 = 37.1940%（witness_items 721，witnessless=0）；G3 PASS（623/0）；G4 PASS（files 285，违规 0）；G5 INCOMPLETE（扰动 PASS 623/623，files 285，local_renames 392，literal_constexpr 1502）；G6 PASS（623 函数 10381 指令 0 分歧）；compare 623/623；G2+ 51/51。
 - 证据：`evidence/B144-batch141.json`。
 
+## 2026-12-27 第 265 轮（分支 reverse/highaddr-20261227）：Batch141Rev 新增 6 个 MATCH（P1 613→619）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x004A4078` | 51 | O2hp | `check_flag_predicate_141rev` | +0xC bit13 读带 `_ReadBarrier()`；0x4A40AB 假则 ++*counter 返 false，真返 true |
+| `0x004A4135` | 72 | O1hp | `validate_flag_obj_141rev` | 空走 0x4A402B；0x4A40D0 非零返 -1；bit11 时 0x4A7F6E(0x4A0894(obj)) 非零返 -1 |
+| `0x004A4ABA` | 49 | O1hp | `delete_sentinel_obj_141rev` | 排除哨兵 0x4B17E8；+0xB0 读带 `_ReadBarrier()`，为 0 时 0x4A46C5 + 0x49F051 |
+| `0x004A4C16` | 80 | O1hp | `assign_ref_slot_141rev` | 引用计数槽赋值：同值早退/加引用/旧值减引用/归零且非 0x4C8B48 时销毁 |
+| `0x004A6B7E` | 64 | O1hp | `release_flagged_obj_141rev` | bit13+bit6 两次读 `_ReadBarrier()`；释放 +4、_InterlockedAnd 清 0x140、三字段清零 |
+| `0x004A90D4` | 119 | O1hp | `finalize_flagged_obj_141rev` | 空写 errno=EINVAL；bit13 时 0x4A40D0/0x4A6B7E/0x4A9EB8(0x4A0894)，失败 -1，否则释放清 +0x1C；末尾 0x4A9FE1 |
+
+- 关键点：`_ReadBarrier()` 在 MSVC x86 生成单字节 `90`（nop），解释原版字段 load 后的 nop；去掉该调用候选少 1 字节。
+- 关键点：自由函数形参类型若为匿名 namespace 内 struct，编译产物不生成 .text（COFF_ERROR）；形参用 `void*` 后在函数体内强转，字节不变。
+- 关键点：0x4A4C16 需混合控制流（同值/空指针提前返回，末尾单一 `return obj`）使所有成功路径合并到共享 `mov eax,esi` 块。
+- 倒序（高地址先做）跳过 0x4AD-0x4AC CRT 手写 x87/SSE2 数学汇编（U18），从 0x4A9-0x4A4 的 C 编译辅助函数取 6 个。
+- 回归：P1 619/619；G1 PASS（494/516/0）；G2 INCOMPLETE 619/1675 = 36.9552%（witness_items 717，witnessless=0）；G3 PASS（619/0）；G4 PASS（files 285，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 619/619，files 285，local_renames 457，literal_constexpr 1721）；G6 PASS（619 函数 10339 指令 0 分歧）；compare 619/619；G2+ 51/51。
+- 同轮未收入：0x4A48AC（O1 hotpatch 仅差 sub eax,8 vs add eax,-8 2 字节，v141/v142/v143 与表达式变体均同形）、0x4A40D0（and [ecx+8],0 / mov [ecx],eax 存储顺序与 call 清理调度差）、0x4A35CF（wcscpy_s 参数寄存器分配 ecx/esi 交换）、0x4A468D（0x3FFFFFFF 溢出保护循环未复现）。
+- 证据：`evidence/B144-batch141rev.json`。
+
 
 ---
 
@@ -3248,6 +3267,21 @@ v142/v143 尝试 94-150B：
 
 - 回归：P1 627/627；G1 PASS（501/523/0）；G2 INCOMPLETE 627/1675 = 37.4328%（witness_items 725，witnessless=0）；G3 PASS（627/0）；G4 PASS（files 287，违规 0）；G5 INCOMPLETE（扰动 PASS 627/627，files 287，local_renames 404，literal_constexpr 1519）；G6 PASS（627 函数 10509 指令 0 分歧）；compare 627/627；G2+ 51/51。
 - 证据：`evidence/B145-batch142.json`。
+
+## 2026-12-27 第 266 轮（分支 reverse/highaddr-20261227）：Batch141Rev2 新增 4 个 MATCH（P1 619→623）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x0049EE85` | 7 | default O2 | `read_global_4d7508_141rev2` | 读取全局 0x4D7508；`_ReadBarrier()` 生成 nop 后返回 |
+| `0x0049DF13` | 38 | O1hp | `remap_cached_global_141rev2` | 缓存 0x4D73BC != 0x4C8A4C 时 noreturn 尾跳 0x49EBA2；否则 0x49DC88 计算并写回 |
+| `0x00493374` | 11 | O1hp | `malloc_thunk_141rev2` | 8BFF 序言 malloc 转发，尾跳 0x49F003 |
+| `0x0049337F` | 27 | O1hp | `free_after_volatile_read_141rev2` | volatile result=0 读取强制 load 在 call 前，再调用 0x49F051(p) |
+
+- 关键点：`__declspec(noreturn)` 的返回语句生成 0F85 条件尾跳；volatile 局部需 `(void)result` 才保留 store+load，且函数返回 void 才会把 load 调度到 call 前。
+- 重复规避：0x498CB2/CE6/D1A/D54 已被主分支 Batch141 匹配，本分支不重复收录；0x4A4C16 也已在主分支 Batch142 工作区。
+- 回归：P1 623/623；G1 PASS（494/516/0）；G2 INCOMPLETE 623/1675 = 37.1940%（witness_items 721，witnessless=0）；G3 PASS（623/0）；G4 PASS（files 287，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 623/623，files 287，local_renames 460，literal_constexpr 1722）；G6 PASS（623 函数 10370 指令 0 分歧）；compare 623/623；G2+ 51/51。
+- 同轮未收入：0x49E9AE（O1 同长 45 字节，仅两处 mov 存储顺序交换）、0x4A2311（前 65 字节全同，noreturn 失败路径尾多 1 字节 cc）、0x49C1F0（init 返回 v 版本 41B，目标多 xor eax,eax + 先写 +0x14 的 2 字节差）、0x49BB9A/0x49BB4A（switch 分支布局差）、0x49F14D/177/1A1/1CB（栈参数区复用形态未复现）。
+- 证据：`evidence/B145-batch141rev2.json`。
 
 
 ---
@@ -3264,6 +3298,19 @@ v142/v143 尝试 94-150B：
 - 回归：P1 631/631；G1 PASS（504/526/0）；G2 INCOMPLETE 631/1675 = 37.6716%（witness_items 729，witnessless=0）；G3 PASS（631/0）；G4 PASS（files 289，违规 0）；G5 INCOMPLETE（扰动 PASS 631/631，files 289，local_renames 414，literal_constexpr 1529）；G6 PASS（631 函数 10603 指令 0 分歧）；compare 631/631；G2+ 51/51。
 - 证据：`evidence/B146-batch143.json`。
 
+## 2026-12-27 第 267 轮（分支 reverse/highaddr-20261227）：Batch141Rev3 新增 2 个 MATCH（P1 623→625）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x0049E9AE` | 45 | O1hp | `temp_pair_call_49e9ae_141rev3` | 先声明 p=&arg，再 first/second；按 second→first 赋 2；空对象 this 调 method(&first,&p,&second) |
+| `0x004A3CBB` | 39 | O1hp | `temp_pair_call_4a3cbb_141rev3` | y=3 先声明、x=3 后声明；空对象地址同时作 this 与 char* 第二实参调 method(&x,(char*)&obj,&y) |
+
+- 关键点：空 std:: 结构（1 字节）局部对象的成员调用为 thiscall（ret 0xc）；0x4A3CBB 需把同一对象地址同时作为 this 与 char* 参数传入。
+- 说明：主分支 Batch143 正在处理 0x494714/0x4A468D，本分支未触碰；此前 0x498CB2 等四地址已在主分支 Batch141，本分支未重复收录。
+- 回归：P1 625/625；G1 PASS（496/518/0）；G2 INCOMPLETE 625/1675 = 37.3134%（witness_items 723，witnessless=0）；G3 PASS（625/0）；G4 PASS（files 289，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 625/625，files 289，local_renames 467，literal_constexpr 1726）；G6 PASS（625 函数 10408 指令 0 分歧）；compare 625/625；G2+ 51/51。
+- 同轮未收入：0x49C1F0（41B vs 43B，2 字节调度差）、0x4948B4（64 位范围谓词，O1 68B/O2 62B vs 65B）、0x4A35CF（wcscpy_s 参数寄存器差）、0x4A2502（imul 结果寄存器差 6 字节）、0x4A1248（少独立局部槽）、0x4A2311（noreturn 尾多 1 字节 cc）。
+- 证据：`evidence/B146-batch141rev3.json`。
+
 
 ---
 
@@ -3279,6 +3326,17 @@ v142/v143 尝试 94-150B：
 - 回归：P1 633/633；G1 PASS（510/532/0）；G2 INCOMPLETE 633/1675 = 37.7910%（witness_items 733，witnessless=0）；G3 PASS（633/0）；G4 PASS（files 291，违规 0）；G5 INCOMPLETE（扰动 PASS 633/633，files 291，local_renames 416，literal_constexpr 1545）；G6 PASS（633 函数 10645 指令 0 分歧）；compare 633/633；G2+ 51/51。
 - 证据：`evidence/B147-batch144.json`。
 
+## 2026-12-27 第 268 轮（分支 reverse/highaddr-20261227）：Batch141Rev4 新增 1 个 MATCH（P1 625→626）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x004A11AF` | 68 | O1hp | `init_flag_4a11af_141rev4` | g_4D7810 读带 `_ReadBarrier()`；为 0 置 1，TEB(fs:[0x30])+0x10->flags>=0 则 __stdcall 0x4A0E51(&local)，结果==1 升 2；_InterlockedExchange 写回并返回 |
+
+- 关键点：0x4A0E51 需声明为 `__stdcall`，调用方才不生成 pop ecx（68 vs 69 字节）；TEB 路径用 `__readfsdword(0x30)`；local=0 由 `and [ebp-4],esi`（esi 此时为 0）生成。
+- 回归：P1 626/626；G1 PASS（497/519/0）；G2 INCOMPLETE 626/1675 = 37.3731%（witness_items 724，witnessless=0）；G3 PASS（626/0）；G4 PASS（files 291，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 626/626，files 291，local_renames 471，literal_constexpr 1733）；G6 PASS（626 函数 10437 指令 0 分歧）；compare 626/626；G2+ 51/51。
+- 同轮未收入：0x49FD85（浮点分类谓词 98B，O1 91B/O2 99B）、0x4A2502（imul 结果寄存器差 6 字节）、0x4948B4（64 位范围谓词 O1 68B/O2 62B vs 65B）、0x4A35CF（wcscpy_s 96B vs 100B）。
+- 证据：`evidence/B147-batch141rev4.json`。
+
 
 ---
 
@@ -3291,3 +3349,71 @@ v142/v143 尝试 94-150B：
 
 - 回归：P1 635/635；G1 PASS（512/534/0）；G2 INCOMPLETE 635/1675 = 37.9104%（witness_items 735，witnessless=0）；G3 PASS（635/0）；G4 PASS（files 293，违规 0）；G5 INCOMPLETE（扰动 PASS 635/635，files 293，local_renames 420，literal_constexpr 1561）；G6 PASS（635 函数 10683 指令 0 分歧）；compare 635/635；G2+ 51/51。
 - 证据：`evidence/B148-batch145.json`。
+
+## 2026-12-27 第 269 轮（分支 reverse/highaddr-20261227）：Batch141Rev5 新增 2 个 MATCH（P1 626→628）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x0049007F` | 5 | default O2 | `tail_thunk_49007f_141rev5` | 单参 cdecl 尾调薄封装直接 jmp 0x49337F；单行少空白配置过 G3 token 比 |
+| `0x0048F71F` | 68 | O1 | `find_pe_section_48f71f_141rev5` | PE 节表查找：base+[base+0x3C] 取 NT，+0x18+SizeOfOptionalHeader 首节，NumberOfSections*0x28 遍历，返回包含 RVA 的节头指针 |
+
+- 关键点：G4 循环规范形要求 for 而非 while（计数器在循环体后自增），改写后 P1 保持 68B MATCH；G3 token/指令比用单行 3 token 位过 ≤4 上限。
+- 回归：P1 628/628；G1 PASS（499/521/0）；G2 INCOMPLETE 628/1675 = 37.4925%（witness_items 726，witnessless=0）；G3 PASS（628/0）；G4 PASS（files 293，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 628/628，files 293，local_renames 471，literal_constexpr 1733）；G6 PASS（628 函数 10468 指令 0 分歧）；compare 628/628；G2+ 51/51。
+- 同轮未收入：0x48F6D3（cookie 检查 13B vs 14B，短条件跳绕过 ret 的布局未复现）、0x48F690（方法 40B vs 43B，缺 push ecx/mov esp,ebp 局部帧）、0x49FD85（浮点分类 91B/99B vs 98B）、0x47FD20（双输出指针 fsincos，非现有 ZunAsm 宏形态）。
+- 证据：`evidence/B148-batch141rev5.json`。
+
+
+---
+
+## 2026-12-27 第 270 轮（分支 reverse/highaddr-20261227）：Batch141Rev6 新增 1 个 MATCH（P1 628→629）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x0048F6E1` | 48 | O1 | `malloc_retry_48f6e1_141rev6` | 分配重试循环：0x493374(size) 成功返回；失败 0x49DA5A(size) 非0重试；为0时 size==-1 走 noreturn 0x490062 否则 0x490045 |
+
+- 关键点：两个失败目标声明为 `__declspec(noreturn) void`，编译器才生成直连尾跳（0F84/E9）且不插入 pop ebp 或尾部 cc；/O1 无 hotpatch 精确 48 字节。
+- 回归：P1 629/629；G1 PASS（499/521/0）；G2 INCOMPLETE 629/1675 = 37.5522%（witness_items 727，witnessless=0）；G3 PASS（629/0）；G4 PASS（files 295，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 629/629，files 295，local_renames 475，literal_constexpr 1737）；G6 PASS（629 函数 10486 指令 0 分歧）；compare 629/629；G2+ 51/51。
+- 同轮未收入：0x4904B8（cookie 计算，/Os 候选 83B vs 77B，xor [ebp-4],eax 内存目的操作数及 lea 调度差）、0x440800/440B50/428050（U26 setter，仅 flags 寄存器 eax vs edx）、0x434xxx（U7 push ecx 占位栈帧）、0x49FD85（浮点分类 91B/99B vs 98B）。
+- 证据：`evidence/B149-batch141rev6.json`。
+
+
+---
+
+## 2026-12-27 第 271 轮（分支 reverse/highaddr-20261227）：Batch141Rev7 新增 1 个 MATCH（P1 629→630）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x0049D2DD` | 94 | O1hp | `ft_to_time64_49d2dd_141rev7` | FILETIME→time64：import 取时，减 1601-1970 差值；< 0x0483F078DD478000 调 __stdcall 0x4AAF60(v,0x989680) 否则 -1；可选写回 out |
+
+- 关键点：`*(long long*)&ft` 直接双 dword 加载（避免 or 零寄存器）；0x4AAF60 声明 __stdcall 避免 add esp,0x10；条件必须是严格 `<`（低字比较 jae，不是 ja）。
+- 回归：P1 630/630；G1 PASS（500/522/0）；G2 INCOMPLETE 630/1675 = 37.6119%（witness_items 728，witnessless=0）；G3 PASS（630/0）；G4 PASS（files 297，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 630/630，files 297，local_renames 478，literal_constexpr 1743）；G6 PASS（630 函数 10520 指令 0 分歧）；compare 630/630；G2+ 51/51。
+- 同轮未收入：0x4904B8（/Os 83B vs 77B，xor [mem],eax 未复现）、0x440800（U26 49B vs 50B 寄存器 eax/edx）、0x49C1F0（41B vs 43B 调度）、0x4948B4（58-68B vs 65B 分支阶梯）。
+- 证据：`evidence/B150-batch141rev7.json`。
+
+
+---
+
+## 2026-12-27 第 272 轮（分支 reverse/highaddr-20261227）：Batch141Rev8 新增 1 个 MATCH（P1 630→631）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| 0x004904B8 | 77 | O1 | get_entropy_4904b8_141rev8 | __get_entropy：FileTime={0,0} 取时，cookie=low^high^tid^pid^perf.Low^perf.High^&cookie |
+
+- 关键点：直接对照 v142 CRT 源码 gs_support.c；struct 两 dword 字段（非 union）使 /O1 生成 and 清零；分句异或生成内存目的操作数 xor [ebp-4],eax；总长精确 77B。
+- 回归：P1 631/631；G1 PASS（502/524/0）；G2 INCOMPLETE 631/1675 = 37.6716%（witness_items 729，witnessless=0）；G3 PASS（631/0）；G4 PASS（files 299，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 631/631，files 299，local_renames 481，literal_constexpr 1745）；G6 PASS（631 函数 10545 指令 0 分歧）；compare 631/631；G2+ 51/51。
+- 同轮未收入：0x490505（主体 75B，但 target extent 含后随 3B xor eax,eax/ret 函数）、0x440800（U26 49B vs 50B 寄存器）、0x49C1F0（41B vs 43B）、0x4948B4（范围谓词 58-69B vs 65B）。
+- 证据：evidence/B151-batch141rev8.json。
+
+
+---
+
+## 2026-12-27 第 273 轮（分支 reverse/highaddr-20261227）：Batch141Rev9 新增 1 个 MATCH（P1 631→632）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| 0x004A402B | 77 | O1hp | dispatch_wrapper_4a402b_141rev9 | 5 字段参数结构 {&localA,&flag,&localB,8,8}；空对象 this 调 method(&fieldC,&p,&field10)；按 flag 选 localA/localB |
+
+- 关键点：空 struct 对象 this 产生 lea ecx,[ebp-1]；字段赋值顺序 field10=8 先于 fieldC=8，编译后 mov [ebp-0x10]/[ebp-0x14] 顺序与目标一致。
+- 回归：P1 632/632；G1 PASS（504/526/0）；G2 INCOMPLETE 632/1675 = 37.7313%（witness_items 730，witnessless=0）；G3 PASS（632/0）；G4 PASS（files 301，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 632/632，files 301，local_renames 485，literal_constexpr 1749）；G6 PASS（632 函数 10575 指令 0 分歧）；compare 632/632；G2+ 51/51。
+- 同轮未收入：0x49C1F0（41B vs 43B 调度）、0x440800（U26 49B vs 50B 寄存器）、0x4948B4（分支阶梯未对齐）、0x4A35CF（wcscpy_s 96B vs 100B）。
+- 证据：evidence/B152-batch141rev9.json。

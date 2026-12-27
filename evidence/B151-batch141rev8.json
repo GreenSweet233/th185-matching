@@ -1,0 +1,63 @@
+{
+  "_comment": "第 272 轮（分支 reverse/highaddr-20261227）Batch141Rev8：1 个 CRT __get_entropy 风格 cookie 熵源混合函数逐字节匹配（P1 630→631）。",
+  "date": "2026-12-27",
+  "round": 272,
+  "batch": "Batch141Rev8",
+  "branch": "reverse/highaddr-20261227",
+  "result": {
+    "new_addresses": 1,
+    "new_bytes": 77,
+    "p1_before": 630,
+    "p1_after": 631,
+    "p1_total": 631,
+    "binary_coverage": "631/1675 = 37.6716%",
+    "compare": "631/631 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x004904B8",
+      "length": 77,
+      "flags": "/MT /O1 /GS- /Oy-",
+      "function": "get_entropy_4904b8_141rev8",
+      "notes": "FileTime={0,0}; GetSystemTimeAsFileTime; cookie=low^high; ^=GetCurrentThreadId; ^=GetCurrentProcessId; QueryPerformanceCounter; ^=LowPart^HighPart; ^=&cookie; return cookie"
+    }
+  ],
+  "key_findings": [
+    "对照 MSVC v142 自带 crt/src/vcruntime/gs_support.c 的 __get_entropy 源码：必须用两个独立 dword 字段的 struct（非 union）初始化 {0,0}，/O1 才会生成 and [ebp-0xc],0 / lea / and [ebp-8],0 而非 SSE 清零。",
+    "cookie 语句分开写（cookie=low; cookie^=high; cookie^=...）使 /O1 生成目标的内存目的操作数 xor [ebp-4],eax，同时保持栈布局 ft@-0xC, cookie@-4, perf@-0x14。"
+  ],
+  "near_misses": [
+    {
+      "va": "0x00490505",
+      "length": 78,
+      "detail": "__security_init_cookie 主体可生成 75B，但 target extent 吞掉后随 3 字节 xor eax,eax/ret 函数。"
+    },
+    {
+      "va": "0x00440800",
+      "length": 50,
+      "detail": "U26 setter /O2 49B vs 50B，仅 flags 寄存器 eax vs edx。"
+    },
+    {
+      "va": "0x0049C1F0",
+      "length": 43,
+      "detail": "init 41B vs 43B，目标额外 xor eax,eax 先写 +0x14 调度差。"
+    },
+    {
+      "va": "0x004948B4",
+      "length": 65,
+      "detail": "范围谓词 O1 58-69B 未对齐目标分支阶梯。"
+    }
+  ],
+  "gates": {
+    "P1": "PASS 631/631",
+    "G1": "PASS (definitions 502, instances 524, conflicts 0)",
+    "G2": "INCOMPLETE 631/1675 = 37.6716% (witness_items 729, witnessless 0)",
+    "G3": "PASS (631 functions, 0 failures)",
+    "G4": "PASS (files 299, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 631/631, files 299, local_renames 481, literal_constexpr 1745; multi-optimization behavior harness not executed)",
+    "G6": "PASS (631 funcs 10545 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "631/631"
+  }
+}

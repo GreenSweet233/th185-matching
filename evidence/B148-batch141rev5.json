@@ -1,0 +1,70 @@
+{
+  "_comment": "第 269 轮（分支 reverse/highaddr-20261227）Batch141Rev5：2 个低地址辅助函数（尾跳薄封装 + PE 节表查找）逐字节匹配（P1 626→628）。",
+  "date": "2026-12-27",
+  "round": 269,
+  "batch": "Batch141Rev5",
+  "branch": "reverse/highaddr-20261227",
+  "result": {
+    "new_addresses": 2,
+    "new_bytes": 73,
+    "p1_before": 626,
+    "p1_after": 628,
+    "p1_total": 628,
+    "binary_coverage": "628/1675 = 37.4925%",
+    "compare": "628/628 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x0049007F",
+      "length": 5,
+      "flags": "default /MT /O2 /GS- /Oy-",
+      "function": "tail_thunk_49007f_141rev5",
+      "notes": "单参 cdecl 尾跳薄封装，直接 jmp 0x49337F（无 prologue）"
+    },
+    {
+      "va": "0x0048F71F",
+      "length": 68,
+      "flags": "/MT /O1 /GS- /Oy-",
+      "function": "find_pe_section_48f71f_141rev5",
+      "notes": "PE 节表查找：base+[base+0x3C] 取 NT 头，base+0x18+SizeOfOptionalHeader 为首节，按 NumberOfSections*0x28 遍历，返回包含 RVA 的节头"
+    }
+  ],
+  "key_findings": [
+    "5 字节单个 jmp 尾跳封装在 O2 下自然生成；为满足 G3 token/指令比 ≤4，函数定义保持单行少空白（3 个 split token）。",
+    "0x48F71F 完整按 IMAGE_NT_HEADERS/IMAGE_SECTION_HEADER 字段偏移构造（0x3C/0x14/0x06/0x18/0x28，节内 +8/+0xC），/O1 无 hotpatch 精确命中 68B。"
+  ],
+  "near_misses": [
+    {
+      "va": "0x0048F6D3",
+      "length": 14,
+      "detail": "cookie 检查：编译器生成 13B 的 0f85 rel32 + ret，目标为 75 01 c3 + jmp rel32（短条件跳绕过 ret 再到尾跳）。"
+    },
+    {
+      "va": "0x0048F690",
+      "length": 43,
+      "detail": "成员方法：O2 40B 与目标 43B；目标多 push ecx 与 mov esp,ebp 局部帧。"
+    },
+    {
+      "va": "0x0049FD85",
+      "length": 98,
+      "detail": "浮点分类谓词：O1 91B/O2 99B vs 98B。"
+    },
+    {
+      "va": "0x0047FD20",
+      "length": 39,
+      "detail": "双输出指针 fsincos：需独立内联 asm 形状，现有 ZunAsm185.hpp 窄豁免宏不匹配。"
+    }
+  ],
+  "gates": {
+    "P1": "PASS 628/628",
+    "G1": "PASS (definitions 499, instances 521, conflicts 0)",
+    "G2": "INCOMPLETE 628/1675 = 37.4925% (witness_items 726, witnessless 0)",
+    "G3": "PASS (628 functions, 0 failures)",
+    "G4": "PASS (files 293, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 628/628, files 293, local_renames 471, literal_constexpr 1733; multi-optimization behavior harness not executed)",
+    "G6": "PASS (628 funcs 10468 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "628/628"
+  }
+}

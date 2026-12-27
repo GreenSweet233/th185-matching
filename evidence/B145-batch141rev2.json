@@ -1,0 +1,85 @@
+{
+  "_comment": "第 266 轮（分支 reverse/highaddr-20261227）Batch141Rev2：4 个高地址函数逐字节匹配（P1 619→623）。",
+  "date": "2026-12-27",
+  "round": 266,
+  "batch": "Batch141Rev2",
+  "branch": "reverse/highaddr-20261227",
+  "result": {
+    "new_addresses": 4,
+    "new_bytes": 83,
+    "p1_before": 619,
+    "p1_after": 623,
+    "p1_total": 623,
+    "binary_coverage": "623/1675 = 37.1940%",
+    "compare": "623/623 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x0049EE85",
+      "length": 7,
+      "flags": "default /MT /O2 /GS- /Oy-",
+      "function": "read_global_4d7508_141rev2",
+      "notes": "读取全局 0x4D7508；_ReadBarrier() 生成 nop 后返回"
+    },
+    {
+      "va": "0x0049DF13",
+      "length": 38,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "remap_cached_global_141rev2",
+      "notes": "缓存 0x4D73BC 与 0x4C8A4C 不一致时 noreturn 尾跳 0x49EBA2；否则 0x49DC88 计算并写回"
+    },
+    {
+      "va": "0x00493374",
+      "length": 11,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "malloc_thunk_141rev2",
+      "notes": "保留 8BFF 序言的 malloc 转发，尾跳 0x49F003"
+    },
+    {
+      "va": "0x0049337F",
+      "length": 27,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "free_after_volatile_read_141rev2",
+      "notes": "volatile int result=0 读取一次后调用 0x49F051 释放"
+    }
+  ],
+  "key_findings": [
+    "0x49EE85 的 7 字节形态可由普通全局读取 + _ReadBarrier() 复现，无需 prologue，默认 O2 即可。",
+    "noreturn callee 的 return 语句生成 0F85 条件尾跳（0x49DF13 的 jne 0x49EBA2），但 0x4A2311 的 noreturn 末尾仍会多出 1 字节 cc 填充，未收入。",
+    "volatile 局部变量强制 store+load：0x49337F 需要 (void)result 读取，且函数返回类型为 void 才能把 load 调度到 call 之前。"
+  ],
+  "near_misses": [
+    {
+      "va": "0x0049E9AE",
+      "length": 45,
+      "detail": "O1 hotpatch 同长 45B，仅两处 mov 存储顺序（[ebp-0x8]/[ebp-0x10]）交换。"
+    },
+    {
+      "va": "0x004A2311",
+      "length": 65,
+      "detail": "O1 hotpatch 前 65 字节全同，但 noreturn 失败路径尾多 1 字节 cc（66 vs 65）。"
+    },
+    {
+      "va": "0x0049C1F0",
+      "length": 43,
+      "detail": "init 返回 v 版本 41B：目标多 xor eax,eax + 先写 +0x14 的 2 字节调度差。"
+    },
+    {
+      "va": "0x00498C83",
+      "length": 47,
+      "detail": "循环结构/寄存器分配不同；同族 0x498CB2/CE6/D1A/D54 已由主分支 Batch141 独立匹配，本分支不重复收录。"
+    }
+  ],
+  "gates": {
+    "P1": "PASS 623/623",
+    "G1": "PASS (definitions 494, instances 516, conflicts 0)",
+    "G2": "INCOMPLETE 623/1675 = 37.1940% (witness_items 721, witnessless 0)",
+    "G3": "PASS (623 functions, 0 failures)",
+    "G4": "PASS (files 287, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 623/623, files 287, local_renames 460, literal_constexpr 1722; multi-optimization behavior harness not executed)",
+    "G6": "PASS (623 funcs 10370 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "623/623"
+  }
+}

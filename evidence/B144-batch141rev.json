@@ -1,0 +1,100 @@
+{
+  "_comment": "第 265 轮（分支 reverse/highaddr-20261227）Batch141Rev：6 个高地址对象生命周期/引用计数/标志位辅助函数逐字节匹配（P1 613→619）；核心发现 _ReadBarrier() 生成 0x90。",
+  "date": "2026-12-27",
+  "round": 265,
+  "batch": "Batch141Rev",
+  "branch": "reverse/highaddr-20261227",
+  "result": {
+    "new_addresses": 6,
+    "new_bytes": 435,
+    "p1_before": 613,
+    "p1_after": 619,
+    "p1_total": 619,
+    "binary_coverage": "619/1675 = 36.9552%",
+    "compare": "619/619 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x004A4078",
+      "length": 51,
+      "flags": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "check_flag_predicate_141rev",
+      "notes": "check +0xC bit13 (_ReadBarrier)，谓词为假 ++*counter 返回 false，真返回 true"
+    },
+    {
+      "va": "0x004A4135",
+      "length": 72,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "validate_flag_obj_141rev",
+      "notes": "空指针转发 0x4A402B；0x4A40D0 非零返 -1；bit11 + 0x4A7F6E(0x4A0894(obj)) 非零返 -1"
+    },
+    {
+      "va": "0x004A4ABA",
+      "length": 49,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "delete_sentinel_obj_141rev",
+      "notes": "哨兵 0x4B17E8 排除；+0xB0 计数为 0 时调 0x4A46C5 后 0x49F051 释放"
+    },
+    {
+      "va": "0x004A4C16",
+      "length": 80,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "assign_ref_slot_141rev",
+      "notes": "引用计数指针槽赋值：同值早退、加引用、旧值减引用、归零且非 0x4C8B48 时销毁"
+    },
+    {
+      "va": "0x004A6B7E",
+      "length": 64,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "release_flagged_obj_141rev",
+      "notes": "bit13 与 bit6 均置位时释放 +4、_InterlockedAnd 清 0x140 位、+4/+0/+8 清零"
+    },
+    {
+      "va": "0x004A90D4",
+      "length": 119,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "finalize_flagged_obj_141rev",
+      "notes": "空参 errno=EINVAL；bit13 时取 0x4A40D0 结果、调 0x4A6B7E、0x4A9EB8(0x4A0894)，失败 -1，否则释放并清 +0x1C；末尾 0x4A9FE1"
+    }
+  ],
+  "key_findings": [
+    "原版字段读取后的单字节 0x90 来自 _ReadBarrier() 内建（MSVC x86 生成 nop）；去掉后 0x4A4078/0x4A4ABA 等出现 1 字节缺口，加入后精确匹配。",
+    "参数类型为 cpp 匿名命名空间 struct 的自由函数会被 clang/MSVC 前端当作内部链接类型并整函数不发射 .text（COFF_ERROR/no .text）；参数改 void* 后在函数体内强转即可正常发射且字节不变。",
+    "高地址 0x4AD-0x4AC 段以 CRT 手写 x87/SSE2 汇编数学例程为主（U18 已判不可得）；倒序推进时跳过这些地址，落在 0x4A4-0x4A9 的 C 编译 CRT/对象辅助函数。",
+    "0x4A4C16 需要“早退 + 末尾单一 return p”的混合控制流，才能让所有成功路径合并到共享的 mov eax,esi 块（源码写多早退会短 2 字节）。"
+  ],
+  "near_misses": [
+    {
+      "va": "0x004A48AC",
+      "length": 32,
+      "detail": "O1 hotpatch 只差 2 字节：原版 sub eax,8（83 e8 08），MSVC v141/v142/v143 全产出 add eax,0fff8h（83 c0 f8）；C 表达式变体全部同形。"
+    },
+    {
+      "va": "0x004A40D0",
+      "length": 101,
+      "detail": "O1 候选 100 字节：寄存器/存储顺序（and [ecx+8],0 与 mov [ecx],eax 先后）及 call 后 pop ecx/add esp,0xc 调度差异，未收入。"
+    },
+    {
+      "va": "0x004A35CF",
+      "length": 100,
+      "detail": "wcscpy_s 形态：参数分配 ecx/esi 角色与目标交换，且少 4 字节；未收入。"
+    },
+    {
+      "va": "0x004A468D",
+      "length": 56,
+      "detail": "指针数组释放循环含 0x3fffffff 溢出保护，常见循环写法未复现该保护。"
+    }
+  ],
+  "gates": {
+    "P1": "PASS 619/619",
+    "G1": "PASS (definitions 494, instances 516, conflicts 0)",
+    "G2": "INCOMPLETE 619/1675 = 36.9552% (witness_items 717, witnessless 0)",
+    "G3": "PASS (619 functions, 0 failures)",
+    "G4": "PASS (files 285, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 619/619, files 285, local_renames 457, literal_constexpr 1721; multi-optimization behavior harness not executed)",
+    "G6": "PASS (619 funcs 10339 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "619/619"
+  }
+}
