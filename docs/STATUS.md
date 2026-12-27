@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（第 258 轮 Batch134：P1 600/600；G2 600/1675 = 35.82%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-27（第 259 轮 Batch135：P1 602/602；G2 602/1675 = 35.94%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,30 @@
 
 ## 一、一句话现状
 
-**600 个唯一函数地址全部有源码，且 600 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 600 / 1675（35.82%）。**
+**602 个唯一函数地址全部有源码，且 602 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 602 / 1675（35.94%）。**
 
 ```
-P1        600 / 600  = 100%
-compare   600 / 600  OK
-G1         PASS（480 definitions / 502 instances）
-G3         PASS（600 functions, 0 failures）
+P1        602 / 602  = 100%
+compare   602 / 602  OK
+G1         PASS（482 definitions / 504 instances）
+G3         PASS（602 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（600 / 1675 = 35.82%，witnessless=0）
+G2         INCOMPLETE（602 / 1675 = 35.94%，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 600/600；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：600 函数 9730 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 602/602；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：602 函数 9790 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 259 轮（Batch135，+2 个地址，P1 600 → 602）
+
+| 地址 | 长度 | flags | 关键点 |
+|---|---:|---|---|
+| `0x49CEF7` | 75 | O1hp | thiscall：64 位 cur 自减，start==0 或 cur<=start 时 ring->back(ch)（ch 非 0/0xFFFF） |
+| `0x49FA8E` | 75 | O1hp | +0x4C 引用计数指针槽赋值（0x4A4B14/0x4A4949/0x4A48CC 三 helper） |
+
+- 回归：P1 602/602；G1 PASS（482/504/0）；G2 602/1675=35.9403%（witness_items 700，witnessless=0）；G3 PASS（602/0）；G4 PASS（files 273，违规 0）；G6 PASS（602 函数 9790 指令 0 分歧）；compare 602/602；G2+ 51/51；G5 扰动 PASS 602/602（files 273，local_renames 377，literal_constexpr 1434；多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B138-batch135.json`；留档：`ledger/unresolved.md` 第 259 轮。
 
 ### 第 258 轮（Batch134，+4 个地址，P1 596 → 600）
 

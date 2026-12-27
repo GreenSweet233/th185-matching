@@ -3130,3 +3130,16 @@ v142/v143 尝试 94-150B：
 - 结构：单出口 `bool ok=false; for(;;){ c=*p; if(c!=t1[i]&&c!=t2[i]) break; *p=tick(timer); ++i; if(i==N){ok=true;break;} } return ok;` 才生成 `xor ebx,ebx / mov bl,1 / mov al,bl`；0x49BA58/8F 用 `__fastcall` 单参（ecx）声明即可生成目标 thiscall 调用。
 - 回归：P1 600/600；G1 PASS（480/502/0）；G2 INCOMPLETE 600/1675 = 35.8209%（witness_items 698，witnessless 0）；G3 PASS（600/0）；G4 PASS（files 271，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 600/600，files 271，local_renames 375，literal_constexpr 1427）；G6 PASS（600 函数 9730 指令 0 分歧）；compare 600/600；G2+ 51/51。
 - 证据：`evidence/B137-batch134.json`。
+
+
+---
+
+## 2026-12-27 第 259 轮：Batch135 新增 2 个 MATCH（P1 600→602）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x0049CEF7` | 75 | O1hp | `C135::step` | thiscall（ret 4）：`--cur`（64 位），`start==0 || cur<=start` 时若 ch 非 0/0xFFFF 调 `ring->back(ch)` |
+| `0x0049FA8E` | 75 | O1hp | `assign_135` | +0x4C 引用计数槽赋值：旧值 0x4A4B14→按哨兵判 0x4A4949，写新值非空 0x4A48CC |
+
+- 回归：P1 602/602；G1 PASS（482/504/0）；G2 INCOMPLETE 602/1675 = 35.9403%（witness_items 700，witnessless=0）；G3 PASS（602/0）；G4 PASS（files 273，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 602/602，files 273，local_renames 377，literal_constexpr 1434）；G6 PASS（602 函数 9790 指令 0 分歧）；compare 602/602；G2+ 51/51。
+- 证据：`evidence/B138-batch135.json`。

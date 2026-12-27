@@ -1,0 +1,35 @@
+{
+  "_comment": "第 259 轮 Batch135：2 个新函数逐字节匹配（P1 600→602）。",
+  "date": "2026-12-27",
+  "round": 259,
+  "batch": "Batch135",
+  "result": {
+    "new_addresses": 2,
+    "new_bytes": 150,
+    "p1_before": 600,
+    "p1_after": 602,
+    "p1_total": 602,
+    "binary_coverage": "602/1675 = 35.9403%",
+    "compare": "602/602 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {"va": "0x0049CEF7", "length": 75, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "C135::step"},
+    {"va": "0x0049FA8E", "length": 75, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "assign_135"}
+  ],
+  "key_findings": [
+    "0x49CEF7 是 thiscall 成员（ret 4）：+8/+0x10 为两个 64 位字段（start/cur），先 --cur，再按 start==0 || cur<=start 条件决定是否调用 +0 指针的 ring->back(ch)（ch 非 0/0xFFFF）。",
+    "0x49FA8E 与 Batch132 0x4A4C16 同族：+0x4C 引用计数指针槽赋值，旧值先 0x4A4B14 再按哨兵 0x4D752C/0x4C8B48 与 +0xC==0 决定 0x4A4949，新值非空则 0x4A48CC。"
+  ],
+  "gates": {
+    "P1": "PASS 602/602",
+    "G1": "PASS (definitions 482, instances 504, conflicts 0)",
+    "G2": "INCOMPLETE 602/1675 = 35.9403% (witness_items 700, witnessless 0)",
+    "G3": "PASS (602 functions, 0 failures)",
+    "G4": "PASS (files 273, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS P1 602/602, files 273, local_renames 377, literal_constexpr 1434; multi-optimization behavior harness still pending)",
+    "G6": "PASS (602 funcs 9790 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "602/602"
+  }
+}

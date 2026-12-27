@@ -603,6 +603,9 @@ def main():
         "0x0049796D": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x0049792D": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x004979A7": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch135：2 个新匹配（64 位倒计时成员 / 引用计数指针槽赋值）
+        "0x0049CEF7": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049FA8E": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：
