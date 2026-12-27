@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（第 251 轮 Batch127：P1 552/552；G2 552/1675 = 32.96%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-27（第 252 轮 Batch128：P1 560/560；G2 560/1675 = 33.43%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,35 @@
 
 ## 一、一句话现状
 
-**552 个唯一函数地址全部有源码，且 552 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 552 / 1675（32.96%）。**
+**560 个唯一函数地址全部有源码，且 560 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 560 / 1675（33.43%）。**
 
 ```
-P1        552 / 552  = 100%
-compare   552 / 552  OK
+P1        560 / 560  = 100%
+compare   560 / 560  OK
 G1         PASS（468 definitions / 490 instances）
-G3         PASS（552 functions, 0 failures）
+G3         PASS（560 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（552 / 1675 = 32.96%，witnessless=0）
+G2         INCOMPLETE（560 / 1675 = 33.43%，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 552/552；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：552 函数 8513 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 560/560；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：560 函数 8695 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 252 轮（Batch128，+8 个地址，P1 552 → 560）
+
+| 地址 | 长度 | flags | 关键点 |
+|---|---:|---|---|
+| `0x4A0E11` / `0x4A0E51` | 64 | O1hp + `/guard:cf` | id 0x1C/1D 查表回调 `p(-6,arg)`，无则 0xC0000225；重复地址需独立 extern 符号 |
+| `0x4A0F0D` | 63 | O1hp + `/guard:cf` | id=3 回调 `p(arg)`，无则调用 imp_4af138 |
+| `0x4A0F4C` / `0x4A0F8B` | 63 | O1hp + `/guard:cf` | id=4/5，无回调尾调导入函数 |
+| `0x4A0FCA` | 66 | O1hp + `/guard:cf` | id=6 回调 `p(a,b)`，无回调尾调导入函数 |
+| `0x4A10E5` | 59 | O1hp + `/guard:cf` | id=0x1A 回调 `p(arg)`，无则返回 0 |
+| `0x49ED46` | 61 | O1hp | 仅 0x4000/0x8000/0x10000，xchg 写 0x4D7A7C 返回 0，否则 errno=0x16 |
+
+- 回归：P1 560/560；G1 PASS（468/490/0）；G2 560/1675=33.4328%（witness_items 658，witnessless=0）；G3 PASS（560/0）；G4 PASS（files 259，违规 0）；G6 PASS（560 函数 8695 指令 0 分歧）；compare 560/560；G2+ 51/51；G5 扰动 PASS 560/560（多优化级 harness 仍未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B131-batch128.json`；留档：`ledger/unresolved.md` 第 252 轮。
+
 
 ### 第 251 轮（Batch127，+6 个地址，P1 546 → 552）
 

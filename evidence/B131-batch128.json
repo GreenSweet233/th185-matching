@@ -1,0 +1,83 @@
+{
+ "_comment": "第 252 轮 Batch128：8 个新函数逐字节匹配（P1 552→560）。",
+ "date": "2026-12-27",
+ "round": 252,
+ "batch": "Batch128",
+ "result": {
+  "new_addresses": 8,
+  "new_bytes": 503,
+  "p1_before": 552,
+  "p1_after": 560,
+  "p1_total": 560,
+  "binary_coverage": "560/1675 = 33.4328%",
+  "compare": "560/560 functions match",
+  "g2plus": "51/51 PASS"
+ },
+ "addresses": [
+  {
+   "va": "0x004A0E11",
+   "length": 64,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
+   "function": "lookup_cb_1c_128"
+  },
+  {
+   "va": "0x004A0E51",
+   "length": 64,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
+   "function": "lookup_cb_1d_128"
+  },
+  {
+   "va": "0x004A0F0D",
+   "length": 63,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
+   "function": "lookup_cb_03_128"
+  },
+  {
+   "va": "0x004A0F4C",
+   "length": 63,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
+   "function": "lookup_cb_04_128"
+  },
+  {
+   "va": "0x004A0F8B",
+   "length": 63,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
+   "function": "lookup_cb_05_128"
+  },
+  {
+   "va": "0x004A0FCA",
+   "length": 66,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
+   "function": "lookup_cb_06_128"
+  },
+  {
+   "va": "0x004A10E5",
+   "length": 59,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
+   "function": "lookup_cb_1a_128"
+  },
+  {
+   "va": "0x0049ED46",
+   "length": 61,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "set_net_mode_128"
+  }
+ ],
+ "key_findings": [
+  "4A0E11/4A0E51/4A0F0D/4A0F4C/4A0F8B/4A0FCA/4A10E5 为同一 CFG 回调查表族：cdecl 0x4A0D8E(id, 3 个地址) 查表，有回调则 p(arg) / p(a,b) / p(-6,arg)，无回调走导入函数尾调或返回错误码。",
+  "4A0E11/4A0E51/4A10E5 的第 2/4 个实参地址相同；直接写字面量会被 /O1 合并成 mov eax,imm + push eax（长度 61 vs 64），必须用两个不同的 extern 数组符号让编译器分别生成 push imm32（P1 屏蔽 ADDR32 重定位）。",
+  "4A0F4C/8B/FCA 无回调路径在目标里是 jmp dword [IAT]（尾调导入），源码写成 return imp(arg) 即可；4A0F0D 的导入函数无参数，故是 call + 本地尾声。",
+  "49ED46 仅接受 0x4000/0x8000/0x10000，_InterlockedExchange 写 0x4D7A7C 后返回 0，否则写 errno=0x16 返回 0x16。"
+ ],
+ "gates": {
+  "P1": "PASS 560/560",
+  "G1": "PASS (definitions 468, instances 490, conflicts 0)",
+  "G2": "INCOMPLETE 560/1675 = 33.4328% (witness_items 658, witnessless 0)",
+  "G3": "PASS (560 functions, 0 failures)",
+  "G4": "PASS (files 259, violations 0, inline_asm_allowlisted 1, parse_errors 0)",
+  "G5": "INCOMPLETE (perturbation PASS P1 560/560, files 259, local_renames 324, literal_constexpr 1247)",
+  "G6": "PASS (560 funcs 8695 instructions 0 mismatch; 593 vtable targets 0 mismatch; literals 55 missing 0)",
+  "G2plus": "PASS 51/51",
+  "compare": "560/560"
+ }
+}

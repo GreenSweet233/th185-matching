@@ -3006,3 +3006,21 @@ v142/v143 尝试 94-150B：
 - G4 修复：49ED18 的首版 `while (p != end) { ... ++p; }` 触发 `while_should_be_for`（1 项）；改为等价 for 循环后 G4 恢复违规 0，P1 仍 552/552 MATCH。
 - 回归：P1 552/552；G1 PASS（468/490/0）；G2 552/1675=32.9552%（witness_items 650，witnessless 0）；G3 PASS（552/0）；G4 PASS（files 257，违规 0）；G6 PASS（552 函数 8513 指令 0 分歧）；G2+ 51/51；compare 552/552；G5 扰动 PASS 552/552（多优化级 harness 未执行，保持 INCOMPLETE）。
 - 证据：`evidence/B130-batch127.json`。
+
+
+---
+
+## 2026-12-27 第 252 轮：Batch128 新增 8 个 MATCH（P1 552→560）
+
+| 地址 | 长度 | 函数（inferred） | flags | 关键点 |
+|---|---:|---|---|---|
+| `0x004A0E11` / `0x004A0E51` | 64 | `lookup_cb_1c/1d_128` | O1hp + `/guard:cf` | 查表 id 0x1C/0x1D，回调 `p(-6,arg)`，无则返回 0xC0000225；重复地址需独立 extern 符号 |
+| `0x004A0F0D` | 63 | `lookup_cb_03_128` | O1hp + `/guard:cf` | id=3，回调 `p(arg)`，无则 `call [imp_4af138]` 返回其值 |
+| `0x004A0F4C` / `0x004A0F8B` | 63 | `lookup_cb_04/05_128` | O1hp + `/guard:cf` | id=4/5，无回调尾调 `jmp [imp]`（1 个栈参数） |
+| `0x004A0FCA` | 66 | `lookup_cb_06_128` | O1hp + `/guard:cf` | id=6，回调 `p(a,b)`，无回调尾调 `jmp [imp]`（2 个栈参数） |
+| `0x004A10E5` | 59 | `lookup_cb_1a_128` | O1hp + `/guard:cf` | id=0x1A，回调 `p(arg)`，无则返回 0；重复地址需独立 extern 符号 |
+| `0x0049ED46` | 61 | `set_net_mode_128` | O1hp | 仅 0x4000/0x8000/0x10000，`_InterlockedExchange` 写 0x4D7A7C 返回 0，否则 errno=0x16 返回 0x16 |
+
+- 关键经验：目标里 `68 <相同地址>` 连续出现三次时，若源码写字面量会被 `/O1` CSE 成 `mov eax,imm; push eax; ...; push eax`；改用两个不同的 extern 数组符号即可让编译器分别生成 `push imm32`，P1 只屏蔽 ADDR32 重定位，字节即一致。
+- 回归：P1 560/560；G1 PASS（468/490/0）；G2 560/1675=33.4328%（witness_items 658，witnessless 0）；G3 PASS（560/0）；G4 PASS（files 259，违规 0）；G6 PASS（560 函数 8695 指令 0 分歧）；G2+ 51/51；compare 560/560；G5 扰动 PASS 560/560（多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B131-batch128.json`。
