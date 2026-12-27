@@ -3184,3 +3184,16 @@ v142/v143 尝试 94-150B：
 
 - 回归：P1 609/609；G1 PASS（488/510/0）；G2 INCOMPLETE 609/1675 = 36.3582%（witness_items 707，witnessless=0）；G3 PASS（609/0）；G4 PASS（files 279，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 609/609，files 279，local_renames 378，literal_constexpr 1444）；G6 PASS（609 函数 10028 指令 0 分歧）；compare 609/609；G2+ 51/51。
 - 证据：`evidence/B141-batch138.json`。
+
+
+---
+
+## 2026-12-27 第 263 轮：Batch139 新增 1 个 MATCH（P1 609→610）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x004A83FF` | 113 | O1hp | `check_loc_139` | 0x4A6BBE(idx) 非0；块 +0x28 符号位（bit7）；locale(0x49FAD9()+0x4C) +0xA8==0 时查块 +0x29 !=0；0x4AF18C(块+0x18,&out)!=0 返回 true |
+
+- 注：初版误将 Batch138 已匹配的 0x4A7E63 重复写入，已移除（P1 610/610）。
+- 回归：P1 610/610；G1 PASS（488/510/0）；G2 INCOMPLETE 610/1675 = 36.4179%（witness_items 708，witnessless=0）；G3 PASS（610/0）；G4 PASS（files 281，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 610/610，files 281，local_renames 378，literal_constexpr 1444）；G6 PASS（610 函数 10068 指令 0 分歧）；compare 610/610；G2+ 51/51。
+- 证据：`evidence/B142-batch139.json`。
