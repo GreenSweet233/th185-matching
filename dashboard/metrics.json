@@ -1,6 +1,6 @@
 {
   "_comment": "AGENTS.md §11 仪表盘。人类唯一审查对象。禁止粉饰。",
-  "updated_at": "2026-12-27T13:29:41",
+  "updated_at": "2026-12-27T13:35:17",
   "phase": "bootstrap",
   "gates_implemented": {
     "G1": true,
@@ -28,7 +28,7 @@
     "type_conflicts": "G1 实测值。0 表示当前 95 个 struct 定义全部一致，无冲突",
     "witnessless_elements": "G2 实测值。0 表示当前源码的见证声明全部命中；不表示二进制已被完全解释（见 reverse_coverage）",
     "G6": "PASS（第239轮）：capstone vs llvm-objdump 交叉验证 465 函数 7074 指令 0 分歧、593 vtable 目标 0 分歧；50 源码字面量全部命中 .rdata。",
-    "G5": "INCOMPLETE（2026-12-27 第239轮）：组合安全扰动（237 文件注释/格式、296 局部改名、1118 字面量换 constexpr）实跑后 P1 465/465 不变；原文要求 1（-O0/-O2/-Os 同组随机输入行为一致）的全量自动 harness 尚未完成。",
+    "G5": "INCOMPLETE（第 245 轮后）：组合安全扰动实跑 P1 479/479 不变（局部改名 300、字面量换 constexpr 1163）；原文要求 1 的全量多优化级行为 harness 仍未完成。",
     "byte_match": "P1 口径：有源码且能被单独编译验证的唯一函数地址。465/465 MATCH，0 DIFF（Batch116 清零 24 DIFF + Batch117 新增 16 个 8bff 族）。",
     "G4": "PASS：violations 0；inline_asm allowlisted 1；parse errors 0；clang-format UNAVAILABLE。",
     "G3": "PASS：465 函数 0 失败。"
@@ -66,11 +66,18 @@
   },
   "_g5_last_run": {
     "status": "INCOMPLETE",
-    "files_probed": 118,
+    "files_probed": 124,
     "not_executed": 1,
     "blockers": 0,
     "perturbation_status": "PASS",
-    "perturbation_p1": "465/465"
+    "perturbation_p1": "479/479",
+    "stats": {
+      "files": 249,
+      "comments": 249,
+      "format": 124,
+      "local_renames": 300,
+      "literal_constexpr": 1163
+    }
   },
   "behavioral_equivalence": {
     "status": "PASS",

@@ -20,7 +20,7 @@ G3         PASS（479 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
 G2         INCOMPLETE（479 / 1675 = 28.60%，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 465/465（Batch118 后待重跑）；多优化级随机行为 harness 待完成）
+G5         INCOMPLETE（安全扰动实跑 PASS 479/479（Batch118 后待重跑）；多优化级随机行为 harness 待完成）
 G6         PASS（双独立解码器交叉验证：479 函数 7307 指令、593 vtable 目标 0 分歧）
 ```
 
