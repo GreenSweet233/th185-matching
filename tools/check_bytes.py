@@ -648,6 +648,8 @@ def main():
         "0x0049D2DD": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         # ★ Batch141Rev8：1 个新匹配（__get_entropy cookie 熵源混合）
         "0x004904B8": "/MT /O1 /GS- /Oy-",
+        # ★ Batch141Rev9：1 个新匹配（空对象 thiscall + 5 字段参数结构分发包装）
+        "0x004A402B": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：

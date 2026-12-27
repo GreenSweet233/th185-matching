@@ -1,0 +1,63 @@
+{
+  "_comment": "第 273 轮（分支 reverse/highaddr-20261227）Batch141Rev9：1 个匿名空对象 thiscall + 5 字段参数结构分发包装函数逐字节匹配（P1 631→632）。",
+  "date": "2026-12-27",
+  "round": 273,
+  "batch": "Batch141Rev9",
+  "branch": "reverse/highaddr-20261227",
+  "result": {
+    "new_addresses": 1,
+    "new_bytes": 77,
+    "p1_before": 631,
+    "p1_after": 632,
+    "p1_total": 632,
+    "binary_coverage": "632/1675 = 37.7313%",
+    "compare": "632/632 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x004A402B",
+      "length": 77,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "dispatch_wrapper_4a402b_141rev9",
+      "notes": "局部 p(5字段)=&localA,&flag,&localB,8,8；空对象 obj 作 this 调 method(&p.fieldC,&p,&p.field10)；返回 flag ? localA : localB"
+    }
+  ],
+  "key_findings": [
+    "空 struct（1 字节）局部对象作 this 调用成员方法生成 lea ecx,[ebp-1] + 3 个栈参；0x4A3F7F 实际按 thiscall(ret 0xc) 调用可精确匹配。",
+    "局部字段赋值顺序必须 p.field10=8 在 p.fieldC=8 之前，编译器按此顺序生成 [ebp-0x10]/[ebp-0x14] 两条 mov；bool 形参直接位于 [ebp+8] 作 cmp byte 并取地址。"
+  ],
+  "near_misses": [
+    {
+      "va": "0x0049C1F0",
+      "length": 43,
+      "detail": "init 41B vs 43B，目标额外 xor eax,eax 先写 +0x14 调度差。"
+    },
+    {
+      "va": "0x00440800",
+      "length": 50,
+      "detail": "U26 setter /O2 49B vs 50B，仅 flags 寄存器 eax vs edx。"
+    },
+    {
+      "va": "0x004948B4",
+      "length": 65,
+      "detail": "范围谓词 O1 分支阶梯 58-69B 未对齐。"
+    },
+    {
+      "va": "0x004A35CF",
+      "length": 100,
+      "detail": "wcscpy_s 参数寄存器分配 96B vs 100B。"
+    }
+  ],
+  "gates": {
+    "P1": "PASS 632/632",
+    "G1": "PASS (definitions 504, instances 526, conflicts 0)",
+    "G2": "INCOMPLETE 632/1675 = 37.7313% (witness_items 730, witnessless 0)",
+    "G3": "PASS (632 functions, 0 failures)",
+    "G4": "PASS (files 301, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 632/632, files 301, local_renames 485, literal_constexpr 1749; multi-optimization behavior harness not executed)",
+    "G6": "PASS (632 funcs 10575 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "632/632"
+  }
+}

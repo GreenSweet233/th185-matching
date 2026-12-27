@@ -3339,3 +3339,17 @@ v142/v143 尝试 94-150B：
 - 回归：P1 631/631；G1 PASS（502/524/0）；G2 INCOMPLETE 631/1675 = 37.6716%（witness_items 729，witnessless=0）；G3 PASS（631/0）；G4 PASS（files 299，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 631/631，files 299，local_renames 481，literal_constexpr 1745）；G6 PASS（631 函数 10545 指令 0 分歧）；compare 631/631；G2+ 51/51。
 - 同轮未收入：0x490505（主体 75B，但 target extent 含后随 3B xor eax,eax/ret 函数）、0x440800（U26 49B vs 50B 寄存器）、0x49C1F0（41B vs 43B）、0x4948B4（范围谓词 58-69B vs 65B）。
 - 证据：evidence/B151-batch141rev8.json。
+
+
+---
+
+## 2026-12-27 第 273 轮（分支 reverse/highaddr-20261227）：Batch141Rev9 新增 1 个 MATCH（P1 631→632）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| 0x004A402B | 77 | O1hp | dispatch_wrapper_4a402b_141rev9 | 5 字段参数结构 {&localA,&flag,&localB,8,8}；空对象 this 调 method(&fieldC,&p,&field10)；按 flag 选 localA/localB |
+
+- 关键点：空 struct 对象 this 产生 lea ecx,[ebp-1]；字段赋值顺序 field10=8 先于 fieldC=8，编译后 mov [ebp-0x10]/[ebp-0x14] 顺序与目标一致。
+- 回归：P1 632/632；G1 PASS（504/526/0）；G2 INCOMPLETE 632/1675 = 37.7313%（witness_items 730，witnessless=0）；G3 PASS（632/0）；G4 PASS（files 301，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 632/632，files 301，local_renames 485，literal_constexpr 1749）；G6 PASS（632 函数 10575 指令 0 分歧）；compare 632/632；G2+ 51/51。
+- 同轮未收入：0x49C1F0（41B vs 43B 调度）、0x440800（U26 49B vs 50B 寄存器）、0x4948B4（分支阶梯未对齐）、0x4A35CF（wcscpy_s 96B vs 100B）。
+- 证据：evidence/B152-batch141rev9.json。
