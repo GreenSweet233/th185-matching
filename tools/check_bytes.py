@@ -637,6 +637,8 @@ def main():
         # ★ Batch141Rev3：2 个新匹配（空对象 this 调用的栈临时包装）
         "0x0049E9AE": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x004A3CBB": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch141Rev4：1 个新匹配（全局标志初始化 + TEB/Interlocked 写回）
+        "0x004A11AF": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：

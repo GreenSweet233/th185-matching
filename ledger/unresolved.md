@@ -3268,3 +3268,17 @@ v142/v143 尝试 94-150B：
 - 回归：P1 625/625；G1 PASS（496/518/0）；G2 INCOMPLETE 625/1675 = 37.3134%（witness_items 723，witnessless=0）；G3 PASS（625/0）；G4 PASS（files 289，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 625/625，files 289，local_renames 467，literal_constexpr 1726）；G6 PASS（625 函数 10408 指令 0 分歧）；compare 625/625；G2+ 51/51。
 - 同轮未收入：0x49C1F0（41B vs 43B，2 字节调度差）、0x4948B4（64 位范围谓词，O1 68B/O2 62B vs 65B）、0x4A35CF（wcscpy_s 参数寄存器差）、0x4A2502（imul 结果寄存器差 6 字节）、0x4A1248（少独立局部槽）、0x4A2311（noreturn 尾多 1 字节 cc）。
 - 证据：`evidence/B146-batch141rev3.json`。
+
+
+---
+
+## 2026-12-27 第 268 轮（分支 reverse/highaddr-20261227）：Batch141Rev4 新增 1 个 MATCH（P1 625→626）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x004A11AF` | 68 | O1hp | `init_flag_4a11af_141rev4` | g_4D7810 读带 `_ReadBarrier()`；为 0 置 1，TEB(fs:[0x30])+0x10->flags>=0 则 __stdcall 0x4A0E51(&local)，结果==1 升 2；_InterlockedExchange 写回并返回 |
+
+- 关键点：0x4A0E51 需声明为 `__stdcall`，调用方才不生成 pop ecx（68 vs 69 字节）；TEB 路径用 `__readfsdword(0x30)`；local=0 由 `and [ebp-4],esi`（esi 此时为 0）生成。
+- 回归：P1 626/626；G1 PASS（497/519/0）；G2 INCOMPLETE 626/1675 = 37.3731%（witness_items 724，witnessless=0）；G3 PASS（626/0）；G4 PASS（files 291，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 626/626，files 291，local_renames 471，literal_constexpr 1733）；G6 PASS（626 函数 10437 指令 0 分歧）；compare 626/626；G2+ 51/51。
+- 同轮未收入：0x49FD85（浮点分类谓词 98B，O1 91B/O2 99B）、0x4A2502（imul 结果寄存器差 6 字节）、0x4948B4（64 位范围谓词 O1 68B/O2 62B vs 65B）、0x4A35CF（wcscpy_s 96B vs 100B）。
+- 证据：`evidence/B147-batch141rev4.json`。
