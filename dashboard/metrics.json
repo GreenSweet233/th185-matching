@@ -1,6 +1,6 @@
 {
   "_comment": "AGENTS.md §11 仪表盘。人类唯一审查对象。禁止粉饰。",
-  "updated_at": "2026-12-27T22:25:00",
+  "updated_at": "2026-12-27T22:41:02",
   "phase": "bootstrap",
   "gates_implemented": {
     "G1": true,
@@ -29,9 +29,9 @@
     "witnessless_elements": "G2 实测值。0 表示当前源码的见证声明全部命中；不表示二进制已被完全解释（见 reverse_coverage）",
     "G6": "2026-12-27 修正：RTTI/.pdata 经实测在目标二进制中不存在 → NOT_APPLICABLE；函数边界与 vtable 槽目标改为 capstone 与 llvm-objdump 双独立解码器交叉验证；源码 50 个字面量全部命中 .rdata。",
     "G5": "INCOMPLETE（2026-12-27 第238轮）：安全扰动（注释/格式/局部改名/字面量换 constexpr）已对 449 函数实跑且 .text 不变；原文要求 1（-O0/-O2/-Os 同组随机输入行为一致）尚未完成全量自动 harness。",
-    "byte_match": "P1 口径：有源码且能被单独编译验证的唯一函数地址。465/465 MATCH，0 DIFF（Batch116 清零 24 DIFF + Batch117 新增 16 个 8bff 族）。",
+    "byte_match": "P1 口径：653/653 唯一函数地址全部逐字节 MATCH，0 DIFF（合并 reverse/highaddr-20261227，0x004A4C16 去重）。",
     "G4": "PASS：violations 0；inline_asm allowlisted 1；parse errors 0；clang-format UNAVAILABLE。",
-    "G3": "PASS：465 函数 0 失败。"
+    "G3": "PASS：653 函数 0 失败（合并 reverse/highaddr-20261227 后全量实测）。"
   },
   "_g1_last_run": {
     "failures": 0,

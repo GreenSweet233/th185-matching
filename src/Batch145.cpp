@@ -17,8 +17,7 @@ struct Outer145 {
 // ===========================================================================
 //@witness func=0x004400B0 kind=fastcall
 extern "C" void __fastcall forward_145(Outer145* outer) {
-    Inner145* in = outer->inner;
-    sub_48f1c0_145(in->ptr);
+    sub_48f1c0_145(outer->inner->ptr);
 }
 
 // ===========================================================================

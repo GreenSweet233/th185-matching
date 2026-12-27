@@ -9,20 +9,26 @@
 
 ## 一、一句话现状
 
-**635 个唯一函数地址全部有源码，且 635 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 635 / 1675（37.91%）。**
+**653 个唯一函数地址全部有源码，且 653 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 653 / 1675（38.99%）。**
 
 ```
-P1        635 / 635  = 100%
-compare   635 / 635  OK
-G1         PASS（512 definitions / 534 instances）
-G3         PASS（635 functions, 0 failures）
+P1        653 / 653  = 100%
+compare   653 / 653  OK
+G1         PASS（528 definitions / 548 instances）
+G3         PASS（653 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（635 / 1675 = 37.91%，witnessless=0）
+G2         INCOMPLETE（653 / 1675 = 38.9851%，witness_items 753，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 635/635；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：635 函数 10683 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 653/653；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：653 函数 11078 指令、593 vtable 目标 0 分歧）
 ```
+
+### 合并 `reverse/highaddr-20261227`（倒序高地址匹配）
+
+- 合并提交 `31c2e0b`（main 635 + 倒序分支 632，共同祖先 613）引入 Batch141Rev..Batch141Rev9 共 9 批；`0x004A4C16` 同时被 main 的 Batch142 与倒序分支的 Batch141Rev 命中（80 字节、flags 完全相同），去重后保留 `src/Batch142.cpp` 的 `replace_ref_142`，移除 `src/Batch141Rev.cpp` 的 `assign_ref_slot_141rev`，故净增 18 个唯一地址 → **653**。
+- 合并后补修 `src/Batch145.cpp` 的 `forward_145`（`outer->inner->ptr` 合并临时变量），token/指令由 4.33 降至 3.00，字节产出不变；修复前 G3 在该地址报 1 项 FAIL。
+- 合并后全量回归：P1 653/653；compare 653/653；G1 PASS（528/548/0）；G2 INCOMPLETE 653/1675=38.9851%（witness_items 753，witnessless=0）；G3 PASS（653/0）；G4 PASS（files 311，违规 0）；G5 INCOMPLETE（files_probed 155）；G6 PASS（653 函数 11078 指令 0 分歧，593 vtable 目标 0 分歧）；G2+ 51/51。
 
 ### 第 269 轮（Batch145，+2 个地址，P1 633 → 635）
 

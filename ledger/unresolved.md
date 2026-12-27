@@ -3417,3 +3417,13 @@ v142/v143 尝试 94-150B：
 - 回归：P1 632/632；G1 PASS（504/526/0）；G2 INCOMPLETE 632/1675 = 37.7313%（witness_items 730，witnessless=0）；G3 PASS（632/0）；G4 PASS（files 301，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 632/632，files 301，local_renames 485，literal_constexpr 1749）；G6 PASS（632 函数 10575 指令 0 分歧）；compare 632/632；G2+ 51/51。
 - 同轮未收入：0x49C1F0（41B vs 43B 调度）、0x440800（U26 49B vs 50B 寄存器）、0x4948B4（分支阶梯未对齐）、0x4A35CF（wcscpy_s 96B vs 100B）。
 - 证据：evidence/B152-batch141rev9.json。
+
+
+---
+
+## 2026-12-27 合并 `reverse/highaddr-20261227`（倒序高地址匹配）
+
+- 合并提交 `31c2e0b`：main 635 个地址 + 倒序分支 632 个地址（共同祖先 Batch140 的 613 个），共 9 批 Batch141Rev..Batch141Rev9。
+- 地址去重：`0x004A4C16`（80 字节，`/MT /O1 /GS- /Oy- /hotpatch /arch:IA32`）在 main Batch142 与倒序 Batch141Rev 重复命中且字节、flags 均相同；保留 `src/Batch142.cpp` 的 `replace_ref_142`，删除 `src/Batch141Rev.cpp` 的 `assign_ref_slot_141rev` 及其 witness，净增 18 个唯一地址 → P1 653/653。
+- G3 修复：`src/Batch145.cpp` `forward_145` 合并中间变量为 `outer->inner->ptr`，token/指令 4.33→3.00（≤4.00），P1 字节不变；`tools/check_bytes.py` 的 `FLAG_OVERRIDES` 同步合并两边并去重。
+- 合并后全量回归：P1 653/653；compare 653/653；G1 PASS（528/548/0）；G2 INCOMPLETE 653/1675=38.9851%（witness_items 753，witnessless=0）；G3 PASS（653/0）；G4 PASS（files 311，违规 0）；G5 INCOMPLETE（files_probed 155）；G6 PASS（653 函数 11078 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。

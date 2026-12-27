@@ -10,11 +10,6 @@ struct FlaggedObj141 {
     unsigned flags;
 };
 
-struct RefCounted141 {
-    char unknown_00[0xc];
-    int refcnt;
-};
-
 struct FieldB0Obj141 {
     char unknown_00[0xb0];
     int field_b0;
@@ -54,27 +49,6 @@ void __cdecl release_flagged_obj_141rev(void* objRaw) {
             obj->field_08 = 0;
         }
     }
-}
-
-// ===========================================================================
-// 0x004A4C16（80 字节，/O1 /hotpatch /arch:IA32）
-// 引用计数指针槽赋值：空参返回 0；同值直接返回；写入新值并加引用；
-// 旧值非空则减引用，归零且非静态哨兵 0x4C8B48 时销毁。
-// ===========================================================================
-//@witness func=0x004A4C16 kind=cdecl
-void* __cdecl assign_ref_slot_141rev(void** slot, void* obj) {
-    if (obj == 0 || slot == 0) return 0;
-    void* oldObj = *slot;
-    if (oldObj == obj) return obj;
-    *slot = obj;
-    sub_4a48cc_141rev(obj);
-    if (oldObj != 0) {
-        sub_4a4b14_141rev(oldObj);
-        if (((RefCounted141*)oldObj)->refcnt == 0 && oldObj != (void*)0x4c8b48) {
-            sub_4a4949_141rev(oldObj);
-        }
-    }
-    return obj;
 }
 
 // ===========================================================================
