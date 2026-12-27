@@ -3096,3 +3096,21 @@ v142/v143 尝试 94-150B：
   2. `g5_perturb.py`：AST 只收主文件节点；修前头文件字面量偏移落到 cpp 把 `sub_4a903d_132` 损坏成 `sub_4a903d_g5_lit_032`（P1 589/590 FAIL），修后 590/590 PASS，literal_constexpr 1389→1388。
   3. `COMPILER_OVERRIDES` 增 `0x004A6BBE: v141`（86B MATCH；v142/v143 只差偏移 44 `shr` vs `sar`）；`toolchain.lock` v141 白名单与 `ledger/toolchain-version-conflict-proposal.md` §5 同步。
 - 证据：`evidence/B135-batch132.json`。
+
+
+---
+
+## 2026-12-27 第 257 轮：Batch133 新增 6 个 MATCH（P1 590→596）+ G3 strcmp 内联登记
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x0049376E` | 60 | O1hp | `S76e::init` | 成员 6 参构造：initBase() + 写 +0x448/0/4/8/0x10/0x14，ret 0x18 |
+| `0x004936FD` | 44 | O1hp | `each_6fd_133` | 最多 count 次 obj->method(arg2,out)，out==-1 早退；匿名结构体只作 cast |
+| `0x004935DE` | 30 | O1hp | `S5de::get` | 先读 off 跨 base() 调用（edi 保存），off==0 返回 base+this |
+| `0x004914BA` | 60 | `/O1 /Oi` | `cmp_skip5_133` | a==b→0 否则 strcmp(a+5,b+5)，/Oi 内联为 60B 单回边循环 |
+| `0x00492160` | 74 | `/O1` | `check_eh_record_133` | EH 记录 magic/version/catchable 三值/+0x1C==0，设线程 +0x20=1 |
+| `0x0049D7AD` | 52 | `/O1` | `fastfail_133` | `__fastfail(5)`（push 5; pop ecx; int 0x29），否则 0x49D5F1(2,0xC0000417,1)+两导入 |
+
+- 回归：P1 596/596；G1 PASS（480/502/0）；G2 INCOMPLETE 596/1675 = 35.5821%（witness_items 694，witnessless 0）；G3 PASS（596/0）；G4 PASS（files 269，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 596/596，files 269，local_renames 363，literal_constexpr 1419）；G6 PASS（596 函数 9622 指令 0 分歧）；compare 596/596；G2+ 51/51。
+- G3 工具修正（附录 C）：`INLINED_LOOP_HELPERS` 追加 `"strcmp": 1`（0x004914BA /Oi 内联 strcmp）；全仓仅该函数调用 strcmp，全量 G3 仅该地址 loops 0→1，其余 595 不变，G3 PASS 596/0。
+- 证据：`evidence/B136-batch133.json`。

@@ -79,7 +79,8 @@ BRANCH_KINDS = {"IfStmt", "ConditionalOperator", "SwitchStmt", "CaseStmt"}
 # 两个 helper，各计 1 个循环；若编译器没有内联（二进制实际无回边），则
 # src_loops=1 vs bin=0 会按 loop_count_mismatch 如实报出，不会掩盖差异。
 # 2026-12-27 修正（AGENTS.md 附录 C）：wcslen 内联同理贡献 1 条回边（0x004A3633）。
-INLINED_LOOP_HELPERS = {"strcpy": 1, "strlen": 1, "wcslen": 1}
+# 2026-12-27 修正（AGENTS.md 附录 C + Batch133）：strcmp 内联同理贡献 1 条回边（0x004914BA）。
+INLINED_LOOP_HELPERS = {"strcpy": 1, "strlen": 1, "wcslen": 1, "strcmp": 1}
 
 
 def _direct_jump_target(ins):

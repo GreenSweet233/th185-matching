@@ -1,0 +1,76 @@
+{
+  "_comment": "第 257 轮 Batch133：6 个新函数逐字节匹配（P1 590→596）。",
+  "date": "2026-12-27",
+  "round": 257,
+  "batch": "Batch133",
+  "result": {
+    "new_addresses": 6,
+    "new_bytes": 320,
+    "p1_before": 590,
+    "p1_after": 596,
+    "p1_total": 596,
+    "binary_coverage": "596/1675 = 35.5821%",
+    "compare": "596/596 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x0049376E",
+      "length": 60,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "S76e::init"
+    },
+    {
+      "va": "0x004936FD",
+      "length": 44,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "each_6fd_133"
+    },
+    {
+      "va": "0x004935DE",
+      "length": 30,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "S5de::get"
+    },
+    {
+      "va": "0x004914BA",
+      "length": 60,
+      "flags": "/MT /O1 /GS- /Oy- /Oi",
+      "function": "cmp_skip5_133"
+    },
+    {
+      "va": "0x00492160",
+      "length": 74,
+      "flags": "/MT /O1 /GS- /Oy-",
+      "function": "check_eh_record_133"
+    },
+    {
+      "va": "0x0049D7AD",
+      "length": 52,
+      "flags": "/MT /O1 /GS- /Oy-",
+      "function": "fastfail_133"
+    }
+  ],
+  "key_findings": [
+    "0x0049376E 成员 6 参构造 initBase() + 写入 +0x448/+0/+4/+8/+0x10/+0x14，ret 0x18；结构体 S76e 在 hpp 中定义，成员函数由 check_bytes 整份 hpp 带入。",
+    "0x004936FD 用 void* 参数 + anon namespace O6fd 成员指针调用（规避自由函数匿名结构体参数 COFF_ERROR），for 循环 count<=0 早退。",
+    "0x004935DE 必须先读 off 再调用 base()，off==0 返回 base+this，否则 base+off。",
+    "0x004914BA 是 strcmp(a+5,b+5) 的 /Oi 内联版本，需要 flags=/MT /O1 /GS- /Oy- /Oi（无 /hotpatch 与 /arch:IA32）。",
+    "0x00492160 检查 EH 记录（0xE06D7363 / +0x10==3 / +0x14 ∈ {0x19930520,.21,.22} / +0x1C==0）后把线程状态 +0x20 置 1；flags=/MT /O1 /GS- /Oy-。",
+    "0x0049D7AD 用 __fastfail(5)（生成 push 5; pop ecx; int 0x29），否则走 0x49D5F1 报告 0xC0000417 并调用两个导入；flags=/MT /O1 /GS- /Oy-。"
+  ],
+  "tool_fixes": {
+    "G3_strcmp_inline_helper": "tools/check_structure.py INLINED_LOOP_HELPERS adds strcmp:1；0x004914BA 以 /Oi 内联 strcmp 生成 1 条回边，AST 仅 CallExpr 0 循环；全仓仅该文件调用 strcmp，旧/新全量 G3 仅该地址 loops 0→1，其余 595 函数不变，G3 PASS 596/0。"
+  },
+  "gates": {
+    "P1": "PASS 596/596",
+    "G1": "PASS (definitions 480, instances 502, conflicts 0)",
+    "G2": "INCOMPLETE 596/1675 = 35.5821% (witness_items 694, witnessless 0)",
+    "G3": "PASS (596 functions, 0 failures)",
+    "G4": "PASS (files 269, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS P1 596/596, files 269, local_renames 363, literal_constexpr 1419; multi-optimization behavior harness still pending)",
+    "G6": "PASS (596 funcs 9622 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "596/596"
+  }
+}

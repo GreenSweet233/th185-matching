@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（第 256 轮 Batch132：P1 590/590；G2 590/1675 = 35.22%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-27（第 257 轮 Batch133：P1 596/596；G2 596/1675 = 35.58%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,35 @@
 
 ## 一、一句话现状
 
-**590 个唯一函数地址全部有源码，且 590 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 590 / 1675（35.22%）。**
+**596 个唯一函数地址全部有源码，且 596 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 596 / 1675（35.58%）。**
 
 ```
-P1        590 / 590  = 100%
-compare   590 / 590  OK
-G1         PASS（477 definitions / 499 instances）
-G3         PASS（590 functions, 0 failures）
+P1        596 / 596  = 100%
+compare   596 / 596  OK
+G1         PASS（480 definitions / 502 instances）
+G3         PASS（596 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（590 / 1675 = 35.22%，witnessless=0）
+G2         INCOMPLETE（596 / 1675 = 35.58%，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 590/590；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：590 函数 9489 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 596/596；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：596 函数 9622 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 257 轮（Batch133，+6 个地址，P1 590 → 596；G3 登记 strcmp 内联）
+
+| 地址 | 长度 | flags | 关键点 |
+|---|---:|---|---|
+| `0x49376E` | 60 | O1hp | 成员 6 参构造 initBase() + 写 +0x448/0/4/8/0x10/0x14，ret 0x18 |
+| `0x4936FD` | 44 | O1hp | 最多 count 次 obj->method(arg2,out)，out==-1 早退 |
+| `0x4935DE` | 30 | O1hp | 先读 off 跨 base() 调用，off==0 返回 base+this |
+| `0x4914BA` | 60 | `/O1 /Oi` | a==b→0 否则 strcmp(a+5,b+5)（/Oi 内联单回边） |
+| `0x492160` | 74 | `/O1` | EH 记录 magic/version/catchable/+0x1C 检查后线程 +0x20=1 |
+| `0x49D7AD` | 52 | `/O1` | `__fastfail(5)`（int 0x29），否则 0x49D5F1+两导入 |
+
+- 工具修正（附录 C）：G3 `INLINED_LOOP_HELPERS` 增 `strcmp:1`（仅 0x4914BA 受影响，全量 G3 PASS 596/0）。
+- 回归：P1 596/596；G1 PASS（480/502/0）；G2 596/1675=35.5821%（witness_items 694，witnessless=0）；G3 PASS（596/0）；G4 PASS（files 269，违规 0）；G6 PASS（596 函数 9622 指令 0 分歧）；compare 596/596；G2+ 51/51；G5 扰动 PASS 596/596（files 269，local_renames 363，literal_constexpr 1419；多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B136-batch133.json`；留档：`ledger/unresolved.md` 第 257 轮。
 
 ### 第 256 轮（Batch132，+19 个地址，P1 571 → 590；G3/G5 工具修正；v141 白名单 +1）
 
