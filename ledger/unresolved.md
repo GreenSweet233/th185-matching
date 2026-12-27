@@ -3311,3 +3311,17 @@ v142/v143 尝试 94-150B：
 - 回归：P1 629/629；G1 PASS（499/521/0）；G2 INCOMPLETE 629/1675 = 37.5522%（witness_items 727，witnessless=0）；G3 PASS（629/0）；G4 PASS（files 295，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 629/629，files 295，local_renames 475，literal_constexpr 1737）；G6 PASS（629 函数 10486 指令 0 分歧）；compare 629/629；G2+ 51/51。
 - 同轮未收入：0x4904B8（cookie 计算，/Os 候选 83B vs 77B，xor [ebp-4],eax 内存目的操作数及 lea 调度差）、0x440800/440B50/428050（U26 setter，仅 flags 寄存器 eax vs edx）、0x434xxx（U7 push ecx 占位栈帧）、0x49FD85（浮点分类 91B/99B vs 98B）。
 - 证据：`evidence/B149-batch141rev6.json`。
+
+
+---
+
+## 2026-12-27 第 271 轮（分支 reverse/highaddr-20261227）：Batch141Rev7 新增 1 个 MATCH（P1 629→630）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x0049D2DD` | 94 | O1hp | `ft_to_time64_49d2dd_141rev7` | FILETIME→time64：import 取时，减 1601-1970 差值；< 0x0483F078DD478000 调 __stdcall 0x4AAF60(v,0x989680) 否则 -1；可选写回 out |
+
+- 关键点：`*(long long*)&ft` 直接双 dword 加载（避免 or 零寄存器）；0x4AAF60 声明 __stdcall 避免 add esp,0x10；条件必须是严格 `<`（低字比较 jae，不是 ja）。
+- 回归：P1 630/630；G1 PASS（500/522/0）；G2 INCOMPLETE 630/1675 = 37.6119%（witness_items 728，witnessless=0）；G3 PASS（630/0）；G4 PASS（files 297，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 630/630，files 297，local_renames 478，literal_constexpr 1743）；G6 PASS（630 函数 10520 指令 0 分歧）；compare 630/630；G2+ 51/51。
+- 同轮未收入：0x4904B8（/Os 83B vs 77B，xor [mem],eax 未复现）、0x440800（U26 49B vs 50B 寄存器 eax/edx）、0x49C1F0（41B vs 43B 调度）、0x4948B4（58-68B vs 65B 分支阶梯）。
+- 证据：`evidence/B150-batch141rev7.json`。

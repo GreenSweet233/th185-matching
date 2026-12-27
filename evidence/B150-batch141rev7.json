@@ -1,0 +1,64 @@
+{
+  "_comment": "第 271 轮（分支 reverse/highaddr-20261227）Batch141Rev7：1 个 FILETIME→time64 转换函数逐字节匹配（P1 629→630）。",
+  "date": "2026-12-27",
+  "round": 271,
+  "batch": "Batch141Rev7",
+  "branch": "reverse/highaddr-20261227",
+  "result": {
+    "new_addresses": 1,
+    "new_bytes": 94,
+    "p1_before": 629,
+    "p1_after": 630,
+    "p1_total": 630,
+    "binary_coverage": "630/1675 = 37.6119%",
+    "compare": "630/630 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x0049D2DD",
+      "length": 94,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "ft_to_time64_49d2dd_141rev7",
+      "notes": "FILETIME={0,0}; __stdcall imp GetSystemTimeAsFileTime; 以 *(long long*)&ft 加载 64 位时间并减 0x019DB1DED53E8000；若 < 0x0483F078DD478000 调 __stdcall 0x4AAF60(v,0x989680) 否则 -1；可选写回 out 并返回"
+    }
+  ],
+  "key_findings": [
+    "通过 *(long long*)&ft 直接加载两个 dword，避免 (hi<<32)|lo 导致 xor/or 归零寄存器与额外指令。",
+    "0x4AAF60 必须是 __stdcall（自动清 16 字节实参栈），否则多出 add esp,0x10。",
+    "条件须为严格 v < 0x0483F078DD478000（目标低字比较为 jae = 73，非 ja），且按 <= 写反分支导致 call/fail 布局互换。"
+  ],
+  "near_misses": [
+    {
+      "va": "0x004904B8",
+      "length": 77,
+      "detail": "cookie 计算 /Os 83B vs 77B，目标 xor [mem],eax 内存目的操作数未复现。"
+    },
+    {
+      "va": "0x00440800",
+      "length": 50,
+      "detail": "U26 setter /O2 49B vs 50B，仅 flags 寄存器 eax vs 目标 edx。"
+    },
+    {
+      "va": "0x0049C1F0",
+      "length": 43,
+      "detail": "init 41B vs 43B，目标额外 xor eax,eax 先写 +0x14 的调度差。"
+    },
+    {
+      "va": "0x004948B4",
+      "length": 65,
+      "detail": "64 位范围谓词 O1 58-68B 未对齐目标分支阶梯。"
+    }
+  ],
+  "gates": {
+    "P1": "PASS 630/630",
+    "G1": "PASS (definitions 500, instances 522, conflicts 0)",
+    "G2": "INCOMPLETE 630/1675 = 37.6119% (witness_items 728, witnessless 0)",
+    "G3": "PASS (630 functions, 0 failures)",
+    "G4": "PASS (files 297, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 630/630, files 297, local_renames 478, literal_constexpr 1743; multi-optimization behavior harness not executed)",
+    "G6": "PASS (630 funcs 10520 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "630/630"
+  }
+}

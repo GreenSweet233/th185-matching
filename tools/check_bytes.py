@@ -644,6 +644,8 @@ def main():
         "0x0048F71F": "/MT /O1 /GS- /Oy-",
         # ★ Batch141Rev6：1 个新匹配（分配重试循环 + noreturn 失败分支）
         "0x0048F6E1": "/MT /O1 /GS- /Oy-",
+        # ★ Batch141Rev7：1 个新匹配（FILETIME 转 time64）
+        "0x0049D2DD": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：
