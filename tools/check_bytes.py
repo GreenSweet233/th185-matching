@@ -530,6 +530,17 @@ def main():
         "0x004A53D6": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x004A8D4C": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
         "0x004A0E91": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
+        # ★ Batch126：10 个新匹配（临时结构体转发 / 惰性字段 / 表查找 / CFG 钩子 / 位图）
+        "0x00496218": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x00496239": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049625A": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049627B": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A1224": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A4501": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A2C81": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A3C93": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A3BBC": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
+        "0x0049CD75": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：

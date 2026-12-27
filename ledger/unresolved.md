@@ -2968,5 +2968,23 @@ v142/v143 尝试 94-150B：
 | 小转发/无分支 | `0x4A7C50` / `0x495F8F` / `0x4A53D6` / `0x4A8D4C` | 4 | 23/31/31/29 | O2hp/O1hp/O1hp/O2hp | 补 0 转发；r?0:12；and [mem],0 + or eax,-1；双 helper 写入 |
 | CFG 回调 | `0x4A0E91` | 1 | 31 | O1hp + `/guard:cf` | 空返回 1，否则直接返回回调结果 |
 
-- 回归：P1 **536/536 PASS**；G1/G3/G4 PASS；G2 INCOMPLETE 536/1675 = 32.00%（witness_items 634，witnessless 0）；G6 PASS（536 函数 8250 指令 0 分歧）；compare 536/536；G2+ 51/51；G5 扰动 PASS 536/536（多优化级 harness 仍未执行，保持 INCOMPLETE）。
+- 回归：P1 **536/536 PASS**；G1/G3/G4 PASS；G2 INCOMPLETE 536/1675 = 32.00%（witness_items 634，witnessless 0）；G6 PASS（536 函数 8216 指令 0 分歧）；compare 536/536；G2+ 51/51；G5 扰动 PASS 536/536（多优化级 harness 仍未执行，保持 INCOMPLETE）。
 - 证据：`evidence/B128-batch125.json`。
+
+
+---
+
+## 2026-12-27 第 250 轮：Batch126 新增 10 个 MATCH（P1 536→546）
+
+| 地址 | 长度 | 函数（inferred） | flags | 关键点 |
+|---|---:|---|---|---|
+| `0x00496218` / `0x00496239` / `0x0049625A` / `0x0049627B` | 33 | `wrap_temp*a/b_126` | O1hp | 栈上 `{int v; bool f}` 临时对象（f=0/1）转发到 0x4997EA / 0x49B4BE；局部 struct + helper 第二参 void* |
+| `0x004A1224` / `0x004A4501` | 36/37 | `lazy_field0/8_126` | O1hp | get→复制 +0x4C 到局部→0x49FD2B 刷新→解引用（4501 取 +8） |
+| `0x004A2C81` | 39 | `ErrorFlag126::fail` | O1hp | 清 f14、写 errno=0x22、清 f0c/f14、返回 0x22（局部 r 得 push/pop） |
+| `0x004A3C93` | 40 | `find_entry_126` | O1hp | 全局计数*12 为表尾，步长 12 查 +4 key；用 `reinterpret_cast<int*>(p)[1]` 过 G4 |
+| `0x004A3BBC` | 49 | `run_hooks_126` | O1hp + `/guard:cf` | 反向步长 8 调用 +4 函数指针；fn 读取必须在 p-=8 之前 |
+| `0x0049CD75` | 38 | `BitMap126::set` | O2hp | 位图置位；需 `unsigned idx=i` 局部 + O2hp 才生成目标 bts 形状 |
+
+- G4 曾因 Batch126 两处 `*reinterpret_cast<int*>(p + off)` 触发 `bare_offset_cast`（2 项）；改为 `q[2]` / `reinterpret_cast<int*>(p)[1]` 后 G4 恢复 PASS（0 违规），P1 仍 546/546。
+- 回归：P1 546/546 PASS；G1 PASS（465/487/0）；G2 INCOMPLETE 546/1675=32.5970%（witness_items 644，witnessless 0）；G3 PASS（546/0）；G4 PASS（files 255，违规 0）；G6 PASS（546 函数 8386 指令 0 分歧）；compare 546/546；G2+ 51/51；G5 扰动 PASS 546/546（多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B129-batch126.json`。

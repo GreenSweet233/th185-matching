@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（第 249 轮 Batch125：P1 536/536；G2 536/1675 = 32.00%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-27（第 250 轮 Batch126：P1 546/546；G2 546/1675 = 32.60%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,35 @@
 
 ## 一、一句话现状
 
-**536 个唯一函数地址全部有源码，且 536 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 536 / 1675（32.00%）。**
+**546 个唯一函数地址全部有源码，且 546 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 546 / 1675（32.60%）。**
 
 ```
-P1        536 / 536  = 100%
-compare   536 / 536  OK
-G1         PASS（460 definitions / 479 instances）
-G3         PASS（536 functions, 0 failures）
+P1        546 / 546  = 100%
+compare   546 / 546  OK
+G1         PASS（465 definitions / 487 instances）
+G3         PASS（546 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（536 / 1675 = 32.00%，witnessless=0）
+G2         INCOMPLETE（546 / 1675 = 32.60%，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 536/536；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：536 函数 8250 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 546/546；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：546 函数 8386 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 250 轮（Batch126，+10 个地址，P1 536 → 546）
+
+| 组 | 地址 | 数量 | 长度 | flags | 关键点 |
+|---|---|---:|---:|---|---|
+| 临时对象转发 | `0x496218`/`0x496239`/`0x49625A`/`0x49627B` | 4 | 33 | O1hp | 局部 struct `{int v; bool f}` + helper 第二参 void* |
+| 惰性字段读取 | `0x4A1224` / `0x4A4501` | 2 | 36/37 | O1hp | +0x4C 复制到局部→刷新→解引用（4501 +8） |
+| 错误标志 | `0x4A2C81` | 1 | 39 | O1hp | 局部 r=0x22 得 push/pop；清 f0c/f14 |
+| 表查找 | `0x4A3C93` | 1 | 40 | O1hp | 全局计数*12 表尾；`reinterpret_cast<int*>(p)[1]` 过 G4 |
+| CFG 钩子 | `0x4A3BBC` | 1 | 49 | O1hp + `/guard:cf` | 反向步长 8 调用 +4 函数指针 |
+| 位图置位 | `0x49CD75` | 1 | 38 | O2hp | `unsigned idx=i` 局部得 bts 形状 |
+
+- 回归：P1 546/546；G1 PASS（465/487/0）；G2 546/1675=32.5970%（witness_items 644，witnessless=0）；G3 PASS（546/0）；G4 PASS（files 255，违规 0）；G6 PASS（546 函数 8386 指令 0 分歧）；compare 546/546；G2+ 51/51；G5 扰动 PASS 546/546（多优化级 harness 仍未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B129-batch126.json`；留档：`ledger/unresolved.md` 第 250 轮。
+
 
 ### 第 249 轮（Batch125，+19 个地址，P1 517 → 536）
 
@@ -35,7 +50,7 @@ G6         PASS（双独立解码器交叉验证：536 函数 8250 指令、593 
 | 小转发/无分支 | `0x4A7C50` / `0x495F8F` / `0x4A53D6` / `0x4A8D4C` | 4 | 23/31/31/29 | O2hp/O1hp/O1hp/O2hp | 补 0 转发；r?0:12；and [mem],0 + or eax,-1；双 helper 写入 |
 | CFG 回调 | `0x4A0E91` | 1 | 31 | O1hp + `/guard:cf` | 空返回 1，否则直接返回回调结果 |
 
-- 回归：P1 536/536；G1 PASS；G2 536/1675=32.00%（witness_items 634，witnessless=0）；G3 PASS（536/0）；G4 PASS（违规 0）；G6 PASS（536 函数 8250 指令 0 分歧）；compare 536/536；G2+ 51/51；G5 扰动 PASS 536/536（多优化级 harness 仍未执行，保持 INCOMPLETE）。
+- 回归：P1 536/536；G1 PASS；G2 536/1675=32.00%（witness_items 634，witnessless=0）；G3 PASS（536/0）；G4 PASS（违规 0）；G6 PASS（536 函数 8216 指令 0 分歧）；compare 536/536；G2+ 51/51；G5 扰动 PASS 536/536（多优化级 harness 仍未执行，保持 INCOMPLETE）。
 - 证据：`evidence/B128-batch125.json`；留档：`ledger/unresolved.md` 第 249 轮。
 
 

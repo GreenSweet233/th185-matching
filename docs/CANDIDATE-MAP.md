@@ -1277,3 +1277,15 @@ unmatched   1139（尚无 //@witness）
 ```
 
 - Batch125 新增 19 个地址（P1 517→536，二进制覆盖 32.00%）；证据 `evidence/B128-batch125.json`。
+
+---
+
+## 2026-12-27 第 250 轮更新（Batch126 之后）
+
+```
+targets     1675
+known        546（//@witness 已声明 = P1 目标；546/546 MATCH）
+unmatched   1129（尚无 //@witness）
+```
+
+- Batch126 新增 10 个地址（P1 536→546，二进制覆盖 32.60%）；证据 `evidence/B129-batch126.json`。

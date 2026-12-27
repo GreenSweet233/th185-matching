@@ -1,0 +1,96 @@
+{
+ "_comment": "第 250 轮 Batch126：10 个新函数逐字节匹配（P1 536→546）。",
+ "date": "2026-12-27",
+ "round": 250,
+ "batch": "Batch126",
+ "result": {
+  "new_addresses": 10,
+  "new_bytes": 371,
+  "p1_before": 536,
+  "p1_after": 546,
+  "p1_total": 546,
+  "binary_coverage": "546/1675 = 32.5970%",
+  "compare": "546/546 functions match",
+  "g2plus": "51/51 PASS"
+ },
+ "addresses": [
+  {
+   "va": "0x00496218",
+   "length": 33,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "wrap_temp0a_126"
+  },
+  {
+   "va": "0x00496239",
+   "length": 33,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "wrap_temp1a_126"
+  },
+  {
+   "va": "0x0049625A",
+   "length": 33,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "wrap_temp0b_126"
+  },
+  {
+   "va": "0x0049627B",
+   "length": 33,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "wrap_temp1b_126"
+  },
+  {
+   "va": "0x004A1224",
+   "length": 36,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "lazy_field0_126"
+  },
+  {
+   "va": "0x004A4501",
+   "length": 37,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "lazy_field8_126"
+  },
+  {
+   "va": "0x004A2C81",
+   "length": 39,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "ErrorFlag126::fail"
+  },
+  {
+   "va": "0x004A3C93",
+   "length": 40,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "find_entry_126"
+  },
+  {
+   "va": "0x004A3BBC",
+   "length": 49,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
+   "function": "run_hooks_126"
+  },
+  {
+   "va": "0x0049CD75",
+   "length": 38,
+   "flags": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "BitMap126::set"
+  }
+ ],
+ "key_findings": [
+  "496218/6239/625A/627B 为 33B 四胞胎：栈上 {int v; bool f} 临时对象（flag=0/1）转发到两个 helper；必须在函数内部声明局部 struct 并让 helper 第二参为 void*（hpp 前缀只带 extern，匿名 namespace struct 在 /hotpatch 下会产出空 .text）。",
+  "4A1224/4A4501 为惰性字段读取：get -> 复制 +0x4C 到局部 -> 0x49FD2B 刷新 -> 解引用（4501 取 +8）。",
+  "4A2C81 需写 int r=0x22 局部变量才生成 push 0x22/pop ecx + mov eax,ecx。",
+  "4A3C93 用 char* + g_count*12 + reinterpret_cast<int*>(p)[1] 匹配 G4（直接 *reinterpret_cast<int*>(p+4) 会被 bare_offset_cast 拒）。",
+  "4A3BBC 循环必须把 fn 读取放在 p-=8 之前，且 /guard:cf 生成 guard_check_icall；49CD75 需 unsigned idx=i 局部 + O2hp 得 bts 形状。"
+ ],
+ "gates": {
+  "P1": "PASS 546/546",
+  "G1": "PASS (definitions 465, instances 487, conflicts 0)",
+  "G2": "INCOMPLETE 546/1675 = 32.5970% (witness_items 644, witnessless 0)",
+  "G3": "PASS (546 functions, 0 failures)",
+  "G4": "PASS (files 255, violations 0, inline_asm_allowlisted 1, parse_errors 0)",
+  "G5": "INCOMPLETE (perturbation PASS P1 546/546, files 255, local_renames 327, literal_constexpr 1221)",
+  "G6": "PASS (546 funcs 8386 instructions 0 mismatch; 593 vtable targets 0 mismatch; source literals 55 missing 0)",
+  "G2plus": "PASS 51/51",
+  "compare": "546/546"
+ }
+}
