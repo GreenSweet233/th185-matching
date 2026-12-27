@@ -2823,3 +2823,20 @@ v142/v143 尝试 94-150B：
 - G5：INCOMPLETE（扰动实跑 PASS；多优化级随机行为测试待做）
 - G6：PASS
 - 证据文件：`evidence/B118-gates-g3-g4.json`
+
+---
+
+## 2026-12-27 第 239 轮：Batch117 新增 16 个 8bff hotpatch 族 MATCH（P1 449→465）
+
+| 地址组 | 数量 | 长度 | 函数（inferred） | 关键点 |
+|---|---:|---:|---|---|
+| `0x498F24+0x498F7A+0x498FFA` | 3 | 44 | `HolderWord117::runWord` | 3 字段布局（engine+0 / wordPtr+4 / pair+8），`/O2 /hotpatch /arch:IA32` 逐字节 |
+| `0x498F50+0x498FA6+0x498FD0` | 3 | 42 | `HolderByte117::runByte` | 同上；字节指针 + `mov byte [eax],0` |
+| `0x498E16+0x498E47` | 2 | 49 | `InitObj117::init` | `/O1 /hotpatch /arch:IA32`；`and [ecx+0x10],0 / and [ecx+0x14],0` 先于首字段写入（O2 会把清零排后，DIFF）|
+| `0x49F117+0x49F132` | 2 | 27 | `set_node117` | 自由函数必须用 `int*` 索引（hpp 自定义 struct 在 check_bytes 非成员分支不进 TU）；`/O2 /hotpatch /arch:IA32` |
+| `0x49D72A` / `0x49DA4B` / `0x49DED0` / `0x49EBE4` / `0x49EC2A` | 5 | 15 | 5 个全局 setter | 各自写不同固定地址：4D73B0/4D73B4/4D73BC/4D74F8/4D74FC；`/O2 /hotpatch /arch:IA32` |
+| `0x49DD81` | 1 | 19 | `is_msvc_exception117` | 必须 `int` 返回并加括号：目标含 `33c0`（`xor eax,eax`）+ `sete al`；`bool` 返回会少 `33c0`（17B）|
+
+- flags：全部在 `tools/check_bytes.py` `FLAG_OVERRIDES` 中登记（Batch117 16 项）。
+- 全量回归：P1 **465/465 MATCH**；G1 PASS（451 definitions / 470 instances / 0 conflicts）；G2 **465/1675 = 27.7612%**（witness_items 563，witnessless=0）；G3 PASS（465 函数 0 失败）；G4 PASS（files 237，violations 0，inline_asm 违规 0/豁免 1，parse errors 0）；G6 PASS（465 函数 7074 指令 0 分歧、593 vtable 目标 0 分歧）；G2+ 51/51。
+- G5 扰动与 compare 结果见同轮后续实跑（详见 `evidence/B119-batch117.json`）。

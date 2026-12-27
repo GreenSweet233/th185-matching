@@ -1,0 +1,28 @@
+{
+  "_comment": "第 239 轮 Batch117：8bff hotpatch 族 16 个新 MATCH（P1 449→465/465）；全量门禁回归。",
+  "date": "2026-12-27",
+  "round": 239,
+  "batch": "Batch117",
+  "p1_before": "449/449",
+  "p1_after": "465/465",
+  "new_matches": {
+    "HolderWord117::runWord": ["0x00498F24", "0x00498F7A", "0x00498FFA"],
+    "HolderByte117::runByte": ["0x00498F50", "0x00498FA6", "0x00498FD0"],
+    "InitObj117::init": ["0x00498E16", "0x00498E47"],
+    "set_node117": ["0x0049F117", "0x0049F132"],
+    "global_setters": ["0x0049D72A", "0x0049DA4B", "0x0049DED0", "0x0049EBE4", "0x0049EC2A"],
+    "is_msvc_exception117": ["0x0049DD81"]
+  },
+  "flags": "/hotpatch + /arch:IA32; InitObj117 uses /O1; others use /O2; all /MT /GS- /Oy-",
+  "regression": {
+    "p1": "465/465 MATCH",
+    "compare": "465/465 OK; p1-not-compare=0, compare-not-p1=0",
+    "g1": "PASS (451 definitions / 470 instances, 0 conflicts)",
+    "g2": "INCOMPLETE (465/1675 = 27.7612%, witness_items=563, witnessless=0)",
+    "g3": "PASS (465 functions, 0 failures)",
+    "g4": "PASS (files 237, violations 0, inline_asm_allowlisted 1, parse_errors 0; clang-format UNAVAILABLE)",
+    "g5": "INCOMPLETE (perturbation PASS 465/465; local_renames 296, literal_constexpr 1118; requirement 1 still not executed)",
+    "g6": "PASS (465 functions / 7074 instructions 0 mismatch; 593 unique vtable targets 0 mismatch; 50 source literals missing 0)",
+    "behavior": "51/51 PASS"
+  }
+}

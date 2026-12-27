@@ -434,6 +434,23 @@ def main():
         "0x0049E776": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x0049EB13": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x0049EBF3": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch117：8bff hotpatch 族 16 个新匹配（/hotpatch + /arch:IA32）
+        "0x00498F24": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x00498F7A": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x00498FFA": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x00498F50": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x00498FA6": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x00498FD0": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x00498E16": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x00498E47": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049F117": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049F132": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049D72A": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049DA4B": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049DED0": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049EBE4": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049EC2A": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049DD81": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：

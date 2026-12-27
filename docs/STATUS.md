@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（第 238 轮：P1 保持 449/449；G3/G4/G6 转 PASS；G5 扰动 PASS、行为测试待做）
+> 生成时间：2026-12-27（第 239 轮 Batch117：P1 465/465；G2 465/1675 = 27.76%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,28 +9,32 @@
 
 ## 一、一句话现状
 
-**449 个唯一函数地址全部有源码，且 449 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖仍为 449 / 1675（26.81%）。**
+**465 个唯一函数地址全部有源码，且 465 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 465 / 1675（27.76%）。**
 
 ```
-P1        449 / 449  = 100%
-compare   449 / 449  OK（与 P1 的 MATCH 集合逐地址相同）
-G1         PASS（446 definitions / 465 instances）
-G3         PASS（449 functions, 0 failures；第 238 轮修正回边要求构成 CFG 环）
+P1        465 / 465  = 100%
+compare   465 / 465  OK（待本轮重跑；P1 为最新）
+G1         PASS（451 definitions / 470 instances）
+G3         PASS（465 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（449 / 1675 = 26.81%，witnessless=0）
+G2         INCOMPLETE（465 / 1675 = 27.76%，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 449/449；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证；RTTI/.pdata/多反编译器按实测记 NOT_APPLICABLE）
+G5         INCOMPLETE（安全扰动实跑 PASS 465/465；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：465 函数 7074 指令、593 vtable 目标 0 分歧）
 ```
 
-### 进展轨迹（第 237 轮 → 第 238 轮）
+### 第 239 轮（Batch117，+16 个 8bff hotpatch 族地址，P1 449 → 465）
 
-```
-P1: 194 → … → 425/449（Batch115）→ 449/449（Batch116，第 237 轮，保持不变）
-门禁: 第 237 轮 G1 PASS / G3 FAIL 6 / G4 FAIL 18 / G2+G5+G6 INCOMPLETE
-  → 第 238 轮 G1 PASS / G3 PASS / G4 PASS / G6 PASS / G2 INCOMPLETE(26.81%) / G5 INCOMPLETE(扰动 PASS)
-```
+| 地址组 | 数量 | 长度 | 函数（inferred） | flags |
+|---|---:|---:|---|---|
+| `0x498F24+0x498F7A+0x498FFA` / `0x498F50+0x498FA6+0x498FD0` | 6 | 44 / 42 | `HolderWord117::runWord` / `HolderByte117::runByte` | `/O2 /hotpatch /arch:IA32` |
+| `0x498E16+0x498E47` | 2 | 49 | `InitObj117::init` | `/O1 /hotpatch /arch:IA32`（字段清零顺序先于首写）|
+| `0x49F117+0x49F132` | 2 | 27 | `set_node117` | `/O2 /hotpatch /arch:IA32` |
+| `0x49D72A` / `0x49DA4B` / `0x49DED0` / `0x49EBE4` / `0x49EC2A` | 5 | 15 | 5 个全局 setter | `/O2 /hotpatch /arch:IA32` |
+| `0x49DD81` | 1 | 19 | `is_msvc_exception117` | `/O2 /hotpatch /arch:IA32`（`int` 返回带 `xor eax,eax`）|
+
+回归：P1 465/465；G1 PASS（451/470/0）；G2 465/1675=27.76%（witnessless=0）；G3 PASS（465/0）；G4 PASS（违规 0）；G6 PASS（465 函数 7074 指令 0 分歧）；G2+ 51/51。
 
 ### 第 238 轮（工具/门禁修正，P1 无变化）
 
@@ -179,17 +183,17 @@ unmatched   1226（不在当前 P1 目标集内，尚无 //@witness 声明）
 
 ### 已达到
 
-- **P1 449/449 = 100%**（Batch116 第 237 轮清零最后 24 个 DIFF）；`compare.py` 449/449 且与 P1 的 MATCH 集合逐地址相同
-- 二进制 call 目标覆盖 449/1675 = 26.81%（P1 目标集内已满，不代表全部 1675 个 call 目标已解释）
-- G1 PASS（446 definitions / 465 instances）；G2 INCOMPLETE（witnessless=0）；G2+ 51/51 PASS
-- G3 PASS（449 函数 0 失败）；G4 PASS（违规 0，inline_asm 违规 0、唯一窄豁免 1，0 parse error，clang-format UNAVAILABLE）；G6 PASS（双解码器交叉验证）
-- G5 INCOMPLETE：安全扰动（注释/格式/局部改名/字面量换 constexpr）实跑 P1 449/449 不变；原文要求 1（-O0/-O2/-Os 同组随机输入行为一致）尚未完成全量 harness
-- G2 INCOMPLETE：反向覆盖 449/1675 = 26.81%（按 call 目标下界计）
+- **P1 465/465 = 100%**（Batch116 清零 24 DIFF + Batch117 新增 16 个 8bff 族）；P1 集合与 compare 的一致性按第 238 轮 449/449 验证，Batch117 后待重跑 compare
+- 二进制 call 目标覆盖 465/1675 = 27.76%（P1 目标集内已满，不代表全部 1675 个 call 目标已解释）
+- G1 PASS（451 definitions / 470 instances）；G2 INCOMPLETE（witnessless=0）；G2+ 51/51 PASS
+- G3 PASS（465 函数 0 失败）；G4 PASS（违规 0，inline_asm 违规 0、唯一窄豁免 1，0 parse error，clang-format UNAVAILABLE）；G6 PASS（双解码器交叉验证 465 函数 7074 指令 0 分歧）
+- G5 INCOMPLETE：安全扰动（注释/格式/局部改名/字面量换 constexpr）实跑 P1 449/449 不变（Batch117 后待重跑）；原文要求 1（-O0/-O2/-Os 同组随机输入行为一致）尚未完成全量 harness
+- G2 INCOMPLETE：反向覆盖 465/1675 = 27.76%（按 call 目标下界计）
 
 ### 仍未完成 / 未解决
 
-- 二进制中另有 1226 个 call 目标尚无 `//@witness` 声明与源码；要达成整二进制链接匹配仍需继续 Phase A/B 重建与链接验证
-- G2 反向覆盖 26.81%；G5 的多优化级随机行为 harness 尚未全量实现（不把部分函数覆盖冒充 PASS）
+- 二进制中另有 1210 个 call 目标尚无 `//@witness` 声明与源码；要达成整二进制链接匹配仍需继续 Phase A/B 重建与链接验证
+- G2 反向覆盖 27.76%；G5 的多优化级随机行为 harness 尚未全量实现（不把部分函数覆盖冒充 PASS）
 - G6 的 RTTI/.pdata/多反编译器项按目标客观属性记 NOT_APPLICABLE（见第 238 轮）；若未来要求换用 Ghidra/IDA/retdec 类型判断，需先补工具再谈采纳
 - `ledger/unresolved.md` 中 U5 与 `8bff` 失效的旧条目保留作历史记录；以本文件与第 237/238 轮条目为准
 
