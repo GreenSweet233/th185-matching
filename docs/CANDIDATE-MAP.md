@@ -1251,3 +1251,17 @@ unmatched   1232
 - Batch113 新增 **3 个 dispatch setter**：`0x004312A0`（45B，mode=3）、`0x004312D0`（45B，mode=2）、`0x00448070`（45B，mode=4），均为 Batch7 同族（`g_dispatch_table_4b5cf8[index](this, mode); state = mode; refresh();`）。
 - 关键：`function_extent()` 修正（far jmp ≥100 → tail call 信号）使这三个函数的 extent 从 52/100/87 正确截断为 45/45/45，解决了 U24 边界问题。交叉验证：441 个已匹配 witness 地址无一改变。
 - 本轮 G1 PASS（436/453/0）、G3 失败仍 6 项、G4 仍 18 项 `while_should_be_for`、0 parse error。
+
+---
+
+## 2026-12-27 第 248 轮更新（Batch124 之后）
+
+```
+targets     1675
+known        517（//@witness 已声明 = P1 目标；517/517 MATCH）
+unmatched   1158（尚无 //@witness）
+```
+
+- Batch124 新增 38 个地址（P1 479→517，二进制覆盖 30.87%），候选来自 `build/_unmatched.txt` 中长度 ≤ 70 的 wrapper / 释放清理 / 谓词 / 位图辅助 / CFG 回调。
+- 已确认的剩余阻力：U7（`push ecx` 死帧槽）函数仍无法生成；U22/U24（noreturn 尾部 `cc`、`function_extent` 吞后继小函数）仍使少量候选无法进入 P1；tail-call 被合并的同参转发 wrapper（0x49D214/0x49D238/0x4A90B9）与 `lock`/nop 形态需要另找写法。
+- 证据：`evidence/B127-batch124.json`；台账：`ledger/unresolved.md` 第 248 轮。

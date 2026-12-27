@@ -1,0 +1,279 @@
+{
+ "_comment": "第 248 轮 Batch124：38 个新函数逐字节匹配（P1 479→517）+ G6 lock 前缀解析工具修正。",
+ "date": "2026-12-27",
+ "round": 248,
+ "batch": "Batch124",
+ "result": {
+  "new_addresses": 38,
+  "new_bytes": 1449,
+  "p1_before": 479,
+  "p1_after": 517,
+  "p1_total": 517,
+  "binary_coverage_before": "479/1675 = 28.60%",
+  "binary_coverage_after": "517/1675 = 30.87%",
+  "compare": "517/517 functions match",
+  "g2plus": "51/51 PASS"
+ },
+ "addresses": [
+  {
+   "va": "0x0049DEFD",
+   "length": 22,
+   "flags": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "wrap3_const2_124"
+  },
+  {
+   "va": "0x0049DF39",
+   "length": 22,
+   "flags": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "wrap3_const0_124"
+  },
+  {
+   "va": "0x0049382D",
+   "length": 26,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "Slot404124::clear"
+  },
+  {
+   "va": "0x00493847",
+   "length": 36,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "MoveAssign124::take"
+  },
+  {
+   "va": "0x00498F00",
+   "length": 36,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "MoveAssign124::take"
+  },
+  {
+   "va": "0x00495EE0",
+   "length": 26,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "ClearSlot124::clear"
+  },
+  {
+   "va": "0x00495EFA",
+   "length": 26,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "ClearSlot124::clear"
+  },
+  {
+   "va": "0x0049EC6B",
+   "length": 21,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "store_encoded_124"
+  },
+  {
+   "va": "0x0049E998",
+   "length": 22,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "call_pair_124"
+  },
+  {
+   "va": "0x0049F337",
+   "length": 26,
+   "flags": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "wrap4_zero_124"
+  },
+  {
+   "va": "0x0049F4AC",
+   "length": 29,
+   "flags": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "wrap5_zero_124"
+  },
+  {
+   "va": "0x004A6C90",
+   "length": 25,
+   "flags": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "call_import4_124"
+  },
+  {
+   "va": "0x004AA6C9",
+   "length": 35,
+   "flags": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "wrap6_zero_124"
+  },
+  {
+   "va": "0x0049D9A3",
+   "length": 29,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "probe_out_124"
+  },
+  {
+   "va": "0x00495D5D",
+   "length": 29,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "probe_out_124"
+  },
+  {
+   "va": "0x0049CF61",
+   "length": 38,
+   "flags": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "Ring124::back"
+  },
+  {
+   "va": "0x004A51C4",
+   "length": 44,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "len3_124"
+  },
+  {
+   "va": "0x0049C199",
+   "length": 29,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "RingOwner124A::go"
+  },
+  {
+   "va": "0x0049C1B6",
+   "length": 32,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "RingOwner124B::go"
+  },
+  {
+   "va": "0x004A40AB",
+   "length": 37,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "pred_packed_124"
+  },
+  {
+   "va": "0x0049E9DB",
+   "length": 41,
+   "flags": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "reset_triple_124"
+  },
+  {
+   "va": "0x004A4A91",
+   "length": 41,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "atomic_inc_124"
+  },
+  {
+   "va": "0x004A4AEB",
+   "length": 41,
+   "flags": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "atomic_dec_124"
+  },
+  {
+   "va": "0x004A6C64",
+   "length": 44,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "lookup_table_124"
+  },
+  {
+   "va": "0x0049CE3A",
+   "length": 35,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "classify_124"
+  },
+  {
+   "va": "0x0049EE8C",
+   "length": 47,
+   "flags": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "set_mode_124"
+  },
+  {
+   "va": "0x0049EB72",
+   "length": 48,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "conditional_hook_124"
+  },
+  {
+   "va": "0x004A1481",
+   "length": 48,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "normalize_char_124"
+  },
+  {
+   "va": "0x004AA3DC",
+   "length": 52,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "encode_flags_124"
+  },
+  {
+   "va": "0x0049F051",
+   "length": 58,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "free_mem_124"
+  },
+  {
+   "va": "0x0049EFC9",
+   "length": 58,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "wcmp_124"
+  },
+  {
+   "va": "0x004A17C8",
+   "length": 58,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "score_124"
+  },
+  {
+   "va": "0x0049E4FD",
+   "length": 47,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "free_pointer_array_124"
+  },
+  {
+   "va": "0x0049E52C",
+   "length": 47,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "free_pointer_array_124"
+  },
+  {
+   "va": "0x004A42D7",
+   "length": 53,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "free_crit_array_124"
+  },
+  {
+   "va": "0x004A9FE1",
+   "length": 59,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "init_atomic_124"
+  },
+  {
+   "va": "0x0049E5D8",
+   "length": 41,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
+   "function": "CallbackSlot124::run"
+  },
+  {
+   "va": "0x0049E601",
+   "length": 41,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
+   "function": "CallbackSlot124::run"
+  }
+ ],
+ "key_findings": [
+  "同一源码可同时见证多个地址（仅调用重定位不同）：493847+498F00、495EE0+495EFA、49D9A3+495D5D、49E4FD+49E52C、49E5D8+49E601。",
+  "49E5D8/49E601 目标含 CFG 的 guard_check_icall + call [target] 双调用形状，须 /guard:cf 才会生成；无 /guard:cf 时中间指令缺失。",
+  "4A4A91/4A4AEB 的 lock xadd 由 _InterlockedIncrement/_InterlockedDecrement 生成；4A9FE1 的 volatile 指针参数生成每次 [ebp+8] 重载 + xchg 清零。",
+  "4AA3DC 末支需 ((unsigned char)x & 2) * 2 才生成 movzx eax,al；4A1481 需单出口局部变量 r 才生成两路汇合到 mov eax,ecx。",
+  "匿名 namespace 内的自定义 struct 作自由函数参数时，MSVC /hotpatch 会产出无 .text 的 obj（COFF_ERROR）；改用裸指针/数组下标后匹配（49E9DB/4A42D7/4A9FE1）。"
+ ],
+ "tool_fix_G6": {
+  "file": "tools/check_evidence.py",
+  "what": "parse_objdump()/objdump_at() 合并 llvm-objdump 单独成行的 lock/rep 前缀行，并以**前缀地址**作为键与 capstone 的合并助记符（lock xadd）对齐。",
+  "why": "LLVM objdump 把 f0 0f c1 ... 拆成两行：4a4aa8: lock / 4a4aa9: xadd dword ptr [ecx+0xb0], eax；旧解析把 4a4aa8 记为 mnemonic=lock，导致与 capstone 的 lock xadd 在 0x4A4A91 / 0x4A4AEB 两条指令上误报分歧。",
+  "raw_evidence": [
+   "4a4aa8: lock",
+   "4a4aa9: xadd dword ptr [ecx + 0xb0], eax",
+   "capstone: 0x4a4aa8 lock xadd dword ptr [ecx + 0xb0], eax"
+  ],
+  "cross_validation": {
+   "before": "G6 FAIL: function boundaries 517 funcs, 7956 instructions, 2 mismatch (0x4a4aa8, 0x4a4b02)",
+   "after": "G6 PASS: function boundaries 517 funcs, 7956 instructions, 0 mismatch; vtable targets 593 unique 0 mismatch",
+   "regression": "此前 479 个 witness 函数不含独立成行的 lock 前缀，修改前后该 479 个地址的边界/助记符比较结果完全不变；本次仅新增的 4A4A91/4A4AEB 受益。"
+  }
+ },
+ "gates": {
+  "P1": "PASS 517/517",
+  "G1": "PASS (definitions checked 460, instances 479, type_conflicts 0)",
+  "G2": "INCOMPLETE 517/1675 = 30.8657% (witness_items 615, witnessless 0)",
+  "G3": "PASS (517 functions, 0 failures)",
+  "G4": "PASS (files 251, violations 0, inline_asm_allowlisted 1, parse_errors 0, clang-format UNAVAILABLE)",
+  "G5": "INCOMPLETE (perturbation PASS P1 517/517, files 251, local_renames 300, literal_constexpr 1163; -O0/-O2/-Os harness still not executed)",
+  "G6": "PASS (517 funcs 7956 instructions 0 mismatch; 593 vtable targets 0 mismatch; source literals 55 missing 0)",
+  "G2plus": "PASS 51/51"
+ }
+}

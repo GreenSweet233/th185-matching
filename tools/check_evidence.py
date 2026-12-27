@@ -91,6 +91,7 @@ def parse_objdump(exe, objdump):
     if proc.returncode != 0:
         return None
     out = {}
+    pending = None
     for ln in proc.stdout.splitlines():
         m = re.match(r"\s*([0-9a-fA-F]+):\s+([A-Za-z0-9_.]+)(?:\s+(.*))?$", ln)
         if not m:
@@ -98,6 +99,17 @@ def parse_objdump(exe, objdump):
         va = int(m.group(1), 16)
         mn = m.group(2).lower()
         rest = (m.group(3) or "").strip()
+        # llvm-objdump 对 lock 前缀单独输出一行（"4a4aa8: lock" + 下一行
+        # "4a4aa9: xadd ..."），而 capstone 把前缀和操作码视为同一条指令、
+        # 起始地址是前缀地址。把 pending 前缀合并到下一条指令，并以**前缀
+        # 地址**为键存回，才能与 capstone 的 (va, "lock xadd") 对齐。
+        if mn in ("rep", "repe", "repne", "lock") and not rest:
+            pending = (va, mn)
+            continue
+        if pending is not None:
+            out[pending[0]] = pending[1] + " " + mn
+            pending = None
+            continue
         # objdump 把 rep 前缀单独列一个助记符，capstone 合并成 "rep movsd"
         if mn in ("rep", "repe", "repne", "lock") and rest:
             mn = mn + " " + rest.split()[0].lower()
@@ -115,11 +127,23 @@ def objdump_at(objdump, exe, va):
             timeout=60)
     except (subprocess.TimeoutExpired, OSError):
         return None
+    pending = None
     for ln in proc.stdout.splitlines():
         m = re.match(r"\s*([0-9a-fA-F]+):\s+([A-Za-z0-9_.]+)(?:\s+(.*))?$", ln)
-        if m and int(m.group(1), 16) == va:
-            mn = m.group(2).lower()
-            rest = (m.group(3) or "").strip()
+        if not m:
+            continue
+        at = int(m.group(1), 16)
+        mn = m.group(2).lower()
+        rest = (m.group(3) or "").strip()
+        if mn in ("rep", "repe", "repne", "lock") and not rest:
+            pending = (at, mn)
+            continue
+        if pending is not None:
+            if pending[0] == va:
+                return pending[1] + " " + mn
+            pending = None
+            continue
+        if at == va:
             if mn in ("rep", "repe", "repne", "lock") and rest:
                 mn = mn + " " + rest.split()[0].lower()
             return mn

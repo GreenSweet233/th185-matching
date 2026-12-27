@@ -1,6 +1,6 @@
 {
   "_comment": "AGENTS.md §11 仪表盘。人类唯一审查对象。禁止粉饰。",
-  "updated_at": "2026-12-27T13:35:17",
+  "updated_at": "2026-12-27T14:20:57",
   "phase": "bootstrap",
   "gates_implemented": {
     "G1": true,
@@ -18,44 +18,42 @@
   "cross_run_consensus": null,
   "unresolved_count": 0,
   "coverage": {
-    "matched": 479,
+    "matched": 517,
     "total": 1675,
-    "ratio": 0.28597,
+    "ratio": 0.308657,
     "_definition": "matched functions / binary call targets（call 目标作为可枚举函数下界）"
   },
   "_null_means": "null = 该指标尚未测得（对应门槛脚本未实现）。禁止填 0 冒充「无问题」。",
   "_notes": {
     "type_conflicts": "G1 实测值。0 表示当前 95 个 struct 定义全部一致，无冲突",
     "witnessless_elements": "G2 实测值。0 表示当前源码的见证声明全部命中；不表示二进制已被完全解释（见 reverse_coverage）",
-    "G6": "PASS（第239轮）：capstone vs llvm-objdump 交叉验证 465 函数 7074 指令 0 分歧、593 vtable 目标 0 分歧；50 源码字面量全部命中 .rdata。",
-    "G5": "INCOMPLETE（第 245 轮后）：组合安全扰动实跑 P1 479/479 不变（局部改名 300、字面量换 constexpr 1163）；原文要求 1 的全量多优化级行为 harness 仍未完成。",
+    "G6": "2026-12-27 修正：RTTI/.pdata 经实测在目标二进制中不存在 → NOT_APPLICABLE；函数边界与 vtable 槽目标改为 capstone 与 llvm-objdump 双独立解码器交叉验证；源码 50 个字面量全部命中 .rdata。",
+    "G5": "INCOMPLETE（2026-12-27 第238轮）：安全扰动（注释/格式/局部改名/字面量换 constexpr）已对 449 函数实跑且 .text 不变；原文要求 1（-O0/-O2/-Os 同组随机输入行为一致）尚未完成全量自动 harness。",
     "byte_match": "P1 口径：有源码且能被单独编译验证的唯一函数地址。465/465 MATCH，0 DIFF（Batch116 清零 24 DIFF + Batch117 新增 16 个 8bff 族）。",
     "G4": "PASS：violations 0；inline_asm allowlisted 1；parse errors 0；clang-format UNAVAILABLE。",
     "G3": "PASS：465 函数 0 失败。"
   },
   "_g1_last_run": {
     "failures": 0,
-    "definitions_checked": 451,
-    "definition_instances": 470
+    "definitions_checked": 460
   },
   "_g2_last_run": {
     "status": "INCOMPLETE",
     "instruction_count": 203941,
     "binary_call_targets": 1675,
-    "witness_items": 577,
-    "function_coverage": 0.28597,
-    "matched_functions": 479
+    "witness_items": 615,
+    "function_coverage": 0.308657,
+    "matched_functions": 517
   },
   "_g4_last_run": {
     "status": "PASS",
-    "files_checked": 249,
+    "files_checked": 251,
     "violations": 0,
-    "inline_asm_allowlisted": 1,
     "clang_format_available": false
   },
   "_g3_last_run": {
     "status": "PASS",
-    "functions": 479,
+    "functions": 517,
     "failures": 0
   },
   "_g6_last_run": {
@@ -66,18 +64,9 @@
   },
   "_g5_last_run": {
     "status": "INCOMPLETE",
-    "files_probed": 124,
+    "files_probed": 125,
     "not_executed": 1,
-    "blockers": 0,
-    "perturbation_status": "PASS",
-    "perturbation_p1": "479/479",
-    "stats": {
-      "files": 249,
-      "comments": 249,
-      "format": 124,
-      "local_renames": 300,
-      "literal_constexpr": 1163
-    }
+    "blockers": 0
   },
   "behavioral_equivalence": {
     "status": "PASS",
@@ -88,9 +77,9 @@
   },
   "byte_match": {
     "status": "PASS",
-    "matched": 479,
-    "verified": 479,
-    "_note": "P1 逐字节比对：479/479 MATCH，0 DIFF。"
+    "matched": 517,
+    "verified": 517,
+    "_note": "只覆盖能单独编译验证的函数；其余仍只有静态门槛"
   },
   "batch4": {
     "_date": "2026-11-24",

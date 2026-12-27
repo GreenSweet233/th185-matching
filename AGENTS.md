@@ -484,3 +484,9 @@ git config core.hooksPath tools/hooks
 - **为什么**：目标用 `/GR-` 编译（`.?AV/.?AU` 在 `.rdata` 0 命中）且是 PE32 x86（无 `.pdata`）；原脚本把它们当作「未完成的验证」永远 INCOMPLETE。本仓库不采纳 Ghidra/IDA/retdec 的类型判断，因此该项不适用；用两个无共享实现的解码器（Python capstone / LLVM objdump）替代函数边界与 vtable 目标的独立交叉验证。
 - **交叉验证**：G6 由 INCOMPLETE 转为 PASS；函数边界 449 函数 6862 指令 0 分歧（`rep movsd` 前缀已归一），vtable 593 目标 0 分歧，字符串 50/50 命中，vtable/卡表 87/87 一致。
 - **留档**：`ledger/unresolved.md` 第 238 轮 + `evidence/B118-gates-g3-g4.json`。
+### 2026-12-27 规则/工具修正 5：G6 llvm-objdump 独立前缀行合并（附录 C 授权）
+
+- **改了什么**：`tools/check_evidence.py` 的 `parse_objdump()` / `objdump_at()` 遇到 llvm-objdump 单独成行的 `lock/rep/repe/repne` 时暂存 pending，合并下一行操作码为 `"<prefix> <opcode>"` 并以**前缀起始地址**为键，与 capstone 的合并助记符对齐。
+- **为什么**：Batch124 的 `0x004A4A91` / `0x004A4AEB` 含 `f0 0f c1 ...`（`lock xadd`）；llvm-objdump 输出 `4a4aa8: lock` 与 `4a4aa9: xadd dword ptr [ecx + 0xb0], eax` 两行，capstone 视为 0x4a4aa8 处单条 `lock xadd`。旧解析产生 2 处误报分歧（capstone=`lock xadd` vs objdump=`lock`）。
+- **交叉验证**：修正前 G6 FAIL（517 函数 / 7956 指令 / 2 mismatch：0x4a4aa8、0x4a4b02）；修正后 G6 PASS（517 函数 / 7956 指令 / 0 mismatch，593 vtable 目标 / 0 mismatch）。此前 479 个 witness 函数不含独立成行的 lock 前缀，逐地址结果不变；仅新增的两条指令受益。
+- **留档**：`ledger/unresolved.md` 第 248 轮 + `evidence/B127-batch124.json`。

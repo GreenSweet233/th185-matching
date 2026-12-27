@@ -2913,3 +2913,42 @@ v142/v143 尝试 94-150B：
 - 含义：剩余 1196 个函数不能靠复制现有 Batch 源码并改常量/调用目标来匹配，必须逐函数语义重建；这也解释了 Batch117–123 的增量稳定在 1–16 个/批。
 - 本轮近失配：`0x4914BA`（strcmp 变体差共享尾声）、`0x4A7C10`（bts/bt 位图扫描）、`0x40A150`（U7 死帧槽）、`0x496089`/`0x4948B4`/`0x49C1F0`/`0x498DD8`（寄存器分配/冗余零寄存器），均未入库。
 - 证据：`evidence/B126-shape-scan.json`。
+
+
+---
+
+## 2026-12-27 第 248 轮：Batch124 新增 38 个 MATCH（P1 479→517）+ G6 lock 前缀解析修正
+
+### 1. 新增 38 个字节匹配（全部 P1 diff=0）
+
+| 组 | 地址 | 数量 | 长度 | flags | 关键点 |
+|---|---|---:|---:|---|---|
+| 转发 wrapper | `0x49DEFD` / `0x49DF39` | 2 | 22 | O2hp | 3 参 cdecl 转发，补常量 2/0；22B 全同形 |
+| 转发 wrapper | `0x49F337` / `0x49F4AC` / `0x4AA6C9` | 3 | 26/29/35 | O2hp | 补第 4/5/7 个参数 0 |
+| 转发 wrapper | `0x4A6C90` | 1 | 25 | O2hp | 转发到 stdcall 导入函数，尾部无 add esp |
+| 局部输出缓冲 | `0x49D9A3` + `0x495D5D` | 2 | 29 | O1hp | `char out; return sub(a,b,&out,d)`；两地址仅 call 重定位不同 |
+| 释放/清理 | `0x49382D` / `0x493847`+`0x498F00` / `0x495EE0`+`0x495EFA` | 5 | 26/36/26 | O1hp | 释放后 and [mem],0；移动赋值与标志清理各两地址同形 |
+| 编码/转发 | `0x49EC6B` / `0x49E998` | 2 | 21/22 | O1hp | 调 0x49EBF3 写全局；调 0x49DD94 式 2 参转发 |
+| 成员逻辑 | `0x49CF61` / `0x49C199` / `0x49C1B6` | 3 | 38/29/32 | O2hp / O1hp / O1hp | Ring::back 双步回退；成员子对象回调后 step_back/insert |
+| 谓词/分类 | `0x4A40AB` / `0x49CE3A` / `0x4AA3DC` | 3 | 37/35/52 | O1hp | 打包标志谓词；x!=0 冷块布局；末支 `((unsigned char)x&2)*2` 生成 movzx |
+| 全局/错误路径 | `0x49EE8C` / `0x49EB72` / `0x4A1481` / `0x4A6C64` / `0x49F051` | 5 | 47/48/48/44/58 | O2hp/O1hp | _InterlockedExchange 写 0x4D7508；bool 返回直通；单出口局部 r；O1 范围检查；HeapFree 失败设 errno |
+| 原子/初始化 | `0x4A4A91` / `0x4A4AEB` / `0x4A9FE1` | 3 | 41/41/59 | O1hp/O2hp/O1hp | _InterlockedIncrement/Decrement；`S* volatile` 重载 + xchg |
+| 表/算法 | `0x49EFC9` / `0x4A17C8` / `0x4A51C4` / `0x49E9DB` | 4 | 58/58/44/41 | O1hp/O2hp | 16 位宽字符比较；整数周期换算；前三字节零终止;三分量重置 |
+| 数组释放 | `0x49E4FD`+`0x49E52C` / `0x4A42D7` | 3 | 47/53 | O1hp | null 结尾指针数组释放；0x38 步长临界区数组释放 |
+| CFG 回调 | `0x49E5D8` + `0x49E601` | 2 | 41 | O1hp + `/guard:cf` | 目标含 guard_check_icall + call [target]，必须开 /guard:cf |
+
+- flags 全部登记在 `tools/check_bytes.py` `FLAG_OVERRIDES`（Batch124 共 38 项）。
+- P1：**517 / 517 字节相等**；compare：**517/517 functions match**。
+- G1 PASS（460 definitions / 479 instances / 0 conflicts）；G2 INCOMPLETE（517/1675 = 30.8657%，witness_items 615，witnessless=0）；G3 PASS（517 函数 0 失败）；G4 PASS（files 251，violations 0，inline_asm 豁免 1，parse errors 0）；G5 INCOMPLETE（扰动实跑 PASS 517/517，files 251，local_renames 300，literal_constexpr 1163；多优化级行为 harness 仍未执行）；G6 PASS（517 函数 7956 指令 0 分歧）；G2+ 51/51。
+- 工具环境坑：CSV/字符串路径中的自由函数若以**匿名 namespace 内的自定义 struct** 为参数，MSVC `/hotpatch` 会产出无 `.text` 的 obj（check_bytes 报 COFF_ERROR）；已改用裸指针/数组下标（49E9DB/4A42D7/4A9FE1）。
+- 证据：`evidence/B127-batch124.json`。
+
+### 2. G6 工具修正：llvm-objdump 独立 lock/rep 前缀行合并（附录 C 交叉验证）
+
+- **改了什么**：`tools/check_evidence.py` 的 `parse_objdump()` 与 `objdump_at()` 在遇到 llvm-objdump 单独输出的 `lock/rep/repe/repne` 行时暂存为 pending，与下一行操作码合并为 `"<prefix> <opcode>"`，并以**前缀起始地址**作为键。
+- **为什么**：`0x004A4A91` / `0x004A4AEB` 含 `f0 0f c1 81 b0 00 00 00`（lock xadd）。llvm-objdump 输出两行：`4a4aa8: lock` 与 `4a4aa9: xadd dword ptr [ecx + 0xb0], eax`；capstone 视为一条 8 字节指令 `0x4a4aa8 lock xadd ...`。旧解析以 0x4a4aa8→`lock`、0x4a4aa9→`xadd`，与 capstone 的 2 条边界指令误报为助记符分歧（`objdump: lock` vs `capstone: lock xadd`）。
+- **交叉验证**：
+  - 修正前：G6 FAIL，function boundaries 517 funcs / 7956 instructions / 2 mismatch（0x4a4aa8、0x4a4b02）。
+  - 修正后：G6 PASS，517 funcs / 7956 instructions / 0 mismatch；vtable targets 593 unique / 0 mismatch。
+  - 回归：此前 479 个 witness 函数无独立成行的 lock 前缀，边界/助记符比较结果逐地址不变；仅新增 4A4A91/4A4AEB 两条指令受益。
+- **留档**：`evidence/B127-batch124.json` + 本条；`AGENTS.md` 附录 C 增「2026-12-27 规则/工具修正 5」。

@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（第 240 轮 Batch118：P1 479/479；G2 479/1675 = 28.60%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-27（第 248 轮 Batch124：P1 517/517；G2 517/1675 = 30.87%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,39 @@
 
 ## 一、一句话现状
 
-**470 个唯一函数地址全部有源码，且 470 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 479 / 1675（28.60%）。**
+**517 个唯一函数地址全部有源码，且 517 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 517 / 1675（30.87%）。**
 
 ```
-P1        479 / 479  = 100%
-compare   465 / 465  OK（待本轮重跑；P1 为最新）
-G1         PASS（451 definitions / 470 instances）
-G3         PASS（479 functions, 0 failures）
+P1        517 / 517  = 100%
+compare   517 / 517  OK
+G1         PASS（460 definitions / 479 instances）
+G3         PASS（517 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（479 / 1675 = 28.60%，witnessless=0）
+G2         INCOMPLETE（517 / 1675 = 30.87%，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 479/479（Batch118 后待重跑）；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：479 函数 7307 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 517/517；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：517 函数 7956 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 248 轮（Batch124，+38 个地址，P1 479 → 517）
+
+| 组 | 地址 | 数量 | 长度 | flags | 关键点 |
+|---|---|---:|---:|---|---|
+| 转发 wrapper | `0x49DEFD` / `0x49DF39` / `0x49F337` / `0x49F4AC` / `0x4A6C90` / `0x4AA6C9` | 6 | 22–35 | O2hp | 补常量参数 0/2；cdecl→stdcall 导入转发 |
+| 局部缓冲转发 | `0x49D9A3` + `0x495D5D` | 2 | 29 | O1hp | `char out; return sub(a,b,&out,d)` |
+| 释放/清理/移动 | `0x49382D` / `0x493847`+`0x498F00` / `0x495EE0`+`0x495EFA` | 5 | 26/36/26 | O1hp | `and [mem],0`；移动赋值与标志清理 |
+| 编码/环形成员 | `0x49EC6B` / `0x49E998` / `0x49CF61` / `0x49C199` / `0x49C1B6` | 5 | 21–38 | O1hp/O2hp | ring step_back/insert；全局写回 |
+| 谓词/分类 | `0x4A40AB` / `0x49CE3A` / `0x4AA3DC` | 3 | 37/35/52 | O1hp | `((unsigned char)x&2)*2` 生成 movzx |
+| 全局/错误路径 | `0x49EE8C` / `0x49EB72` / `0x4A1481` / `0x4A6C64` / `0x49F051` | 5 | 44–58 | O2hp/O1hp | xchg 写全局；bool 直通；单出口局部 r；HeapFree errno |
+| 原子/初始化 | `0x4A4A91` / `0x4A4AEB` / `0x4A9FE1` | 3 | 41/41/59 | O1hp/O2hp | `lock xadd` 引用计数；`S* volatile` 重载 |
+| 表/算法 | `0x49EFC9` / `0x4A17C8` / `0x4A51C4` / `0x49E9DB` | 4 | 58/58/44/41 | O1hp/O2hp | 16 位比较；周期换算；前三字节长度 |
+| 数组释放 | `0x49E4FD`+`0x49E52C` / `0x4A42D7` | 3 | 47/53 | O1hp | 指针数组；0x38 步长临界区数组 |
+| CFG 回调 | `0x49E5D8` + `0x49E601` | 2 | 41 | O1hp + `/guard:cf` | guard_check_icall + call [target] |
+
+- 回归：P1 517/517；G1 PASS（460/479/0）；G2 517/1675=30.8657%（witness_items 615，witnessless=0）；G3 PASS（517/0）；G4 PASS（files 251，违规 0）；G6 PASS（517 函数 7956 指令 0 分歧）；compare 517/517；G2+ 51/51；G5 扰动 PASS 517/517（多优化级 harness 仍未执行，保持 INCOMPLETE）。
+- G6 工具修正：llvm-objdump 将 `lock xadd` 拆成独立 `lock` 行 + `xadd` 行；`tools/check_evidence.py` 的 `parse_objdump()`/`objdump_at()` 合并 pending 前缀并以**前缀地址**为键（交叉验证：修正前 2 mismatch，修正后 0；旧 479 witness 不受影响）。
+- 证据：`evidence/B127-batch124.json`；留档：`ledger/unresolved.md` 第 248 轮；`AGENTS.md` 附录 C 修正 5。
 
 ### 第 240 轮（Batch118，+5 个 8bff hotpatch 族地址，P1 465 → 470）
 
