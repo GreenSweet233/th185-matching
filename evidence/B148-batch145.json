@@ -1,0 +1,35 @@
+{
+  "_comment": "第 269 轮 Batch145：2 个新字节匹配函数（P1 633→635）。",
+  "date": "2026-12-27",
+  "round": 269,
+  "batch": "Batch145",
+  "result": {
+    "new_addresses": 2,
+    "new_bytes": 112,
+    "p1_before": 633,
+    "p1_after": 635,
+    "p1_total": 635,
+    "binary_coverage": "635/1675 = 37.9104%",
+    "compare": "635/635 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {"va": "0x004400B0", "length": 14, "flags": "/MT /O2 /GS- /Oy-", "function": "forward_145"},
+    {"va": "0x0049EE23", "length": 98, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "set_locale_mode_145"}
+  ],
+  "key_findings": [
+    "0x4400B0 是无帧 thiscall 尾转发，/O2 /GS- /Oy- 下 `sub_48f1c0(in->ptr);` 自动尾跳。",
+    "0x49EE23 用 switch(mode) 而非 if/else 链，才能让 case 1/2 的冷块放到默认错误块之后，并生成 `or [0x4c9330],-1`。"
+  ],
+  "gates": {
+    "P1": "PASS 635/635",
+    "G1": "PASS (definitions 512, instances 534, conflicts 0)",
+    "G2": "INCOMPLETE 635/1675 = 37.9104% (witness_items 735, witnessless 0)",
+    "G3": "PASS (635 functions, 0 failures)",
+    "G4": "PASS (files 293, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS P1 635/635, files 293, local_renames 420, literal_constexpr 1561; multi-optimization behavior harness still pending)",
+    "G6": "PASS (635 funcs 10683 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "635/635"
+  }
+}

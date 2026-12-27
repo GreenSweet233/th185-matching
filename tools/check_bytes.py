@@ -648,6 +648,9 @@ def main():
         "0x0049C151": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x00498C54": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x00498C83": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch145：1 个新匹配（thiscall 尾转发）
+        "0x004400B0": "/MT /O2 /GS- /Oy-",
+        "0x0049EE23": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：

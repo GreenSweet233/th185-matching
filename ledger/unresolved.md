@@ -3278,3 +3278,16 @@ v142/v143 尝试 94-150B：
 
 - 回归：P1 633/633；G1 PASS（510/532/0）；G2 INCOMPLETE 633/1675 = 37.7910%（witness_items 733，witnessless=0）；G3 PASS（633/0）；G4 PASS（files 291，违规 0）；G5 INCOMPLETE（扰动 PASS 633/633，files 291，local_renames 416，literal_constexpr 1545）；G6 PASS（633 函数 10645 指令 0 分歧）；compare 633/633；G2+ 51/51。
 - 证据：`evidence/B147-batch144.json`。
+
+
+---
+
+## 2026-12-27 第 269 轮：Batch145 新增 2 个 MATCH（P1 633→635）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x004400B0` | 14 | O2 | `forward_145` | 无帧 thiscall 尾转发（+0x5590 → +0xc → 0x48F1C0） |
+| `0x0049EE23` | 98 | O1hp | `set_locale_mode_145` | `switch(mode)` 冷块后置；+0x350 bit1 切换 |
+
+- 回归：P1 635/635；G1 PASS（512/534/0）；G2 INCOMPLETE 635/1675 = 37.9104%（witness_items 735，witnessless=0）；G3 PASS（635/0）；G4 PASS（files 293，违规 0）；G5 INCOMPLETE（扰动 PASS 635/635，files 293，local_renames 420，literal_constexpr 1561）；G6 PASS（635 函数 10683 指令 0 分歧）；compare 635/635；G2+ 51/51。
+- 证据：`evidence/B148-batch145.json`。
