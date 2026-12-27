@@ -461,6 +461,9 @@ def main():
         "0x0049CF42": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
         "0x0049C21B": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x0049C240": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch120：表查找掩码(/O2) + 分类谓词(/O1)
+        "0x00494650": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004935AD": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：

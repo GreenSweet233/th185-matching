@@ -1,0 +1,22 @@
+{
+  "_comment": "第 242 轮 Batch120：+2 个 8bff 叶子 MATCH（P1 473→475/475）。",
+  "date": "2026-12-27",
+  "round": 242,
+  "batch": "Batch120",
+  "new_matches": {
+    "table_lookup_mask120": [
+      "0x00494650"
+    ],
+    "classify_char120": [
+      "0x004935AD"
+    ]
+  },
+  "regression": {
+    "p1": "475/475 MATCH",
+    "g1": "PASS",
+    "g2": "INCOMPLETE (475/1675 = 28.3582%, witness_items 573, witnessless 0)",
+    "g3": "PASS (475 functions, 0 failures)",
+    "g4": "PASS (files 243, violations 0, inline_asm_allowlisted 1, parse_errors 0)",
+    "g6": "PASS (475 funcs / 7237 instructions 0 mismatch; 593 vtable targets 0 mismatch)"
+  }
+}

@@ -2860,3 +2860,12 @@ v142/v143 尝试 94-150B：
 - `0x0049CF42`（31B）：`RingState119::step_back(int mode)`，`/O2 /hotpatch /arch:IA32`；`v==start` 直接返回，`v==end && mode==-1` 不递减，否则 `--v; index=v; return v;`。
 - `0x0049C21B` / `0x0049C240`（各 37B）：`PairEntry119::equals(int x,int y)`，`/O1 /hotpatch /arch:IA32`；必须写 `if (x != key_a || y != key_b) { *flag=0; return false; } return true;` 才生成目标 `jmp` 跨 else 的单出口布局（先 return true 的写法是 39B/36B DIFF）。
 - 回归：P1 473/473；G1 PASS（451/470/0）；G2 473/1675=28.24%（571 items，witnessless=0）；G3 PASS（473/0）；G4 PASS（files 241，violations 0）；G6 PASS（473 函数 7198 指令 0 分歧）。证据 `evidence/B121-batch119.json`。
+
+
+---
+
+## 2026-12-27 第 242 轮：Batch120 新增 2 个 8bff 叶子 MATCH（P1 473→475）
+
+- `0x00494650`（34B）：`table_lookup_mask120`，`if ((unsigned)(index+1) <= 0x100u) return table[index] & mask; return 0;`，`/O2 /hotpatch /arch:IA32`（写成 `> 0x100` 早期返回会生成 7604/jbe 布局 DIFF）。
+- `0x004935AD`（49B）：`classify_char120`，switch 只列 2/3/12，13 再用 if 判断，`/O1 /hotpatch /arch:IA32` 才生成目标 `dec eax; sub eax,1; ...; cmp [ebp+0x14],0xd` 链。
+- 回归：P1 475/475；G1 PASS；G2 475/1675=28.36%（573 items，witnessless=0）；G3 PASS（475/0）；G4 PASS（files 243，violations 0）；G6 PASS（475 函数 7237 指令 0 分歧）。证据 `evidence/B122-batch120.json`。

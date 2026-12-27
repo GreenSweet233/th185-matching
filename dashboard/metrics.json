@@ -1,6 +1,6 @@
 {
   "_comment": "AGENTS.md §11 仪表盘。人类唯一审查对象。禁止粉饰。",
-  "updated_at": "2026-12-27T13:00:03",
+  "updated_at": "2026-12-27T13:07:45",
   "phase": "bootstrap",
   "gates_implemented": {
     "G1": true,
@@ -18,9 +18,9 @@
   "cross_run_consensus": null,
   "unresolved_count": 0,
   "coverage": {
-    "matched": 473,
+    "matched": 475,
     "total": 1675,
-    "ratio": 0.282388,
+    "ratio": 0.283582,
     "_definition": "matched functions / binary call targets（call 目标作为可枚举函数下界）"
   },
   "_null_means": "null = 该指标尚未测得（对应门槛脚本未实现）。禁止填 0 冒充「无问题」。",
@@ -42,20 +42,20 @@
     "status": "INCOMPLETE",
     "instruction_count": 203941,
     "binary_call_targets": 1675,
-    "witness_items": 571,
-    "function_coverage": 0.282388,
-    "matched_functions": 473
+    "witness_items": 573,
+    "function_coverage": 0.283582,
+    "matched_functions": 475
   },
   "_g4_last_run": {
     "status": "PASS",
-    "files_checked": 241,
+    "files_checked": 243,
     "violations": 0,
     "inline_asm_allowlisted": 1,
     "clang_format_available": false
   },
   "_g3_last_run": {
     "status": "PASS",
-    "functions": 473,
+    "functions": 475,
     "failures": 0
   },
   "_g6_last_run": {
@@ -81,9 +81,9 @@
   },
   "byte_match": {
     "status": "PASS",
-    "matched": 473,
-    "verified": 473,
-    "_note": "P1 逐字节比对：473/473 MATCH，0 DIFF。"
+    "matched": 475,
+    "verified": 475,
+    "_note": "P1 逐字节比对：475/475 MATCH，0 DIFF。"
   },
   "batch4": {
     "_date": "2026-11-24",
@@ -239,5 +239,24 @@
       "matched": 473
     },
     "_note": "4A3CE2 后续：49CF42 游标后退 + 49C21B/49C240 键值对比较（O1 单出口布局）。"
+  },
+  "batch120": {
+    "_date": "2026-12-27",
+    "added": 2,
+    "added_passed": 2,
+    "added_failed": 0,
+    "files": [
+      "src/Batch120.cpp",
+      "include/Batch120.hpp"
+    ],
+    "before": {
+      "targets": 473,
+      "matched": 473
+    },
+    "after": {
+      "targets": 475,
+      "matched": 475
+    },
+    "_note": "表查找掩码(494650 /O2) + 分类谓词(4935AD /O1)。"
   }
 }
