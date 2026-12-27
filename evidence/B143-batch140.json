@@ -1,0 +1,38 @@
+{
+  "_comment": "第 264 轮 Batch140：3 个 RAII Guard 局部对象函数逐字节匹配（P1 610→613）。",
+  "date": "2026-12-27",
+  "round": 264,
+  "batch": "Batch140",
+  "result": {
+    "new_addresses": 3,
+    "new_bytes": 244,
+    "p1_before": 610,
+    "p1_after": 613,
+    "p1_total": 613,
+    "binary_coverage": "613/1675 = 36.5970%",
+    "compare": "613/613 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {"va": "0x004A2E6B", "length": 113, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "guard_code_140"},
+    {"va": "0x004A518A", "length": 58, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "guard_call_140"},
+    {"va": "0x004A6E93", "length": 73, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "guard_call9_140"}
+  ],
+  "key_findings": [
+    "三个函数共享局部 Guard（0x10 字节：owner +0 / loc +4 / f8 +8 / flag +0xC），构造经 0x4937AA（thiscall init(arg)），析构逻辑为 if(flag) *(int*)((char*)owner+0x350) &= ~2。",
+    "Guard 析构必须在结构体内联声明（不能仅在类外定义），编译器才会把析构内联到每个返回路径并合并为 0x4A2ECA 处的公共清理块。",
+    "0x4A518A 与 0x4A6E93 必须声明返回 int 并使用 `return 被调(...)`，析构才能用 ecx 保留 eax 返回值（否则析构用 eax 造成 2 字节差异、0x4A6E93 73→73 但字节偏移 62/65 不同）。",
+    "G4 要求形参不能命名 a1..a8（bad_name_short），改名 arg1..arg8；g5_perturb 对单字母局部 g 在 9 参函数中会出现重命名损坏，改用 guard 后扰动稳定。"
+  ],
+  "gates": {
+    "P1": "PASS 613/613",
+    "G1": "PASS (definitions 488, instances 510, conflicts 0)",
+    "G2": "INCOMPLETE 613/1675 = 36.5970% (witness_items 711, witnessless 0)",
+    "G3": "PASS (613 functions, 0 failures)",
+    "G4": "PASS (files 283, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS P1 613/613, files 283, local_renames 378, literal_constexpr 1444; multi-optimization behavior harness still pending)",
+    "G6": "PASS (613 funcs 10142 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "613/613"
+  }
+}

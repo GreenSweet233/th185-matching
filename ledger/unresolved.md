@@ -3197,3 +3197,18 @@ v142/v143 尝试 94-150B：
 - 注：初版误将 Batch138 已匹配的 0x4A7E63 重复写入，已移除（P1 610/610）。
 - 回归：P1 610/610；G1 PASS（488/510/0）；G2 INCOMPLETE 610/1675 = 36.4179%（witness_items 708，witnessless=0）；G3 PASS（610/0）；G4 PASS（files 281，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 610/610，files 281，local_renames 378，literal_constexpr 1444）；G6 PASS（610 函数 10068 指令 0 分歧）；compare 610/610；G2+ 51/51。
 - 证据：`evidence/B142-batch139.json`。
+
+
+---
+
+## 2026-12-27 第 264 轮：Batch140 新增 3 个 MATCH（P1 610→613）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x004A2E6B` | 113 | O1hp | `guard_code_140` | Guard140(0) 清 g_4D7A48；code -2/-3 调导入、-4 取 locale+8、默认原样；析构还原 owner+0x350 bit1 |
+| `0x004A518A` | 58 | O1hp | `guard_call_140` | Guard140(b) 后调 0x494650(*(void**)loc, a, 0x8000)，返回 int |
+| `0x004A6E93` | 73 | O1hp | `guard_call9_140` | Guard140(b) 后调 0x4A6CA9(&loc, arg1..arg8)，返回 int |
+
+- 关键点：Guard140 析构体必须写在结构体内部才能内联合并；后两个函数返回 int 才使析构使用 ecx 保留 eax；G4 要求形参名 arg1..arg8；g5_perturb 下局部名改用 guard 通过扰动。
+- 回归：P1 613/613；G1 PASS（488/510/0）；G2 INCOMPLETE 613/1675 = 36.5970%（witness_items 711，witnessless=0）；G3 PASS（613/0）；G4 PASS（files 283，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 613/613，files 283，local_renames 378，literal_constexpr 1444）；G6 PASS（613 函数 10142 指令 0 分歧）；compare 613/613；G2+ 51/51。
+- 证据：`evidence/B143-batch140.json`。

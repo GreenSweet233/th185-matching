@@ -618,6 +618,10 @@ def main():
         # ★ Batch138/139：2 个新匹配（realloc 封装 + 块标志/条件调用校验）
         "0x004A7E63": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x004A83FF": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch140：3 个新匹配（RAII Guard 局部对象 + 内联析构）
+        "0x004A2E6B": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A518A": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A6E93": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：

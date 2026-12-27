@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（第 263 轮 Batch139：P1 610/610；G2 610/1675 = 36.42%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-27（第 264 轮 Batch140：P1 613/613；G2 613/1675 = 36.60%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,32 @@
 
 ## 一、一句话现状
 
-**610 个唯一函数地址全部有源码，且 610 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 610 / 1675（36.42%）。**
+**613 个唯一函数地址全部有源码，且 613 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 613 / 1675（36.60%）。**
 
 ```
-P1        610 / 610  = 100%
-compare   610 / 610  OK
+P1        613 / 613  = 100%
+compare   613 / 613  OK
 G1         PASS（488 definitions / 510 instances）
-G3         PASS（610 functions, 0 failures）
+G3         PASS（613 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（610 / 1675 = 36.42%，witnessless=0）
+G2         INCOMPLETE（613 / 1675 = 36.60%，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 610/610；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：610 函数 10068 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 613/613；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：613 函数 10142 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 264 轮（Batch140，+3 个地址，P1 610 → 613）
+
+| 地址 | 长度 | flags | 关键点 |
+|---|---:|---|---|
+| `0x4A2E6B` | 113 | O1hp | 局部 Guard(0) 清 g_4D7A48；code -2/-3 调导入、-4 取 locale+8，否则原样返回；析构还原 owner+0x350 bit1 |
+| `0x4A518A` | 58 | O1hp | Guard(b) 后调 0x494650(*(void**)guard.loc, a, 0x8000)；返回 int |
+| `0x4A6E93` | 73 | O1hp | Guard(b) 后 9 参调 0x4A6CA9(&guard.loc, arg1..arg8)；返回 int |
+
+- 关键点：Guard 析构必须在结构体内联定义；后两者返回 int 才能让内联析构用 ecx 保留 eax。
+- 回归：P1 613/613；G1 PASS（488/510/0）；G2 613/1675=36.5970%（witness_items 711，witnessless=0）；G3 PASS（613/0）；G4 PASS（files 283，违规 0）；G6 PASS（613 函数 10142 指令 0 分歧）；compare 613/613；G2+ 51/51；G5 扰动 PASS 613/613（files 283，local_renames 378，literal_constexpr 1444；多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B143-batch140.json`；留档：`ledger/unresolved.md` 第 264 轮。
 
 ### 第 263 轮（Batch139，+1 个地址，P1 609 → 610）
 
