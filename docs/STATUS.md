@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（第 268 轮 分支 reverse/highaddr-20261227 / Batch141Rev4：P1 626/626；G2 626/1675 = 37.37%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-27（第 269 轮 分支 reverse/highaddr-20261227 / Batch141Rev5：P1 628/628；G2 628/1675 = 37.49%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,31 @@
 
 ## 一、一句话现状
 
-**626 个唯一函数地址全部有源码，且 626 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 626 / 1675（37.37%）。**
+**628 个唯一函数地址全部有源码，且 628 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 628 / 1675（37.49%）。**
 
 ```
-P1        626 / 626  = 100%
-compare   626 / 626  OK
-G1         PASS（497 definitions / 519 instances）
-G3         PASS（626 functions, 0 failures）
+P1        628 / 628  = 100%
+compare   628 / 628  OK
+G1         PASS（499 definitions / 521 instances）
+G3         PASS（628 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（626 / 1675 = 37.37%，witnessless=0）
+G2         INCOMPLETE（628 / 1675 = 37.49%，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 626/626；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：626 函数 10437 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 628/628；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：628 函数 10468 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 269 轮（分支 reverse/highaddr-20261227，Batch141Rev5，+2 个地址，P1 626 → 628）
+
+| 地址 | 长度 | flags | 关键点 |
+|---|---:|---|---|
+| `0x49007F` | 5 | default O2 | 单参 cdecl 尾跳薄封装，直接 jmp 0x49337F；源码单行少空白以过 G3 token/指令比 ≤4 |
+| `0x48F71F` | 68 | O1 | PE 节表查找：base+[base+0x3C]→NT，+0x18+SizeOfOptionalHeader 首节，按 NumberOfSections*0x28 遍历，返回包含 RVA 的节头 |
+
+- 关键点：5 字节单条 jmp 尾跳由 O2 自然生成；G4 循环需用 for 而非 while（计数器在循环体后自增）。
+- 回归：P1 628/628；G1 PASS（499/521/0）；G2 628/1675=37.4925%（witness_items 726，witnessless=0）；G3 PASS（628/0）；G4 PASS（files 293，违规 0）；G6 PASS（628 函数 10468 指令 0 分歧）；compare 628/628；G2+ 51/51；G5 扰动 PASS 628/628（files 293，local_renames 471，literal_constexpr 1733；多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B148-batch141rev5.json`。
 
 ### 第 268 轮（分支 reverse/highaddr-20261227，Batch141Rev4，+1 个地址，P1 625 → 626）
 

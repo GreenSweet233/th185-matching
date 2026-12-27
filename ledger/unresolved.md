@@ -3282,3 +3282,18 @@ v142/v143 尝试 94-150B：
 - 回归：P1 626/626；G1 PASS（497/519/0）；G2 INCOMPLETE 626/1675 = 37.3731%（witness_items 724，witnessless=0）；G3 PASS（626/0）；G4 PASS（files 291，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 626/626，files 291，local_renames 471，literal_constexpr 1733）；G6 PASS（626 函数 10437 指令 0 分歧）；compare 626/626；G2+ 51/51。
 - 同轮未收入：0x49FD85（浮点分类谓词 98B，O1 91B/O2 99B）、0x4A2502（imul 结果寄存器差 6 字节）、0x4948B4（64 位范围谓词 O1 68B/O2 62B vs 65B）、0x4A35CF（wcscpy_s 96B vs 100B）。
 - 证据：`evidence/B147-batch141rev4.json`。
+
+
+---
+
+## 2026-12-27 第 269 轮（分支 reverse/highaddr-20261227）：Batch141Rev5 新增 2 个 MATCH（P1 626→628）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x0049007F` | 5 | default O2 | `tail_thunk_49007f_141rev5` | 单参 cdecl 尾调薄封装直接 jmp 0x49337F；单行少空白配置过 G3 token 比 |
+| `0x0048F71F` | 68 | O1 | `find_pe_section_48f71f_141rev5` | PE 节表查找：base+[base+0x3C] 取 NT，+0x18+SizeOfOptionalHeader 首节，NumberOfSections*0x28 遍历，返回包含 RVA 的节头指针 |
+
+- 关键点：G4 循环规范形要求 for 而非 while（计数器在循环体后自增），改写后 P1 保持 68B MATCH；G3 token/指令比用单行 3 token 位过 ≤4 上限。
+- 回归：P1 628/628；G1 PASS（499/521/0）；G2 INCOMPLETE 628/1675 = 37.4925%（witness_items 726，witnessless=0）；G3 PASS（628/0）；G4 PASS（files 293，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 628/628，files 293，local_renames 471，literal_constexpr 1733）；G6 PASS（628 函数 10468 指令 0 分歧）；compare 628/628；G2+ 51/51。
+- 同轮未收入：0x48F6D3（cookie 检查 13B vs 14B，短条件跳绕过 ret 的布局未复现）、0x48F690（方法 40B vs 43B，缺 push ecx/mov esp,ebp 局部帧）、0x49FD85（浮点分类 91B/99B vs 98B）、0x47FD20（双输出指针 fsincos，非现有 ZunAsm 宏形态）。
+- 证据：`evidence/B148-batch141rev5.json`。

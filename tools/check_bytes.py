@@ -639,6 +639,9 @@ def main():
         "0x004A3CBB": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         # ★ Batch141Rev4：1 个新匹配（全局标志初始化 + TEB/Interlocked 写回）
         "0x004A11AF": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch141Rev5：2 个新匹配（尾跳薄封装 + PE 节表查找）
+        "0x0049007F": "/MT /O2 /GS- /Oy-",
+        "0x0048F71F": "/MT /O1 /GS- /Oy-",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：
