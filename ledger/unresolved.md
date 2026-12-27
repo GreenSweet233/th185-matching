@@ -2894,3 +2894,12 @@ v142/v143 尝试 94-150B：
 
 - `0x004938F1`（55B）：`int __stdcall table_map_lookup123(char c, int x)`：参数必须是 `char`（生成 `movsx`）；查表用三元式 `... ? *(int*)(0x4B046C+...):0` 才生成目标 `eb02` 跨过 `xor ecx` 的布局；`/O1 /hotpatch /arch:IA32`。
 - 回归：P1 479/479；G1 PASS；G2 479/1675=28.60%；G3 PASS（479/0）；G4 PASS（files 249，违规 0）；G6 PASS（479 函数 7307 指令 0 分歧）。证据 `evidence/B125-batch123.json`。
+
+
+---
+
+## 2026-12-27 第 246 轮：G5 要求 1 原型执行（部分覆盖，G5 仍 INCOMPLETE）
+
+- 用 `check_bytes --dump-tu-dir` 导出独立 TU，生成 401 个类型化随机输入 wrapper；在 MSVC v143 `/MD /fsanitize=address` 下先做 `/O2` 干净编译链接筛选，仅 **56/401** 可无未解析符号、无 ASan 崩溃地运行（207 LINKFAIL 缺外部全局/函数定义；138 RUNFAIL 随机指针/空对象触发 ASan）。
+- 对这 56 个在 `/Od`、`/O2`、`/Os` 各编译一份并运行同组随机输入（6 trial 固定 PRNG），**51/56** 三个优化级输出哈希完全一致；5 个在 `/Od` 下编译失败。相对 479 个 P1 函数覆盖率仅 51/479 (10.6%)。
+- 因此 G5 **不能**标 PASS，仍为 INCOMPLETE；原型证据见 `evidence/G5-behavior-partial.json`。剩余函数受未实现外部依赖与无效对象输入崩溃限制，需要真正的全程序链接/桩库与有效对象构造器才能全量执行。

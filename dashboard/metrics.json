@@ -322,5 +322,17 @@
       "matched": 479
     },
     "_note": "0x4938F1 字符表映射（signed char + 三元式 /O1 hotpatch arch:IA32）。"
+  },
+  "_g5_behavior_probe": {
+    "status": "PARTIAL",
+    "functions_tested": 51,
+    "coverage": "51/479",
+    "levels": [
+      "/Od",
+      "/O2",
+      "/Os"
+    ],
+    "asan": true,
+    "_note": "仅 51 个可在 v143 ASan 下独立编译运行的函数完成三级随机输入比对；G5 保持 INCOMPLETE。"
   }
 }
