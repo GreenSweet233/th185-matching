@@ -1,0 +1,37 @@
+{
+  "_comment": "第 268 轮 Batch144：4 个新字节匹配函数（P1 631→633）。",
+  "date": "2026-12-27",
+  "round": 268,
+  "batch": "Batch144",
+  "result": {
+    "new_addresses": 4,
+    "new_bytes": 238,
+    "p1_before": 631,
+    "p1_after": 633,
+    "p1_total": 633,
+    "binary_coverage": "633/1675 = 37.7910%",
+    "compare": "633/633 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {"va": "0x0049C109", "length": 72, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "Obj144A::set"},
+    {"va": "0x0049C151", "length": 72, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "Obj144B::set"},
+    {"va": "0x00498C54", "length": 47, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "read_typed_144a"},
+    {"va": "0x00498C83", "length": 47, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "read_typed_144b"}
+  ],
+  "key_findings": [
+    "0x49C109/0x49C151：v==1 时先调 init()，再用 switch(h.get()) case 1/2 生成 sub eax,1; je 链式分派（if 链会生成 cmp eax,1/2 而不匹配）。",
+    "0x498C54/0x498C83：循环读类型直到 -1/0xFFFF 或转换函数返回 0；0x498C54 传入 (unsigned char)t 才能生成 movzx ecx,bl。"
+  ],
+  "gates": {
+    "P1": "PASS 633/633",
+    "G1": "PASS (definitions 510, instances 532, conflicts 0)",
+    "G2": "INCOMPLETE 633/1675 = 37.7910% (witness_items 733, witnessless 0)",
+    "G3": "PASS (633 functions, 0 failures)",
+    "G4": "PASS (files 291, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS P1 633/633, files 291, local_renames 416, literal_constexpr 1545; multi-optimization behavior harness still pending)",
+    "G6": "PASS (633 funcs 10645 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "633/633"
+  }
+}

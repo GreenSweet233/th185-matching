@@ -3263,3 +3263,18 @@ v142/v143 尝试 94-150B：
 
 - 回归：P1 631/631；G1 PASS（504/526/0）；G2 INCOMPLETE 631/1675 = 37.6716%（witness_items 729，witnessless=0）；G3 PASS（631/0）；G4 PASS（files 289，违规 0）；G5 INCOMPLETE（扰动 PASS 631/631，files 289，local_renames 414，literal_constexpr 1529）；G6 PASS（631 函数 10603 指令 0 分歧）；compare 631/631；G2+ 51/51。
 - 证据：`evidence/B146-batch143.json`。
+
+
+---
+
+## 2026-12-27 第 268 轮：Batch144 新增 4 个 MATCH（P1 631→633）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x0049C109` | 72 | O1hp | `Obj144A::set` | `v==1` 先 init；switch(h.get()) case 1/2 链式 sub/je |
+| `0x0049C151` | 72 | O1hp | `Obj144B::set` | 同型，getter 0x49BC25 |
+| `0x00498C54` | 47 | O1hp | `read_typed_144a` | 循环读类型至 -1 或转换返回 0；`(unsigned char)t` 生成 movzx |
+| `0x00498C83` | 47 | O1hp | `read_typed_144b` | 同型，unsigned short 类型至 0xFFFF |
+
+- 回归：P1 633/633；G1 PASS（510/532/0）；G2 INCOMPLETE 633/1675 = 37.7910%（witness_items 733，witnessless=0）；G3 PASS（633/0）；G4 PASS（files 291，违规 0）；G5 INCOMPLETE（扰动 PASS 633/633，files 291，local_renames 416，literal_constexpr 1545）；G6 PASS（633 函数 10645 指令 0 分歧）；compare 633/633；G2+ 51/51。
+- 证据：`evidence/B147-batch144.json`。

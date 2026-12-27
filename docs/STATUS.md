@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（第 267 轮 Batch143：P1 631/631；G2 631/1675 = 37.67%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-27（第 268 轮 Batch144：P1 633/633；G2 633/1675 = 37.79%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,30 @@
 
 ## 一、一句话现状
 
-**631 个唯一函数地址全部有源码，且 631 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 631 / 1675（37.67%）。**
+**633 个唯一函数地址全部有源码，且 633 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 633 / 1675（37.79%）。**
 
 ```
-P1        631 / 631  = 100%
-compare   631 / 631  OK
-G1         PASS（504 definitions / 526 instances）
-G3         PASS（631 functions, 0 failures）
+P1        633 / 633  = 100%
+compare   633 / 633  OK
+G1         PASS（510 definitions / 532 instances）
+G3         PASS（633 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（631 / 1675 = 37.67%，witnessless=0）
+G2         INCOMPLETE（633 / 1675 = 37.79%，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 631/631；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：631 函数 10603 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 633/633；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：633 函数 10645 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 268 轮（Batch144，+4 个地址，P1 631 → 633）
+
+| 地址 | 长度 | 关键点 |
+|---|---:|---|
+| `0x49C109` / `0x49C151` | 72 | `v==1` 先 init；`switch(h.get())` case 1/2 链式 sub/je 分派 |
+| `0x498C54` / `0x498C83` | 47 | 循环读类型至 -1/0xFFFF 或转换失败；`(unsigned char)t` 生成 `movzx ecx,bl` |
+
+- 回归：P1 633/633；G1 PASS（510/532/0）；G2 633/1675=37.7910%（witness_items 733，witnessless=0）；G3 PASS（633/0）；G4 PASS（files 291，违规 0）；G5 扰动 PASS 633/633（files 291，local_renames 416，literal_constexpr 1545）；G6 PASS（633 函数 10645 指令 0 分歧）；compare 633/633；G2+ 51/51。
+- 证据：`evidence/B147-batch144.json`；留档：`ledger/unresolved.md` 第 268 轮。
 
 ### 第 267 轮（Batch143，+4 个地址，P1 627 → 631）
 
