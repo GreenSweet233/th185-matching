@@ -1,0 +1,63 @@
+{
+  "_comment": "第 270 轮（分支 reverse/highaddr-20261227）Batch141Rev6：1 个分配重试循环 + noreturn 失败分支函数逐字节匹配（P1 628→629）。",
+  "date": "2026-12-27",
+  "round": 270,
+  "batch": "Batch141Rev6",
+  "branch": "reverse/highaddr-20261227",
+  "result": {
+    "new_addresses": 1,
+    "new_bytes": 48,
+    "p1_before": 628,
+    "p1_after": 629,
+    "p1_total": 629,
+    "binary_coverage": "629/1675 = 37.5522%",
+    "compare": "629/629 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x0048F6E1",
+      "length": 48,
+      "flags": "/MT /O1 /GS- /Oy-",
+      "function": "malloc_retry_48f6e1_141rev6",
+      "notes": "0x493374(size) 成功返回 p；失败时 0x49DA5A(size) 非 0 继续重试；为 0 时 size==-1 走 noreturn 0x490062 否则 0x490045"
+    }
+  ],
+  "key_findings": [
+    "失败分支两个目标 0x490062/0x490045 必须声明为 __declspec(noreturn) void，编译器才会生成 0F84 条件尾跳 + E9 尾跳且不插入 pop ebp/cc。",
+    "/O1 无 hotpatch 精确 48 字节；G3 循环计数 1 对 1 通过，G4 for(;;) 规范形通过。"
+  ],
+  "near_misses": [
+    {
+      "va": "0x004904B8",
+      "length": 77,
+      "detail": "cookie 计算：/Os 候选 83B vs 77B，目标用 xor [ebp-4],eax 内存目的操作数且 lea 调度在第二个零写之间。"
+    },
+    {
+      "va": "0x00440800",
+      "length": 50,
+      "detail": "U26 setter/标志重置：/O2 候选 49B vs 50B，仅 flags 寄存器 eax vs 目标 edx（test al vs test dl）。"
+    },
+    {
+      "va": "0x00434180",
+      "length": 17,
+      "detail": "U7 push ecx 栈帧缺口：任何等价 C++ 都不保留纯占位栈帧。"
+    },
+    {
+      "va": "0x0049FD85",
+      "length": 98,
+      "detail": "浮点分类谓词 O1 91B/O2 99B vs 98B。"
+    }
+  ],
+  "gates": {
+    "P1": "PASS 629/629",
+    "G1": "PASS (definitions 499, instances 521, conflicts 0)",
+    "G2": "INCOMPLETE 629/1675 = 37.5522% (witness_items 727, witnessless 0)",
+    "G3": "PASS (629 functions, 0 failures)",
+    "G4": "PASS (files 295, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 629/629, files 295, local_renames 475, literal_constexpr 1737; multi-optimization behavior harness not executed)",
+    "G6": "PASS (629 funcs 10486 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "629/629"
+  }
+}

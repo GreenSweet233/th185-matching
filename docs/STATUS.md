@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（第 269 轮 分支 reverse/highaddr-20261227 / Batch141Rev5：P1 628/628；G2 628/1675 = 37.49%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-27（第 270 轮 分支 reverse/highaddr-20261227 / Batch141Rev6：P1 629/629；G2 629/1675 = 37.55%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,30 @@
 
 ## 一、一句话现状
 
-**628 个唯一函数地址全部有源码，且 628 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 628 / 1675（37.49%）。**
+**629 个唯一函数地址全部有源码，且 629 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 629 / 1675（37.55%）。**
 
 ```
-P1        628 / 628  = 100%
-compare   628 / 628  OK
+P1        629 / 629  = 100%
+compare   629 / 629  OK
 G1         PASS（499 definitions / 521 instances）
-G3         PASS（628 functions, 0 failures）
+G3         PASS（629 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（628 / 1675 = 37.49%，witnessless=0）
+G2         INCOMPLETE（629 / 1675 = 37.55%，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 628/628；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：628 函数 10468 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 629/629；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：629 函数 10486 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 270 轮（分支 reverse/highaddr-20261227，Batch141Rev6，+1 个地址，P1 628 → 629）
+
+| 地址 | 长度 | flags | 关键点 |
+|---|---:|---|---|
+| `0x48F6E1` | 48 | O1 | 分配重试：0x493374(size) 成功返回；失败 0x49DA5A(size) 非0重试；失败后 size==-1 走 noreturn 0x490062 否则 0x490045 |
+
+- 关键点：两个失败目标声明为 `__declspec(noreturn) void`，才能生成 0F84 条件尾跳 + E9 尾跳且不插入 pop ebp/cc。
+- 回归：P1 629/629；G1 PASS（499/521/0）；G2 629/1675=37.5522%（witness_items 727，witnessless=0）；G3 PASS（629/0）；G4 PASS（files 295，违规 0）；G6 PASS（629 函数 10486 指令 0 分歧）；compare 629/629；G2+ 51/51；G5 扰动 PASS 629/629（files 295，local_renames 475，literal_constexpr 1737；多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B149-batch141rev6.json`。
 
 ### 第 269 轮（分支 reverse/highaddr-20261227，Batch141Rev5，+2 个地址，P1 626 → 628）
 

@@ -642,6 +642,8 @@ def main():
         # ★ Batch141Rev5：2 个新匹配（尾跳薄封装 + PE 节表查找）
         "0x0049007F": "/MT /O2 /GS- /Oy-",
         "0x0048F71F": "/MT /O1 /GS- /Oy-",
+        # ★ Batch141Rev6：1 个新匹配（分配重试循环 + noreturn 失败分支）
+        "0x0048F6E1": "/MT /O1 /GS- /Oy-",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：

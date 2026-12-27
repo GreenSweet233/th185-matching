@@ -3297,3 +3297,17 @@ v142/v143 尝试 94-150B：
 - 回归：P1 628/628；G1 PASS（499/521/0）；G2 INCOMPLETE 628/1675 = 37.4925%（witness_items 726，witnessless=0）；G3 PASS（628/0）；G4 PASS（files 293，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 628/628，files 293，local_renames 471，literal_constexpr 1733）；G6 PASS（628 函数 10468 指令 0 分歧）；compare 628/628；G2+ 51/51。
 - 同轮未收入：0x48F6D3（cookie 检查 13B vs 14B，短条件跳绕过 ret 的布局未复现）、0x48F690（方法 40B vs 43B，缺 push ecx/mov esp,ebp 局部帧）、0x49FD85（浮点分类 91B/99B vs 98B）、0x47FD20（双输出指针 fsincos，非现有 ZunAsm 宏形态）。
 - 证据：`evidence/B148-batch141rev5.json`。
+
+
+---
+
+## 2026-12-27 第 270 轮（分支 reverse/highaddr-20261227）：Batch141Rev6 新增 1 个 MATCH（P1 628→629）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x0048F6E1` | 48 | O1 | `malloc_retry_48f6e1_141rev6` | 分配重试循环：0x493374(size) 成功返回；失败 0x49DA5A(size) 非0重试；为0时 size==-1 走 noreturn 0x490062 否则 0x490045 |
+
+- 关键点：两个失败目标声明为 `__declspec(noreturn) void`，编译器才生成直连尾跳（0F84/E9）且不插入 pop ebp 或尾部 cc；/O1 无 hotpatch 精确 48 字节。
+- 回归：P1 629/629；G1 PASS（499/521/0）；G2 INCOMPLETE 629/1675 = 37.5522%（witness_items 727，witnessless=0）；G3 PASS（629/0）；G4 PASS（files 295，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 629/629，files 295，local_renames 475，literal_constexpr 1737）；G6 PASS（629 函数 10486 指令 0 分歧）；compare 629/629；G2+ 51/51。
+- 同轮未收入：0x4904B8（cookie 计算，/Os 候选 83B vs 77B，xor [ebp-4],eax 内存目的操作数及 lea 调度差）、0x440800/440B50/428050（U26 setter，仅 flags 寄存器 eax vs edx）、0x434xxx（U7 push ecx 占位栈帧）、0x49FD85（浮点分类 91B/99B vs 98B）。
+- 证据：`evidence/B149-batch141rev6.json`。
