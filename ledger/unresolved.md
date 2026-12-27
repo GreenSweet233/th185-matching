@@ -3212,3 +3212,24 @@ v142/v143 尝试 94-150B：
 - 关键点：Guard140 析构体必须写在结构体内部才能内联合并；后两个函数返回 int 才使析构使用 ecx 保留 eax；G4 要求形参名 arg1..arg8；g5_perturb 下局部名改用 guard 通过扰动。
 - 回归：P1 613/613；G1 PASS（488/510/0）；G2 INCOMPLETE 613/1675 = 36.5970%（witness_items 711，witnessless=0）；G3 PASS（613/0）；G4 PASS（files 283，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 613/613，files 283，local_renames 378，literal_constexpr 1444）；G6 PASS（613 函数 10142 指令 0 分歧）；compare 613/613；G2+ 51/51。
 - 证据：`evidence/B143-batch140.json`。
+
+
+---
+
+## 2026-12-27 第 265 轮：Batch141 新增 10 个 MATCH（P1 613→623）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x0048F6BB` | 24 | O1 /arch:IA32 | `init_setup_141` | `volatile` 写保留冗余 `and [ecx+4],0`；写 vptr 返回 this |
+| `0x00498CB2` | 52 | O1hp | `Stack141A::read` | `int idx = pos += 4` + 空槽 errno 0x16 + `[idx-4]` 回读写 1 int |
+| `0x00498CE6` | 52 | O1hp | `Stack141B::read` | 同型，pos 偏移 +0x54 |
+| `0x00498D1A` | 58 | O1hp | `Stack141A::read2` | 同型，写 2 个 int |
+| `0x00498D54` | 58 | O1hp | `Stack141B::read2` | 同型，pos 偏移 +0x54 |
+| `0x0049B564` | 57 | O1hp | `Obj141B564::ensure` | calloc(0x2000,1) → thiscall init(&p) → free(p) → 返回 ptr |
+| `0x00495F14` | 60 | O1hp | `Obj1415F14::assign` | 失败写 f14=1/f0c=value 返回 0；成功清零并返回校验值 |
+| `0x004AA9E2` | 47 | O1hp | `check_mode_141` | `mode != 1 && (unsigned)(mode-2)<=1` 倒置布局，0x21/0x22 错误码 |
+| `0x0049D138` | 110 | O1hp | `Typed141A::write` | `this+0x18` 取类型 switch 1/2/4/8 写 1/2/4/8 字节 |
+| `0x0049D1A6` | 110 | O1hp | `Typed141B::write` | 同型，pos 偏移 +0x54，getter 改 0x49BC25 |
+
+- 回归：P1 623/623；G1 PASS（495/517/0）；G2 INCOMPLETE 623/1675 = 37.1940%（witness_items 721，witnessless=0）；G3 PASS（623/0）；G4 PASS（files 285，违规 0）；G5 INCOMPLETE（扰动 PASS 623/623，files 285，local_renames 392，literal_constexpr 1502）；G6 PASS（623 函数 10381 指令 0 分歧）；compare 623/623；G2+ 51/51。
+- 证据：`evidence/B144-batch141.json`。

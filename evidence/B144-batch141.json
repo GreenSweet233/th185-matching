@@ -1,0 +1,48 @@
+{
+  "_comment": "第 265 轮 Batch141：10 个新字节匹配函数（P1 613→623）。",
+  "date": "2026-12-27",
+  "round": 265,
+  "batch": "Batch141",
+  "result": {
+    "new_addresses": 10,
+    "new_bytes": 768,
+    "p1_before": 613,
+    "p1_after": 623,
+    "p1_total": 623,
+    "binary_coverage": "623/1675 = 37.1940%",
+    "compare": "623/623 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {"va": "0x0048F6BB", "length": 24, "flags": "/MT /O1 /GS- /Oy- /arch:IA32", "function": "init_setup_141"},
+    {"va": "0x00498CB2", "length": 52, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "Stack141A::read"},
+    {"va": "0x00498CE6", "length": 52, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "Stack141B::read"},
+    {"va": "0x00498D1A", "length": 58, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "Stack141A::read2"},
+    {"va": "0x00498D54", "length": 58, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "Stack141B::read2"},
+    {"va": "0x0049B564", "length": 57, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "Obj141B564::ensure"},
+    {"va": "0x00495F14", "length": 60, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "Obj1415F14::assign"},
+    {"va": "0x004AA9E2", "length": 47, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "check_mode_141"},
+    {"va": "0x0049D138", "length": 110, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "Typed141A::write"},
+    {"va": "0x0049D1A6", "length": 110, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "Typed141B::write"}
+  ],
+  "key_findings": [
+    "0x4A8F6BB 的 `and dword [ecx+4],0` 需 /O1 /arch:IA32（无 hotpatch）；先清零再用 volatile 写 val 可强制保留紧邻的冗余清零存储，随后写 vptr 并返回 this。",
+    "0x498CB2/498CE6/498D1A/498D54 四函数族：thiscall + `int idx = pos += 4;` 单表达式生成 `add [ecx+off],4` 而非 load/add/store；空栈槽写 errno=0x16 并调 0x49D79D，否则回读 `[idx-4]` 写 1/2 个 int。",
+    "0x49B564：`((Helper*)this)->init(&p)` 的 thiscall 成员声明生成 `mov ecx,esi; lea eax,[ebp-4]; push eax; call`，与双 `pop ecx` 清理的 calloc/free 配合。",
+    "0x495F14：失败路径写 `f14=1; f0c=value; return 0`，成功路径返回校验值并清零；f14 偏移 +0x14（gap[4]）。",
+    "0x4AA9E2：`if (mode != 1 && (unsigned)(mode - 2) <= 1)` 令编译器把 0x21 分支放到末尾，复现 `cmp eax,1; je 0x4AAA04; add eax,-2; cmp eax,1; ja` 的分支布局。",
+    "0x49D138/49D1A6：thiscall `switch (((Helper*)((char*)this + 0x18))->get())` 且 getter 无形参，复现 case 1/2/4/8 的链式 sub/dec 派发。",
+    "命名须避 G4 bad_name_short（v0/v1 → arg0/arg1）与 pad_array（pad/gap → unknown_0/unknown_1）；匿名 namespace 中的类型若出现在函数签名会令函数变内部链接而被 /O1 丢弃，须加 extern \"C\"。"
+  ],
+  "gates": {
+    "P1": "PASS 623/623",
+    "G1": "PASS (definitions 495, instances 517, conflicts 0)",
+    "G2": "INCOMPLETE 623/1675 = 37.1940% (witness_items 721, witnessless 0)",
+    "G3": "PASS (623 functions, 0 failures)",
+    "G4": "PASS (files 285, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS P1 623/623, files 285, local_renames 392, literal_constexpr 1502; multi-optimization behavior harness still pending)",
+    "G6": "PASS (623 funcs 10381 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "623/623"
+  }
+}

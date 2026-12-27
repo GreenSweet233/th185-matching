@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（第 264 轮 Batch140：P1 613/613；G2 613/1675 = 36.60%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-27（第 265 轮 Batch141：P1 623/623；G2 623/1675 = 37.19%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,35 @@
 
 ## 一、一句话现状
 
-**613 个唯一函数地址全部有源码，且 613 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 613 / 1675（36.60%）。**
+**623 个唯一函数地址全部有源码，且 623 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 623 / 1675（37.19%）。**
 
 ```
-P1        613 / 613  = 100%
-compare   613 / 613  OK
-G1         PASS（488 definitions / 510 instances）
-G3         PASS（613 functions, 0 failures）
+P1        623 / 623  = 100%
+compare   623 / 623  OK
+G1         PASS（495 definitions / 517 instances）
+G3         PASS（623 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（613 / 1675 = 36.60%，witnessless=0）
+G2         INCOMPLETE（623 / 1675 = 37.19%，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 613/613；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：613 函数 10142 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 623/623；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：623 函数 10381 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 265 轮（Batch141，+10 个地址，P1 613 → 623）
+
+| 地址 | 长度 | flags | 关键点 |
+|---|---:|---|---|
+| `0x4A8F6BB` | 24 | O1 /arch:IA32 | 双 `and [ecx+off],0` 中的冗余零存储经 `volatile` 写保留；写 vptr 并返回 this |
+| `0x498CB2` / `0x498CE6` | 52 | O1hp | `int idx = pos += 4` 生成 `add [ecx+off],4`；空槽写 0x16，否则回读写 1 个 int |
+| `0x498D1A` / `0x498D54` | 58 | O1hp | 同型，写 2 个 int（64 位槽） |
+| `0x49B564` | 57 | O1hp | `calloc(0x2000,1)` → thiscall `Helper::init(&p)` → `free(p)` → 返回 ptr |
+| `0x495F14` | 60 | O1hp | 校验失败写 `f14=1; f0c=value; return 0`，成功清零并返回校验值 |
+| `0x4AA9E2` | 47 | O1hp | `mode==1`→0x21，`mode∈{2,3}`→0x22；前置互斥判断复现冷块后置 |
+| `0x49D138` / `0x49D1A6` | 110 | O1hp | `this+0x18` 取类型，switch 1/2/4/8 写 1/2/4/8 字节 |
+
+- 回归：P1 623/623；G1 PASS（495/517/0）；G2 623/1675=37.1940%（witness_items 721，witnessless=0）；G3 PASS（623/0）；G4 PASS（files 285，违规 0）；G5 扰动 PASS 623/623（files 285，local_renames 392，literal_constexpr 1502；多优化级 harness 未执行，保持 INCOMPLETE）；G6 PASS（623 函数 10381 指令 0 分歧）；compare 623/623；G2+ 51/51。
+- 证据：`evidence/B144-batch141.json`；留档：`ledger/unresolved.md` 第 265 轮。
 
 ### 第 264 轮（Batch140，+3 个地址，P1 610 → 613）
 
