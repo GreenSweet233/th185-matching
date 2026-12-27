@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（第 266 轮 分支 reverse/highaddr-20261227 / Batch141Rev2：P1 623/623；G2 623/1675 = 37.19%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-27（第 267 轮 分支 reverse/highaddr-20261227 / Batch141Rev3：P1 625/625；G2 625/1675 = 37.31%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,31 @@
 
 ## 一、一句话现状
 
-**623 个唯一函数地址全部有源码，且 623 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 623 / 1675（37.19%）。**
+**625 个唯一函数地址全部有源码，且 625 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 625 / 1675（37.31%）。**
 
 ```
-P1        623 / 623  = 100%
-compare   623 / 623  OK
-G1         PASS（494 definitions / 516 instances）
-G3         PASS（623 functions, 0 failures）
+P1        625 / 625  = 100%
+compare   625 / 625  OK
+G1         PASS（496 definitions / 518 instances）
+G3         PASS（625 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（623 / 1675 = 37.19%，witnessless=0）
+G2         INCOMPLETE（625 / 1675 = 37.31%，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 623/623；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：623 函数 10370 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 625/625；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：625 函数 10408 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 267 轮（分支 reverse/highaddr-20261227，Batch141Rev3，+2 个地址，P1 623 → 625）
+
+| 地址 | 长度 | flags | 关键点 |
+|---|---:|---|---|
+| `0x49E9AE` | 45 | O1hp | 先声明 p、后声明 first/second，按 second→first 赋 2；匿名空对象作 this 调 method(&first,&p,&second) |
+| `0x4A3CBB` | 39 | O1hp | 先 y=3 后 x=3；匿名空对象地址同时作 this 与 char* 实参调 method(&x,(char*)&obj,&y) |
+
+- 关键点：空 struct（1 字节）局部对象成员调用生成 thiscall ret 0xc，this 指针为对象地址；0x4A3CBB 需把对象地址同时作为第二实参传入。
+- 回归：P1 625/625；G1 PASS（496/518/0）；G2 625/1675=37.3134%（witness_items 723，witnessless=0）；G3 PASS（625/0）；G4 PASS（files 289，违规 0）；G6 PASS（625 函数 10408 指令 0 分歧）；compare 625/625；G2+ 51/51；G5 扰动 PASS 625/625（files 289，local_renames 467，literal_constexpr 1726；多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B146-batch141rev3.json`。
 
 ### 第 266 轮（分支 reverse/highaddr-20261227，Batch141Rev2，+4 个地址，P1 619 → 623）
 

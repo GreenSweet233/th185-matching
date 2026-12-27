@@ -3252,3 +3252,19 @@ v142/v143 尝试 94-150B：
 - 回归：P1 623/623；G1 PASS（494/516/0）；G2 INCOMPLETE 623/1675 = 37.1940%（witness_items 721，witnessless=0）；G3 PASS（623/0）；G4 PASS（files 287，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 623/623，files 287，local_renames 460，literal_constexpr 1722）；G6 PASS（623 函数 10370 指令 0 分歧）；compare 623/623；G2+ 51/51。
 - 同轮未收入：0x49E9AE（O1 同长 45 字节，仅两处 mov 存储顺序交换）、0x4A2311（前 65 字节全同，noreturn 失败路径尾多 1 字节 cc）、0x49C1F0（init 返回 v 版本 41B，目标多 xor eax,eax + 先写 +0x14 的 2 字节差）、0x49BB9A/0x49BB4A（switch 分支布局差）、0x49F14D/177/1A1/1CB（栈参数区复用形态未复现）。
 - 证据：`evidence/B145-batch141rev2.json`。
+
+
+---
+
+## 2026-12-27 第 267 轮（分支 reverse/highaddr-20261227）：Batch141Rev3 新增 2 个 MATCH（P1 623→625）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x0049E9AE` | 45 | O1hp | `temp_pair_call_49e9ae_141rev3` | 先声明 p=&arg，再 first/second；按 second→first 赋 2；空对象 this 调 method(&first,&p,&second) |
+| `0x004A3CBB` | 39 | O1hp | `temp_pair_call_4a3cbb_141rev3` | y=3 先声明、x=3 后声明；空对象地址同时作 this 与 char* 第二实参调 method(&x,(char*)&obj,&y) |
+
+- 关键点：空 std:: 结构（1 字节）局部对象的成员调用为 thiscall（ret 0xc）；0x4A3CBB 需把同一对象地址同时作为 this 与 char* 参数传入。
+- 说明：主分支 Batch143 正在处理 0x494714/0x4A468D，本分支未触碰；此前 0x498CB2 等四地址已在主分支 Batch141，本分支未重复收录。
+- 回归：P1 625/625；G1 PASS（496/518/0）；G2 INCOMPLETE 625/1675 = 37.3134%（witness_items 723，witnessless=0）；G3 PASS（625/0）；G4 PASS（files 289，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 625/625，files 289，local_renames 467，literal_constexpr 1726）；G6 PASS（625 函数 10408 指令 0 分歧）；compare 625/625；G2+ 51/51。
+- 同轮未收入：0x49C1F0（41B vs 43B，2 字节调度差）、0x4948B4（64 位范围谓词，O1 68B/O2 62B vs 65B）、0x4A35CF（wcscpy_s 参数寄存器差）、0x4A2502（imul 结果寄存器差 6 字节）、0x4A1248（少独立局部槽）、0x4A2311（noreturn 尾多 1 字节 cc）。
+- 证据：`evidence/B146-batch141rev3.json`。

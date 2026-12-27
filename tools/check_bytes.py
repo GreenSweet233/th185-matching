@@ -634,6 +634,9 @@ def main():
         "0x0049DF13": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x00493374": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x0049337F": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch141Rev3：2 个新匹配（空对象 this 调用的栈临时包装）
+        "0x0049E9AE": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A3CBB": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：
