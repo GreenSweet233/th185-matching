@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（第 248 轮 Batch124：P1 517/517；G2 517/1675 = 30.87%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-27（第 249 轮 Batch125：P1 536/536；G2 536/1675 = 32.00%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,35 @@
 
 ## 一、一句话现状
 
-**517 个唯一函数地址全部有源码，且 517 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 517 / 1675（30.87%）。**
+**536 个唯一函数地址全部有源码，且 536 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 536 / 1675（32.00%）。**
 
 ```
-P1        517 / 517  = 100%
-compare   517 / 517  OK
+P1        536 / 536  = 100%
+compare   536 / 536  OK
 G1         PASS（460 definitions / 479 instances）
-G3         PASS（517 functions, 0 failures）
+G3         PASS（536 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（517 / 1675 = 30.87%，witnessless=0）
+G2         INCOMPLETE（536 / 1675 = 32.00%，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 517/517；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：517 函数 7956 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 536/536；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：536 函数 8250 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 249 轮（Batch125，+19 个地址，P1 517 → 536）
+
+| 组 | 地址 | 数量 | 长度 | flags | 关键点 |
+|---|---|---:|---:|---|---|
+| 临界区包装/索引 | `0x4A09CF`/`0x4A09E3`/`0x4A24EB`/`0x4A2533`/`0x4A43AA`/`0x4A43CD` | 6 | 20–35 | O2hp/O1hp | +0x20 包装；extern 数组基址 + unsigned 地址算术；两级索引 |
+| 栈顶校验成员 | `0x495A97` / `0x495AC0` | 2 | 41/46 | O1hp | char* `--p`；ushort* 须 `p = p - 1` 得 `add eax,-2` |
+| 错误码映射 | `0x49F0CE` / `0x4A2480` | 2 | 35/42 | O1hp | 槽位+errno；CreateDirectoryW 失败映射 |
+| 指针/范围辅助 | `0x49D5CA` / `0x4A71F9` / `0x49FD2B` / `0x49FD58` | 4 | 39/34/45/45 | O1hp/O2hp | 校验返回；`if(b==a)` 得 cmp eax,ecx；惰性初始化 |
+| 小转发/无分支 | `0x4A7C50` / `0x495F8F` / `0x4A53D6` / `0x4A8D4C` | 4 | 23/31/31/29 | O2hp/O1hp/O1hp/O2hp | 补 0 转发；r?0:12；and [mem],0 + or eax,-1；双 helper 写入 |
+| CFG 回调 | `0x4A0E91` | 1 | 31 | O1hp + `/guard:cf` | 空返回 1，否则直接返回回调结果 |
+
+- 回归：P1 536/536；G1 PASS；G2 536/1675=32.00%（witness_items 634，witnessless=0）；G3 PASS（536/0）；G4 PASS（违规 0）；G6 PASS（536 函数 8250 指令 0 分歧）；compare 536/536；G2+ 51/51；G5 扰动 PASS 536/536（多优化级 harness 仍未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B128-batch125.json`；留档：`ledger/unresolved.md` 第 249 轮。
+
 
 ### 第 248 轮（Batch124，+38 个地址，P1 479 → 517）
 

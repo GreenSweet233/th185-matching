@@ -510,6 +510,26 @@ def main():
         "0x004A9FE1": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x0049E5D8": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
         "0x0049E601": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
+        # ★ Batch125：19 个新匹配（临界区包装 / CFG 回调 / 错误码 / 成员校验）
+        "0x004A09CF": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A09E3": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A24EB": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A2533": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A43AA": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A43CD": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x00495A97": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x00495AC0": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049F0CE": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A2480": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049D5CA": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A71F9": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049FD2B": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049FD58": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A7C50": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x00495F8F": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A53D6": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A8D4C": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A0E91": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：

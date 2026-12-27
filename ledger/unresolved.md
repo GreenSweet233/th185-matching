@@ -2952,3 +2952,21 @@ v142/v143 尝试 94-150B：
   - 修正后：G6 PASS，517 funcs / 7956 instructions / 0 mismatch；vtable targets 593 unique / 0 mismatch。
   - 回归：此前 479 个 witness 函数无独立成行的 lock 前缀，边界/助记符比较结果逐地址不变；仅新增 4A4A91/4A4AEB 两条指令受益。
 - **留档**：`evidence/B127-batch124.json` + 本条；`AGENTS.md` 附录 C 增「2026-12-27 规则/工具修正 5」。
+
+
+---
+
+## 2026-12-27 第 249 轮：Batch125 新增 19 个 MATCH（P1 517→536）
+
+| 组 | 地址 | 数量 | 长度 | flags | 关键点 |
+|---|---|---:|---:|---|---|
+| 临界区包装 | `0x4A09CF` / `0x4A09E3` | 2 | 20 | O2hp | `Enter/LeaveCriticalSection((char*)p+0x20)` |
+| 临界区索引 | `0x4A24EB` / `0x4A2533` / `0x4A43AA` / `0x4A43CD` | 4 | 23/23/35/35 | O1hp | extern 数组基址 + unsigned 地址算术；两级索引 idx>>6 / (idx&0x3f)*0x38 |
+| 栈顶校验成员 | `0x495A97` / `0x495AC0` | 2 | 41/46 | O1hp | char* `--p`；ushort* 须 `p = p - 1` 生成 `add eax,-2`；不匹配写 errno 0x16 |
+| 错误码映射 | `0x49F0CE` / `0x4A2480` | 2 | 35/42 | O1hp | 槽位+errno 映射；CreateDirectoryW 失败映射 GetLastError 返回 -1 |
+| 指针/范围辅助 | `0x49D5CA` / `0x4A71F9` / `0x49FD2B` / `0x49FD58` | 4 | 39/34/45/45 | O1hp/O2hp | 校验返回对象；比较 `(x>>14)&0x300` 与 `(x>>22)&0x300`（须 `if(b==a)` 得 cmp eax,ecx）；惰性初始化哨兵+掩码 |
+| 小转发/无分支 | `0x4A7C50` / `0x495F8F` / `0x4A53D6` / `0x4A8D4C` | 4 | 23/31/31/29 | O2hp/O1hp/O1hp/O2hp | 补 0 转发；r?0:12；and [mem],0 + or eax,-1；双 helper 写入 |
+| CFG 回调 | `0x4A0E91` | 1 | 31 | O1hp + `/guard:cf` | 空返回 1，否则直接返回回调结果 |
+
+- 回归：P1 **536/536 PASS**；G1/G3/G4 PASS；G2 INCOMPLETE 536/1675 = 32.00%（witness_items 634，witnessless 0）；G6 PASS（536 函数 8250 指令 0 分歧）；compare 536/536；G2+ 51/51；G5 扰动 PASS 536/536（多优化级 harness 仍未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B128-batch125.json`。

@@ -1265,3 +1265,15 @@ unmatched   1158（尚无 //@witness）
 - Batch124 新增 38 个地址（P1 479→517，二进制覆盖 30.87%），候选来自 `build/_unmatched.txt` 中长度 ≤ 70 的 wrapper / 释放清理 / 谓词 / 位图辅助 / CFG 回调。
 - 已确认的剩余阻力：U7（`push ecx` 死帧槽）函数仍无法生成；U22/U24（noreturn 尾部 `cc`、`function_extent` 吞后继小函数）仍使少量候选无法进入 P1；tail-call 被合并的同参转发 wrapper（0x49D214/0x49D238/0x4A90B9）与 `lock`/nop 形态需要另找写法。
 - 证据：`evidence/B127-batch124.json`；台账：`ledger/unresolved.md` 第 248 轮。
+
+---
+
+## 2026-12-27 第 249 轮更新（Batch125 之后）
+
+```
+targets     1675
+known        536（//@witness 已声明 = P1 目标；536/536 MATCH）
+unmatched   1139（尚无 //@witness）
+```
+
+- Batch125 新增 19 个地址（P1 517→536，二进制覆盖 32.00%）；证据 `evidence/B128-batch125.json`。
