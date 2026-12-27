@@ -1,0 +1,237 @@
+{
+  "batch": "AgentB-01",
+  "base": "52e4e7aa0cbc7add5bb8d11f644d42fb3e4ec6db",
+  "compiler": "MSVC x86 19.29.30159",
+  "sdk": "10.0.19041.0",
+  "reference_sha256": "76bbf844e962c16004b64f1b2ef3551593056baa43ea53b9a5df45ad731345c7",
+  "descending": [
+    "0x004AB34B",
+    "0x004AAC0E",
+    "0x004AABB0"
+  ],
+  "ascending": [
+    "0x004AABB0",
+    "0x004AAC0E",
+    "0x004AB34B"
+  ],
+  "matches": [
+    {
+      "address": "0x004AB34B",
+      "name": "_filter_x86_sse2_floating_point_exception_default",
+      "flags": "/MT /O1 /GS- /Oy-",
+      "target_len": 120,
+      "compiled_len": 120,
+      "relocations": [
+        {
+          "offset": 6,
+          "type": "DIR32",
+          "symbol": "___isa_available",
+          "target": "0x004D72EC",
+          "addend": 0
+        }
+      ],
+      "linked_sha256": "6031b5c388254e73a60bf93ddf2ac6cafa6d0abf1ef87aa75b7a5afda6d40882",
+      "target_sha256": "6031b5c388254e73a60bf93ddf2ac6cafa6d0abf1ef87aa75b7a5afda6d40882",
+      "diff_positions": [],
+      "match": true,
+      "P1": "MATCH",
+      "behavior_cases": 24576,
+      "g3_record": {
+        "func": "0x004AB34B",
+        "range": "0x004AB34B..0x004AB3C3",
+        "binary": {
+          "instr_count": 42,
+          "loop_count": 0,
+          "cond_jumps": 9,
+          "back_edges": []
+        },
+        "source": {
+          "loops": 0,
+          "branches": 7,
+          "tokens_est": 79,
+          "scope": "function (lines 10..27)"
+        },
+        "source_error": null,
+        "source_scope": "function (lines 10..27)",
+        "loop_check": {
+          "source": 0,
+          "binary": 0,
+          "match": true
+        },
+        "branch_check": {
+          "source": 7,
+          "binary_cond_jumps": 9,
+          "tolerance": 9,
+          "ok": true
+        },
+        "token_ratio": {
+          "tokens_est": 79,
+          "instr": 42,
+          "ratio": 1.881,
+          "max": 4.0
+        }
+      }
+    },
+    {
+      "address": "0x004AAC0E",
+      "name": "_fpclass",
+      "flags": "/MT /O1 /Oi /GS- /Oy- /hotpatch /arch:IA32",
+      "target_len": 164,
+      "compiled_len": 164,
+      "relocations": [
+        {
+          "offset": 34,
+          "type": "REL32",
+          "symbol": "__sptype",
+          "target": "0x004AABB0",
+          "addend": 0
+        }
+      ],
+      "linked_sha256": "5dc5c4548c0b35127c5de71238ca06056c83183d296f36d2d54e3baed440ac79",
+      "target_sha256": "5dc5c4548c0b35127c5de71238ca06056c83183d296f36d2d54e3baed440ac79",
+      "diff_positions": [],
+      "match": true,
+      "P1": "MATCH",
+      "behavior_cases": 274,
+      "g3_record": {
+        "func": "0x004AAC0E",
+        "range": "0x004AAC0E..0x004AACB2",
+        "binary": {
+          "instr_count": 67,
+          "loop_count": 0,
+          "cond_jumps": 8,
+          "back_edges": []
+        },
+        "source": {
+          "loops": 0,
+          "branches": 7,
+          "tokens_est": 105,
+          "scope": "function (lines 42..68)"
+        },
+        "source_error": null,
+        "source_scope": "function (lines 42..68)",
+        "loop_check": {
+          "source": 0,
+          "binary": 0,
+          "match": true
+        },
+        "branch_check": {
+          "source": 7,
+          "binary_cond_jumps": 8,
+          "tolerance": 8,
+          "ok": true
+        },
+        "token_ratio": {
+          "tokens_est": 105,
+          "instr": 67,
+          "ratio": 1.567,
+          "max": 4.0
+        }
+      }
+    },
+    {
+      "address": "0x004AABB0",
+      "name": "_sptype",
+      "flags": "/MT /O1 /Oi /GS- /Oy- /hotpatch /arch:IA32",
+      "target_len": 94,
+      "compiled_len": 94,
+      "relocations": [],
+      "linked_sha256": "074716b8fcccb2a28f37d5ac02b967b2d6569c47f5340c36112f9104bc289a5a",
+      "target_sha256": "074716b8fcccb2a28f37d5ac02b967b2d6569c47f5340c36112f9104bc289a5a",
+      "diff_positions": [],
+      "match": true,
+      "P1": "MATCH",
+      "behavior_cases": 280,
+      "g3_record": {
+        "func": "0x004AABB0",
+        "range": "0x004AABB0..0x004AAC0E",
+        "binary": {
+          "instr_count": 38,
+          "loop_count": 0,
+          "cond_jumps": 8,
+          "back_edges": []
+        },
+        "source": {
+          "loops": 0,
+          "branches": 4,
+          "tokens_est": 70,
+          "scope": "function (lines 21..35)"
+        },
+        "source_error": null,
+        "source_scope": "function (lines 21..35)",
+        "loop_check": {
+          "source": 0,
+          "binary": 0,
+          "match": true
+        },
+        "branch_check": {
+          "source": 4,
+          "binary_cond_jumps": 8,
+          "tolerance": 8,
+          "ok": true
+        },
+        "token_ratio": {
+          "tokens_est": 70,
+          "instr": 38,
+          "ratio": 1.842,
+          "max": 4.0
+        }
+      }
+    }
+  ],
+  "gate_scope": "Entire 656-witness tree on final base. G6 uses the local LLVM objdump executable.",
+  "gates": {
+    "G1": {
+      "status": "PASS",
+      "failures": []
+    },
+    "G3": {
+      "status": "FAIL",
+      "failures": [
+        {
+          "kind": "source_fully_unrolled",
+          "func": "0x004914BA",
+          "detail": "二进制有 1 条回边（循环），源码 0 个循环"
+        },
+        {
+          "kind": "source_fully_unrolled",
+          "func": "0x004A0671",
+          "detail": "二进制有 1 条回边（循环），源码 0 个循环"
+        },
+        {
+          "kind": "loop_count_mismatch",
+          "func": "0x004A3633",
+          "detail": "源码 1 个循环 vs 二进制 2 条回边"
+        }
+      ]
+    },
+    "G4": {
+      "status": "PASS",
+      "failures": []
+    },
+    "G6": {
+      "status": "PASS",
+      "failures": []
+    }
+  },
+  "p1_scope": "Stock check_bytes.py on batch translation units using flags listed per address and local compiler paths. Independently compiled complete source files twice and applied all COFF relocations before comparing all 378 bytes.",
+  "scan": {
+    "high_direct_calls": 321,
+    "eligible_before_batch_on_final_base": 219,
+    "remaining_eligible": 216,
+    "all_reserved_excluded": true,
+    "withdrawn_as_upstream": [
+      "0x004AA9E2",
+      "0x004AA6C9"
+    ]
+  },
+  "residuals": [
+    "0x004ACE0E acos_pentium4.obj:start: 1334 object bytes agree after masking relocations, versus 1340 bytes in function_extent. Six trailing bytes outside object span. No source witness.",
+    "0x004AB29B wcschr: 169 compiled bytes versus 176 target bytes under /MT /O1 /GS- /Oy-. No source witness."
+  ],
+  "sources": [
+    "VC 14.29.30133 crt/src/vcruntime/x86_exception_filter.cpp independently compiled to the same 120 bytes",
+    "Windows SDK 10.0.17763.0 x86 libucrt.lib, ieeemisc.obj and util.obj supplied named object fingerprints"
+  ],
+  "limits": "G2 and G5 are not claimed. Original standalone G5 invocation could not locate its hard-coded D-drive compiler. The 653-function final-base P1 was not rerun; 479/479 was verified on the original checkout."
+}
