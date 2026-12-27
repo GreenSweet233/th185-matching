@@ -3233,3 +3233,18 @@ v142/v143 尝试 94-150B：
 
 - 回归：P1 623/623；G1 PASS（495/517/0）；G2 INCOMPLETE 623/1675 = 37.1940%（witness_items 721，witnessless=0）；G3 PASS（623/0）；G4 PASS（files 285，违规 0）；G5 INCOMPLETE（扰动 PASS 623/623，files 285，local_renames 392，literal_constexpr 1502）；G6 PASS（623 函数 10381 指令 0 分歧）；compare 623/623；G2+ 51/51。
 - 证据：`evidence/B144-batch141.json`。
+
+
+---
+
+## 2026-12-27 第 266 轮：Batch142 新增 4 个 MATCH（P1 623→627）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x004A1A47` | 62 | O1hp | `ensure_buffer_142` | 返回全局对象 +0x38 缓冲；延迟 calloc(0x24)+free(0)，共享 errno=0xc |
+| `0x0049E1F9` | 79 | O1hp | `checked_calloc_142` | `unsigned c = count` 局部复制使 div 前 ecx 加载 count；三重溢出校验 |
+| `0x004A4C16` | 80 | O1hp | `replace_ref_142` | 先判空再复制形参；旧值 +0xc==0 且 !=0x4C8B48 才调 0x4A4949 |
+| `0x0049C037` | 78 | O1hp | `Obj142C037::check` | 表项>=0 或类型命中即 true；否则用 +8 Helper 写类型与有符号索引 |
+
+- 回归：P1 627/627；G1 PASS（501/523/0）；G2 INCOMPLETE 627/1675 = 37.4328%（witness_items 725，witnessless=0）；G3 PASS（627/0）；G4 PASS（files 287，违规 0）；G5 INCOMPLETE（扰动 PASS 627/627，files 287，local_renames 404，literal_constexpr 1519）；G6 PASS（627 函数 10509 指令 0 分歧）；compare 627/627；G2+ 51/51。
+- 证据：`evidence/B145-batch142.json`。

@@ -633,6 +633,11 @@ def main():
         "0x004AA9E2": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x0049D138": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x0049D1A6": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch142：4 个新匹配（延迟缓冲 / 溢出校验分配 / 引用槽 / 类型表校验）
+        "0x004A1A47": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049E1F9": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A4C16": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049C037": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：

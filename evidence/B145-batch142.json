@@ -1,0 +1,39 @@
+{
+  "_comment": "第 266 轮 Batch142：4 个新字节匹配函数（P1 623→627）。",
+  "date": "2026-12-27",
+  "round": 266,
+  "batch": "Batch142",
+  "result": {
+    "new_addresses": 4,
+    "new_bytes": 299,
+    "p1_before": 623,
+    "p1_after": 627,
+    "p1_total": 627,
+    "binary_coverage": "627/1675 = 37.4328%",
+    "compare": "627/627 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {"va": "0x004A1A47", "length": 62, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "ensure_buffer_142"},
+    {"va": "0x0049E1F9", "length": 79, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "checked_calloc_142"},
+    {"va": "0x004A4C16", "length": 80, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "replace_ref_142"},
+    {"va": "0x0049C037", "length": 78, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "Obj142C037::check"}
+  ],
+  "key_findings": [
+    "0x4A1A47 返回的是全局对象 +0x38 的缓冲指针而非对象自身；共享失败出口写 errno=0xc 并 xor eax,eax。",
+    "0x49E1F9 溢出校验分配：引入局部变量 `unsigned c = count;` 可令编译器在 div 之前把 count 载入 ecx，精确复现寄存器分配。",
+    "0x4A4C16 须先判空再取旧值并复制形参到局部（void* n = newp; void** s = slot;）；旧值 +0xc==0 且非哨兵 0x4C8B48 才调用 0x4A4949。",
+    "0x49C037 用空 Helper 成员定位 +8 与 +0x2d 的标志字节（sizeof(Helper)=1，故 unknown_0 长度为 0x2d-9）。"
+  ],
+  "gates": {
+    "P1": "PASS 627/627",
+    "G1": "PASS (definitions 501, instances 523, conflicts 0)",
+    "G2": "INCOMPLETE 627/1675 = 37.4328% (witness_items 725, witnessless 0)",
+    "G3": "PASS (627 functions, 0 failures)",
+    "G4": "PASS (files 287, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS P1 627/627, files 287, local_renames 404, literal_constexpr 1519; multi-optimization behavior harness still pending)",
+    "G6": "PASS (627 funcs 10509 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "627/627"
+  }
+}

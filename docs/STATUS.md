@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（第 265 轮 Batch141：P1 623/623；G2 623/1675 = 37.19%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-27（第 266 轮 Batch142：P1 627/627；G2 627/1675 = 37.43%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,32 @@
 
 ## 一、一句话现状
 
-**623 个唯一函数地址全部有源码，且 623 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 623 / 1675（37.19%）。**
+**627 个唯一函数地址全部有源码，且 627 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 627 / 1675（37.43%）。**
 
 ```
-P1        623 / 623  = 100%
-compare   623 / 623  OK
-G1         PASS（495 definitions / 517 instances）
-G3         PASS（623 functions, 0 failures）
+P1        627 / 627  = 100%
+compare   627 / 627  OK
+G1         PASS（501 definitions / 523 instances）
+G3         PASS（627 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（623 / 1675 = 37.19%，witnessless=0）
+G2         INCOMPLETE（627 / 1675 = 37.43%，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 623/623；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：623 函数 10381 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 627/627；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：627 函数 10509 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 266 轮（Batch142，+4 个地址，P1 623 → 627）
+
+| 地址 | 长度 | 关键点 |
+|---|---:|---|
+| `0x4A1A47` | 62 | 全局对象 +0x38 缓冲延迟 calloc(0x24)，共享 errno=0xc 失败出口 |
+| `0x49E1F9` | 79 | 溢出校验分配；局部 `unsigned c = count` 固定 div 前寄存器分配 |
+| `0x4A4C16` | 80 | 引用计数槽替换，旧值 +0xc==0 且非哨兵 0x4C8B48 才拆除 |
+| `0x49C037` | 78 | 表项 >=0 或类型命中即返回 true，否则向 Helper 写类型与有符号索引 |
+
+- 回归：P1 627/627；G1 PASS（501/523/0）；G2 627/1675=37.4328%（witness_items 725，witnessless=0）；G3 PASS（627/0）；G4 PASS（files 287，违规 0）；G5 扰动 PASS 627/627（files 287，local_renames 404，literal_constexpr 1519）；G6 PASS（627 函数 10509 指令 0 分歧）；compare 627/627；G2+ 51/51。
+- 证据：`evidence/B145-batch142.json`；留档：`ledger/unresolved.md` 第 266 轮。
 
 ### 第 265 轮（Batch141，+10 个地址，P1 613 → 623）
 
