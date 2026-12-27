@@ -1,0 +1,38 @@
+{
+  "_comment": "第 267 轮 Batch143：4 个新字节匹配函数（P1 627→631）。",
+  "date": "2026-12-27",
+  "round": 267,
+  "batch": "Batch143",
+  "result": {
+    "new_addresses": 4,
+    "new_bytes": 236,
+    "p1_before": 627,
+    "p1_after": 631,
+    "p1_total": 631,
+    "binary_coverage": "631/1675 = 37.6716%",
+    "compare": "631/631 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {"va": "0x00494714", "length": 55, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "Holder143::clear"},
+    {"va": "0x004A468D", "length": 56, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "free_ptr_array_143"},
+    {"va": "0x004997B5", "length": 53, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "set_signed_zero_143"},
+    {"va": "0x0049928C", "length": 64, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "set_signed_inf_143"}
+  ],
+  "key_findings": [
+    "0x494714 的两个全局回调指针为 __stdcall（无 pop ecx），末尾 `and [edi],0` 由 /O1 /arch:IA32 生成。",
+    "0x4A468D 溢出检查用 `int n = count & 0x3fffffff; int** end = arr + count; if (end < arr) n = 0;`，`for (; i != n; ++i)` 的等值判断生成 je/jne 而非 jbe/jb。",
+    "0x4997B5/0x49928C 用 `volatile unsigned char b` 形参阻止编译器把 b 提升到 esi，从而在两支内分别从 [ebp+8] 重新读取并配合 cdq/shl 构造带符号 0/∞ 的 64 位位型。"
+  ],
+  "gates": {
+    "P1": "PASS 631/631",
+    "G1": "PASS (definitions 504, instances 526, conflicts 0)",
+    "G2": "INCOMPLETE 631/1675 = 37.6716% (witness_items 729, witnessless 0)",
+    "G3": "PASS (631 functions, 0 failures)",
+    "G4": "PASS (files 289, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS P1 631/631, files 289, local_renames 414, literal_constexpr 1529; multi-optimization behavior harness still pending)",
+    "G6": "PASS (631 funcs 10603 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "631/631"
+  }
+}

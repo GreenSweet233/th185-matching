@@ -638,6 +638,11 @@ def main():
         "0x0049E1F9": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x004A4C16": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x0049C037": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch143：2 个新匹配（回调释放 / 指针数组释放）
+        "0x00494714": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A468D": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004997B5": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049928C": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：

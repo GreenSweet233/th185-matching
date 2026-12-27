@@ -3248,3 +3248,18 @@ v142/v143 尝试 94-150B：
 
 - 回归：P1 627/627；G1 PASS（501/523/0）；G2 INCOMPLETE 627/1675 = 37.4328%（witness_items 725，witnessless=0）；G3 PASS（627/0）；G4 PASS（files 287，违规 0）；G5 INCOMPLETE（扰动 PASS 627/627，files 287，local_renames 404，literal_constexpr 1519）；G6 PASS（627 函数 10509 指令 0 分歧）；compare 627/627；G2+ 51/51。
 - 证据：`evidence/B145-batch142.json`。
+
+
+---
+
+## 2026-12-27 第 267 轮：Batch143 新增 4 个 MATCH（P1 627→631）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x00494714` | 55 | O1hp | `Holder143::clear` | 两 `__stdcall` 回调指针 + free + `and [edi],0` |
+| `0x004A468D` | 56 | O1hp | `free_ptr_array_143` | `count&0x3fffffff` + 回绕检查 + `i != n` 等值循环 |
+| `0x004997B5` | 53 | O1hp | `set_signed_zero_143` | `volatile unsigned char b` 避免跨 call 提升到 esi |
+| `0x0049928C` | 64 | O1hp | `set_signed_inf_143` | 同型，带符号无穷大位型 |
+
+- 回归：P1 631/631；G1 PASS（504/526/0）；G2 INCOMPLETE 631/1675 = 37.6716%（witness_items 729，witnessless=0）；G3 PASS（631/0）；G4 PASS（files 289，违规 0）；G5 INCOMPLETE（扰动 PASS 631/631，files 289，local_renames 414，literal_constexpr 1529）；G6 PASS（631 函数 10603 指令 0 分歧）；compare 631/631；G2+ 51/51。
+- 证据：`evidence/B146-batch143.json`。

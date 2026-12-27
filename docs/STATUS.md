@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（第 266 轮 Batch142：P1 627/627；G2 627/1675 = 37.43%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-27（第 267 轮 Batch143：P1 631/631；G2 631/1675 = 37.67%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,32 @@
 
 ## 一、一句话现状
 
-**627 个唯一函数地址全部有源码，且 627 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 627 / 1675（37.43%）。**
+**631 个唯一函数地址全部有源码，且 631 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 631 / 1675（37.67%）。**
 
 ```
-P1        627 / 627  = 100%
-compare   627 / 627  OK
-G1         PASS（501 definitions / 523 instances）
-G3         PASS（627 functions, 0 failures）
+P1        631 / 631  = 100%
+compare   631 / 631  OK
+G1         PASS（504 definitions / 526 instances）
+G3         PASS（631 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（627 / 1675 = 37.43%，witnessless=0）
+G2         INCOMPLETE（631 / 1675 = 37.67%，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 627/627；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：627 函数 10509 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 631/631；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：631 函数 10603 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 267 轮（Batch143，+4 个地址，P1 627 → 631）
+
+| 地址 | 长度 | 关键点 |
+|---|---:|---|
+| `0x494714` | 55 | 两个 `__stdcall` 回调指针释放 + `and [edi],0` 清零 |
+| `0x4A468D` | 56 | `count&0x3fffffff` + 指针回绕检查 + `i != n` 等值循环 |
+| `0x4997B5` | 53 | `volatile` 形参阻止 b 提升到 esi，构造带符号 0 的 64/32 位表示 |
+| `0x49928C` | 64 | 同型，构造带符号无穷大的 64/32 位表示 |
+
+- 回归：P1 631/631；G1 PASS（504/526/0）；G2 631/1675=37.6716%（witness_items 729，witnessless=0）；G3 PASS（631/0）；G4 PASS（files 289，违规 0）；G5 扰动 PASS 631/631（files 289，local_renames 414，literal_constexpr 1529）；G6 PASS（631 函数 10603 指令 0 分歧）；compare 631/631；G2+ 51/51。
+- 证据：`evidence/B146-batch143.json`；留档：`ledger/unresolved.md` 第 267 轮。
 
 ### 第 266 轮（Batch142，+4 个地址，P1 623 → 627）
 
