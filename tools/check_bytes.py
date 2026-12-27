@@ -598,6 +598,11 @@ def main():
         "0x004914BA": "/MT /O1 /GS- /Oy- /Oi",
         "0x00492160": "/MT /O1 /GS- /Oy-",
         "0x0049D7AD": "/MT /O1 /GS- /Oy-",
+        # ★ Batch134：4 个新匹配（4/5 字节与 4/5 宽字符 delta 变换循环）
+        "0x004978F3": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049796D": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049792D": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004979A7": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：

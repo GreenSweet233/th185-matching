@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（第 257 轮 Batch133：P1 596/596；G2 596/1675 = 35.58%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-27（第 258 轮 Batch134：P1 600/600；G2 600/1675 = 35.82%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,32 @@
 
 ## 一、一句话现状
 
-**596 个唯一函数地址全部有源码，且 596 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 596 / 1675（35.58%）。**
+**600 个唯一函数地址全部有源码，且 600 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 600 / 1675（35.82%）。**
 
 ```
-P1        596 / 596  = 100%
-compare   596 / 596  OK
+P1        600 / 600  = 100%
+compare   600 / 600  OK
 G1         PASS（480 definitions / 502 instances）
-G3         PASS（596 functions, 0 failures）
+G3         PASS（600 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（596 / 1675 = 35.58%，witnessless=0）
+G2         INCOMPLETE（600 / 1675 = 35.82%，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 596/596；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：596 函数 9622 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 600/600；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：600 函数 9730 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 258 轮（Batch134，+4 个地址，P1 596 → 600）
+
+| 地址 | 长度 | flags | 关键点 |
+|---|---:|---|---|
+| `0x4978F3` | 58 | O1hp | 4 字节表 0x4B14A8/AC，命中调 0x49BA58 写回 |
+| `0x49796D` | 58 | O1hp | 5 字节表 0x4B1498/A0 |
+| `0x49792D` | 64 | O1hp | 4 宽字表 0x4B1488/90，调 0x49BA8F 写回 |
+| `0x4979A7` | 64 | O1hp | 5 宽字表 0x4B1470/7C |
+
+- 回归：P1 600/600；G1 PASS（480/502/0）；G2 600/1675=35.8209%（witness_items 698，witnessless=0）；G3 PASS（600/0）；G4 PASS（files 271，违规 0）；G6 PASS（600 函数 9730 指令 0 分歧）；compare 600/600；G2+ 51/51；G5 扰动 PASS 600/600（files 271，local_renames 375，literal_constexpr 1427；多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B137-batch134.json`；留档：`ledger/unresolved.md` 第 258 轮。
 
 ### 第 257 轮（Batch133，+6 个地址，P1 590 → 596；G3 登记 strcmp 内联）
 

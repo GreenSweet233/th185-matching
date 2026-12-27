@@ -3114,3 +3114,19 @@ v142/v143 尝试 94-150B：
 - 回归：P1 596/596；G1 PASS（480/502/0）；G2 INCOMPLETE 596/1675 = 35.5821%（witness_items 694，witnessless 0）；G3 PASS（596/0）；G4 PASS（files 269，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 596/596，files 269，local_renames 363，literal_constexpr 1419）；G6 PASS（596 函数 9622 指令 0 分歧）；compare 596/596；G2+ 51/51。
 - G3 工具修正（附录 C）：`INLINED_LOOP_HELPERS` 追加 `"strcmp": 1`（0x004914BA /Oi 内联 strcmp）；全仓仅该函数调用 strcmp，全量 G3 仅该地址 loops 0→1，其余 595 不变，G3 PASS 596/0。
 - 证据：`evidence/B136-batch133.json`。
+
+
+---
+
+## 2026-12-27 第 258 轮：Batch134 新增 4 个 MATCH（P1 596→600）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x004978F3` | 58 | O1hp | `map_bytes4_134` | 4 字节表 0x4B14A8/AC，命中调 0x49BA58 写回，全过返回 true |
+| `0x0049796D` | 58 | O1hp | `map_bytes5_134` | 5 字节表 0x4B1498/A0 |
+| `0x0049792D` | 64 | O1hp | `map_words4_134` | 4 宽字表 0x4B1488/90，命中调 0x49BA8F 写回 |
+| `0x004979A7` | 64 | O1hp | `map_words5_134` | 5 宽字表 0x4B1470/7C |
+
+- 结构：单出口 `bool ok=false; for(;;){ c=*p; if(c!=t1[i]&&c!=t2[i]) break; *p=tick(timer); ++i; if(i==N){ok=true;break;} } return ok;` 才生成 `xor ebx,ebx / mov bl,1 / mov al,bl`；0x49BA58/8F 用 `__fastcall` 单参（ecx）声明即可生成目标 thiscall 调用。
+- 回归：P1 600/600；G1 PASS（480/502/0）；G2 INCOMPLETE 600/1675 = 35.8209%（witness_items 698，witnessless 0）；G3 PASS（600/0）；G4 PASS（files 271，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 600/600，files 271，local_renames 375，literal_constexpr 1427）；G6 PASS（600 函数 9730 指令 0 分歧）；compare 600/600；G2+ 51/51。
+- 证据：`evidence/B137-batch134.json`。

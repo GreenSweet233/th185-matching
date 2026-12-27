@@ -1,0 +1,58 @@
+{
+  "_comment": "第 258 轮 Batch134：4 个 delta 表变换循环逐字节匹配（P1 596→600）。",
+  "date": "2026-12-27",
+  "round": 258,
+  "batch": "Batch134",
+  "result": {
+    "new_addresses": 4,
+    "new_bytes": 244,
+    "p1_before": 596,
+    "p1_after": 600,
+    "p1_total": 600,
+    "binary_coverage": "600/1675 = 35.8209%",
+    "compare": "600/600 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x004978F3",
+      "length": 58,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "map_bytes4_134"
+    },
+    {
+      "va": "0x0049796D",
+      "length": 58,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "map_bytes5_134"
+    },
+    {
+      "va": "0x0049792D",
+      "length": 64,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "map_words4_134"
+    },
+    {
+      "va": "0x004979A7",
+      "length": 64,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "map_words5_134"
+    }
+  ],
+  "key_findings": [
+    "0x4978F3/49796D（字节）与 49792D/4979A7（宽字）是同一模板的 4 个实例：逐元素若命中两表之一则调用 0x49BA58/0x49BA8F（经 __fastcall 单参 ecx 包装调用）并把返回值写回原位。",
+    "必须用 bool ok=false + for(;;) + 命中失败 break + 计数达标 ok=true break 的单出口结构才会生成 xor ebx,ebx（结果放 bl）、mov al,bl 的目标布局；提前 return false 会得到 56B 版本。",
+    "表地址：字节 0x4B14A8/AC（4 项）、0x4B1498/A0（5 项）；宽字 0x4B1488/90（4 项）、0x4B1470/7C（5 项）。"
+  ],
+  "gates": {
+    "P1": "PASS 600/600",
+    "G1": "PASS (definitions 480, instances 502, conflicts 0)",
+    "G2": "INCOMPLETE 600/1675 = 35.8209% (witness_items 698, witnessless 0)",
+    "G3": "PASS (600 functions, 0 failures)",
+    "G4": "PASS (files 271, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS P1 600/600, files 271, local_renames 375, literal_constexpr 1427; multi-optimization behavior harness still pending)",
+    "G6": "PASS (600 funcs 9730 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "600/600"
+  }
+}
