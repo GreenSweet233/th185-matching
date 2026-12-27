@@ -1,6 +1,6 @@
 {
   "_comment": "AGENTS.md §11 仪表盘。人类唯一审查对象。禁止粉饰。",
-  "updated_at": "2026-12-27T17:07:00",
+  "updated_at": "2026-12-27T17:17:00",
   "phase": "bootstrap",
   "gates_implemented": {
     "G1": true,
@@ -18,9 +18,9 @@
   "cross_run_consensus": null,
   "unresolved_count": 0,
   "coverage": {
-    "matched": 602,
+    "matched": 604,
     "total": 1675,
-    "ratio": 0.359403,
+    "ratio": 0.360597,
     "_definition": "matched functions / binary call targets（call 目标作为可枚举函数下界）"
   },
   "_null_means": "null = 该指标尚未测得（对应门槛脚本未实现）。禁止填 0 冒充「无问题」。",
@@ -35,25 +35,25 @@
   },
   "_g1_last_run": {
     "failures": 0,
-    "definitions_checked": 482
+    "definitions_checked": 488
   },
   "_g2_last_run": {
     "status": "INCOMPLETE",
     "instruction_count": 203941,
     "binary_call_targets": 1675,
-    "witness_items": 700,
-    "function_coverage": 0.359403,
-    "matched_functions": 602
+    "witness_items": 702,
+    "function_coverage": 0.360597,
+    "matched_functions": 604
   },
   "_g4_last_run": {
     "status": "PASS",
-    "files_checked": 273,
+    "files_checked": 275,
     "violations": 0,
     "clang_format_available": false
   },
   "_g3_last_run": {
     "status": "PASS",
-    "functions": 602,
+    "functions": 604,
     "failures": 0
   },
   "_g6_last_run": {
@@ -64,7 +64,7 @@
   },
   "_g5_last_run": {
     "status": "INCOMPLETE",
-    "files_probed": 136,
+    "files_probed": 137,
     "not_executed": 1,
     "blockers": 0
   },
@@ -77,8 +77,8 @@
   },
   "byte_match": {
     "status": "PASS",
-    "matched": 602,
-    "verified": 602,
+    "matched": 604,
+    "verified": 604,
     "_note": "只覆盖能单独编译验证的函数；其余仍只有静态门槛"
   },
   "batch4": {

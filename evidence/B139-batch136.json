@@ -1,0 +1,35 @@
+{
+  "_comment": "第 260 轮 Batch136：2 个外层 6 参初始化函数逐字节匹配（P1 602→604）。",
+  "date": "2026-12-27",
+  "round": 260,
+  "batch": "Batch136",
+  "result": {
+    "new_addresses": 2,
+    "new_bytes": 136,
+    "p1_before": 602,
+    "p1_after": 604,
+    "p1_total": 604,
+    "binary_coverage": "604/1675 = 36.0597%",
+    "compare": "604/604 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {"va": "0x00498E78", "length": 68, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "OuterA135::init"},
+    {"va": "0x00498EBC", "length": 68, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "OuterB135::init"}
+  ],
+  "key_findings": [
+    "两个 68B 成员均 6 栈参 thiscall（ret 0x18）：写 f0=a/f4=b → 用 3 个 movsd 把 src 的 12 字节结构体整体复制到 +8 → 内嵌对象（+0x18）以 (a,b,c) 调 init → 写 +0x68/6C/70 或 +0x50/54/58（末字段清 0）→ 返回 this。",
+    "三重块复制必须用 Triple 结构体整体赋值 `tr = *src` 才生成 movsd x3；外层与内嵌对象的尺寸/偏移在 Batch136.hpp 中以 tail/gap 字段精确对齐（InnerA 0x50，InnerB 0x38）。"
+  ],
+  "gates": {
+    "P1": "PASS 604/604",
+    "G1": "PASS (definitions 488, instances 510, conflicts 0)",
+    "G2": "INCOMPLETE 604/1675 = 36.0597% (witness_items 702, witnessless 0)",
+    "G3": "PASS (604 functions, 0 failures)",
+    "G4": "PASS (files 275, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS P1 604/604, files 275, local_renames 377, literal_constexpr 1436; multi-optimization behavior harness still pending)",
+    "G6": "PASS (604 funcs 9854 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "604/604"
+  }
+}

@@ -606,6 +606,9 @@ def main():
         # ★ Batch135：2 个新匹配（64 位倒计时成员 / 引用计数指针槽赋值）
         "0x0049CEF7": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x0049FA8E": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch136：2 个新匹配（外层 6 参初始化：12B 块复制 + 内嵌对象初始化）
+        "0x00498E78": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x00498EBC": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：
