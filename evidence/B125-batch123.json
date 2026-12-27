@@ -1,0 +1,19 @@
+{
+  "_comment": "第 245 轮 Batch123：+1 个 8bff 叶子 MATCH（P1 478→479/479）。",
+  "date": "2026-12-27",
+  "round": 245,
+  "batch": "Batch123",
+  "new_matches": {
+    "table_map_lookup123": [
+      "0x004938F1"
+    ]
+  },
+  "regression": {
+    "p1": "479/479 MATCH",
+    "g1": "PASS",
+    "g2": "INCOMPLETE (479/1675 = 28.5970%)",
+    "g3": "PASS (479/0)",
+    "g4": "PASS (files 249, violations 0)",
+    "g6": "PASS (479 funcs / 7307 instructions 0 mismatch)"
+  }
+}

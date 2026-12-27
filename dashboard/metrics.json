@@ -1,6 +1,6 @@
 {
   "_comment": "AGENTS.md §11 仪表盘。人类唯一审查对象。禁止粉饰。",
-  "updated_at": "2026-12-27T13:22:40",
+  "updated_at": "2026-12-27T13:29:41",
   "phase": "bootstrap",
   "gates_implemented": {
     "G1": true,
@@ -18,9 +18,9 @@
   "cross_run_consensus": null,
   "unresolved_count": 0,
   "coverage": {
-    "matched": 478,
+    "matched": 479,
     "total": 1675,
-    "ratio": 0.285373,
+    "ratio": 0.28597,
     "_definition": "matched functions / binary call targets（call 目标作为可枚举函数下界）"
   },
   "_null_means": "null = 该指标尚未测得（对应门槛脚本未实现）。禁止填 0 冒充「无问题」。",
@@ -42,20 +42,20 @@
     "status": "INCOMPLETE",
     "instruction_count": 203941,
     "binary_call_targets": 1675,
-    "witness_items": 576,
-    "function_coverage": 0.285373,
-    "matched_functions": 478
+    "witness_items": 577,
+    "function_coverage": 0.28597,
+    "matched_functions": 479
   },
   "_g4_last_run": {
     "status": "PASS",
-    "files_checked": 247,
+    "files_checked": 249,
     "violations": 0,
     "inline_asm_allowlisted": 1,
     "clang_format_available": false
   },
   "_g3_last_run": {
     "status": "PASS",
-    "functions": 478,
+    "functions": 479,
     "failures": 0
   },
   "_g6_last_run": {
@@ -81,9 +81,9 @@
   },
   "byte_match": {
     "status": "PASS",
-    "matched": 478,
-    "verified": 478,
-    "_note": "P1 逐字节比对：478/478 MATCH，0 DIFF。"
+    "matched": 479,
+    "verified": 479,
+    "_note": "P1 逐字节比对：479/479 MATCH，0 DIFF。"
   },
   "batch4": {
     "_date": "2026-11-24",
@@ -296,5 +296,24 @@
       "matched": 478
     },
     "_note": "496038 64位 NaN 位打包（void）+ 496059 float 位打包（第5参 out）。"
+  },
+  "batch123": {
+    "_date": "2026-12-27",
+    "added": 1,
+    "added_passed": 1,
+    "added_failed": 0,
+    "files": [
+      "src/Batch123.cpp",
+      "include/Batch123.hpp"
+    ],
+    "before": {
+      "targets": 478,
+      "matched": 478
+    },
+    "after": {
+      "targets": 479,
+      "matched": 479
+    },
+    "_note": "0x4938F1 字符表映射（signed char + 三元式 /O1 hotpatch arch:IA32）。"
   }
 }

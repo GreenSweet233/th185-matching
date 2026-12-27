@@ -2886,3 +2886,11 @@ v142/v143 尝试 94-150B：
 - `0x00496038`（33B）：`void pack_double_nan122(unsigned char sign, unsigned int* out)`，`bits = 0x7ff0000000000001ULL | ((unsigned __int64)sign << 63); out[0]=lo; out[1]=hi;`，必须 `void` 返回（`int` 会多 `xor eax,eax` 并改变写序）；`/O1 /hotpatch /arch:IA32`。
 - `0x00496059`（48B）：`int pack_float_bits122(unsigned char sign, int exp, unsigned mant, int unused, unsigned* out)`，out 是第 5 个参数（`[ebp+0x18]`），第 4 个参数未用；`bits = sign<<31 | ((exp+0x7f)<<23 & 0x7f800000) | (mant & 0x7fffff); *out=bits; return 0;`；`/O1 /hotpatch /arch:IA32`。
 - 回归：P1 478/478；G1 PASS；G2 478/1675=28.54%；G3 PASS（478/0）；G4 PASS（files 247，违规 0）；G6 PASS（478 函数 7288 指令 0 分歧）。证据 `evidence/B124-batch122.json`。
+
+
+---
+
+## 2026-12-27 第 245 轮：Batch123 新增 1 个 8bff 叶子 MATCH（P1 478→479）
+
+- `0x004938F1`（55B）：`int __stdcall table_map_lookup123(char c, int x)`：参数必须是 `char`（生成 `movsx`）；查表用三元式 `... ? *(int*)(0x4B046C+...):0` 才生成目标 `eb02` 跨过 `xor ecx` 的布局；`/O1 /hotpatch /arch:IA32`。
+- 回归：P1 479/479；G1 PASS；G2 479/1675=28.60%；G3 PASS（479/0）；G4 PASS（files 249，违规 0）；G6 PASS（479 函数 7307 指令 0 分歧）。证据 `evidence/B125-batch123.json`。
