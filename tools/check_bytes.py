@@ -466,6 +466,9 @@ def main():
         "0x004935AD": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         # ★ Batch121：flag 范围谓词
         "0x00494883": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch122：覆盖隐藏的 out 指针在 +0x18 的 64/32 位浮点位打包
+        "0x00496038": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x00496059": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：

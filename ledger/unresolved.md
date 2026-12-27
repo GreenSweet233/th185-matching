@@ -2877,3 +2877,12 @@ v142/v143 尝试 94-150B：
 
 - `0x00494883`（49B）：`flag_range_predicate121`，返回类型必须是 `bool`（`int` 会多 `33c0 40`）；参数必须是 `int flags` 生成 `test byte [ebp+8],4`；`flags&2` 分支必须写在前面；`/O1 /hotpatch /arch:IA32`。
 - 回归：P1 476/476；G1 PASS；G2 476/1675=28.42%（574 items，witnessless=0）；G3 PASS（476/0）；G4 PASS（files 245，violations 0）；G6 PASS（476 函数 7256 指令 0 分歧）。证据 `evidence/B123-batch121.json`。
+
+
+---
+
+## 2026-12-27 第 244 轮：Batch122 新增 2 个 8bff 浮点位打包 MATCH（P1 476→478）
+
+- `0x00496038`（33B）：`void pack_double_nan122(unsigned char sign, unsigned int* out)`，`bits = 0x7ff0000000000001ULL | ((unsigned __int64)sign << 63); out[0]=lo; out[1]=hi;`，必须 `void` 返回（`int` 会多 `xor eax,eax` 并改变写序）；`/O1 /hotpatch /arch:IA32`。
+- `0x00496059`（48B）：`int pack_float_bits122(unsigned char sign, int exp, unsigned mant, int unused, unsigned* out)`，out 是第 5 个参数（`[ebp+0x18]`），第 4 个参数未用；`bits = sign<<31 | ((exp+0x7f)<<23 & 0x7f800000) | (mant & 0x7fffff); *out=bits; return 0;`；`/O1 /hotpatch /arch:IA32`。
+- 回归：P1 478/478；G1 PASS；G2 478/1675=28.54%；G3 PASS（478/0）；G4 PASS（files 247，违规 0）；G6 PASS（478 函数 7288 指令 0 分歧）。证据 `evidence/B124-batch122.json`。

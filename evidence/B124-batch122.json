@@ -1,0 +1,22 @@
+{
+  "_comment": "第 244 轮 Batch122：+2 个 8bff 浮点位打包 MATCH（P1 476→478/478）。",
+  "date": "2026-12-27",
+  "round": 244,
+  "batch": "Batch122",
+  "new_matches": {
+    "pack_double_nan122": [
+      "0x00496038"
+    ],
+    "pack_float_bits122": [
+      "0x00496059"
+    ]
+  },
+  "regression": {
+    "p1": "478/478 MATCH",
+    "g1": "PASS",
+    "g2": "INCOMPLETE (478/1675 = 28.5373%)",
+    "g3": "PASS (478/0)",
+    "g4": "PASS (files 247, violations 0)",
+    "g6": "PASS (478 funcs / 7288 instructions 0 mismatch)"
+  }
+}
