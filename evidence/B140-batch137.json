@@ -1,0 +1,39 @@
+{
+  "_comment": "第 261 轮 Batch137：4 个新函数逐字节匹配（P1 604→608）。",
+  "date": "2026-12-27",
+  "round": 261,
+  "batch": "Batch137",
+  "result": {
+    "new_addresses": 4,
+    "new_bytes": 296,
+    "p1_before": 604,
+    "p1_after": 608,
+    "p1_total": 608,
+    "binary_coverage": "608/1675 = 36.2985%",
+    "compare": "608/608 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {"va": "0x004A36EE", "length": 80, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "get_env_copy_135"},
+    {"va": "0x0049F003", "length": 78, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "malloc_135"},
+    {"va": "0x004A0C02", "length": 93, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32", "function": "calloc_135"},
+    {"va": "0x0049DA5A", "length": 45, "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf", "function": "guard_call_135"}
+  ],
+  "key_findings": [
+    "0x4A36EE 变量生命周期必须是 if(!env){copy=0;}else{...} 分支赋值、最后单返回，才会得到 push esi/edi 开头 + push ebx 仅成功分支、size 放 ebx/copy 放 edi 的目标布局。",
+    "0x49F003 malloc 与 0x4A0C02 calloc 均用 `for(;;){ HeapAlloc; if(p) return p; if(!49EE85()) break; if(!49DA5A(size)) break; } errno=0xC; return 0;` 结构，回边数 1 与目标一致。",
+    "0x49DA5A 需 /guard:cf（call [__guard_check_icall_fptr] 前 mov ecx,target）与 int 返回 + 显式 if 写法（if fn==0 return 0; int r=fn(size); if r==0 return 0; return 1;）才能生成 xor eax;inc eax 的目标布局。",
+    "0x49F051 free 已由 Batch124 匹配，初版重复声明已移除（P1 仍 608/608）。"
+  ],
+  "gates": {
+    "P1": "PASS 608/608",
+    "G1": "PASS (definitions 488, instances 510, conflicts 0)",
+    "G2": "INCOMPLETE 608/1675 = 36.2985% (witness_items 706, witnessless 0)",
+    "G3": "PASS (608 functions, 0 failures)",
+    "G4": "PASS (files 277, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS P1 608/608, files 277, local_renames 377, literal_constexpr 1436; multi-optimization behavior harness still pending)",
+    "G6": "PASS (608 funcs 9984 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "608/608"
+  }
+}

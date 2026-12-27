@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-27（第 260 轮 Batch136：P1 604/604；G2 604/1675 = 36.06%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-27（第 261 轮 Batch137：P1 608/608；G2 608/1675 = 36.30%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,32 @@
 
 ## 一、一句话现状
 
-**604 个唯一函数地址全部有源码，且 604 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 604 / 1675（36.06%）。**
+**608 个唯一函数地址全部有源码，且 608 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 608 / 1675（36.30%）。**
 
 ```
-P1        604 / 604  = 100%
-compare   604 / 604  OK
+P1        608 / 608  = 100%
+compare   608 / 608  OK
 G1         PASS（488 definitions / 510 instances）
-G3         PASS（604 functions, 0 failures）
+G3         PASS（608 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（604 / 1675 = 36.06%，witnessless=0）
+G2         INCOMPLETE（608 / 1675 = 36.30%，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 604/604；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：604 函数 9854 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 608/608；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：608 函数 9984 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 261 轮（Batch137，+4 个地址，P1 604 → 608）
+
+| 地址 | 长度 | flags | 关键点 |
+|---|---:|---|---|
+| `0x4A36EE` | 80 | O1hp | 环境块复制：0x4A3633 求双 NUL 结尾 → 0x49F003 分配 → 0x492E00 复制 → 释放原块 |
+| `0x49F003` | 78 | O1hp | malloc 封装：>0xFFFFFFE0 失败 / 0 归 1 / HeapAlloc 失败经 49EE85+49DA5A 重试 / errno=0xC |
+| `0x4A0C02` | 93 | O1hp | calloc 封装：乘法溢出检查 / total 0 归 1 / flag=8 分配 / 同型重试 |
+| `0x49DA5A` | 45 | O1hp + `/guard:cf` | 取 0x49DA87 回调，经 CFG guard 调用 fn(size)，结果非 0 返回 1 |
+
+- 回归：P1 608/608；G1 PASS（488/510/0）；G2 608/1675=36.2985%（witness_items 706，witnessless=0）；G3 PASS（608/0）；G4 PASS（files 277，违规 0）；G6 PASS（608 函数 9984 指令 0 分歧）；compare 608/608；G2+ 51/51；G5 扰动 PASS 608/608（files 277，local_renames 377，literal_constexpr 1436；多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B140-batch137.json`；留档：`ledger/unresolved.md` 第 261 轮。
 
 ### 第 260 轮（Batch136，+2 个地址，P1 602 → 604）
 

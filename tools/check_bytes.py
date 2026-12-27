@@ -609,6 +609,12 @@ def main():
         # ★ Batch136：2 个新匹配（外层 6 参初始化：12B 块复制 + 内嵌对象初始化）
         "0x00498E78": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x00498EBC": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch137：5 个新匹配（环境块复制 / malloc / calloc / free / guard:cf 回调）
+        "0x004A36EE": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049F003": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x004A0C02": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049F051": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0049DA5A": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：

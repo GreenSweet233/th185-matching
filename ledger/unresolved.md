@@ -3156,3 +3156,19 @@ v142/v143 尝试 94-150B：
 
 - 回归：P1 604/604；G1 PASS（488/510/0）；G2 INCOMPLETE 604/1675 = 36.0597%（witness_items 702，witnessless=0）；G3 PASS（604/0）；G4 PASS（files 275，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 604/604，files 275，local_renames 377，literal_constexpr 1436）；G6 PASS（604 函数 9854 指令 0 分歧）；compare 604/604；G2+ 51/51。
 - 证据：`evidence/B139-batch136.json`。
+
+
+---
+
+## 2026-12-27 第 261 轮：Batch137 新增 4 个 MATCH（P1 604→608）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x004A36EE` | 80 | O1hp | `get_env_copy_135` | if(!env){copy=0}else{0x4A3633 求结尾→0x49F003 分配→0x492E00 复制→0x49F051(0)→0x4AF048(env)}；单返回 copy |
+| `0x0049F003` | 78 | O1hp | `malloc_135` | >0xFFFFFFE0 失败；0→1；HeapAlloc(flag0) 失败经 49EE85+49DA5A 重试；errno=0xC |
+| `0x004A0C02` | 93 | O1hp | `calloc_135` | n!=0 && 0xFFFFFFE0/n<size 失败；total=n*size（0→1）；HeapAlloc(flag8) 失败重试 |
+| `0x0049DA5A` | 45 | O1hp + `/guard:cf` | `guard_call_135` | 取 0x49DA87 回调，非空则 guard 校验后调 fn(size)，非 0 返回 1 |
+
+- 注：初版误将已由 Batch124 匹配的 0x49F051 再次声明，已在提交前移除（P1 608/608）。
+- 回归：P1 608/608；G1 PASS（488/510/0）；G2 INCOMPLETE 608/1675 = 36.2985%（witness_items 706，witnessless=0）；G3 PASS（608/0）；G4 PASS（files 277，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 608/608，files 277，local_renames 377，literal_constexpr 1436）；G6 PASS（608 函数 9984 指令 0 分歧）；compare 608/608；G2+ 51/51。
+- 证据：`evidence/B140-batch137.json`。
