@@ -2988,3 +2988,21 @@ v142/v143 尝试 94-150B：
 - G4 曾因 Batch126 两处 `*reinterpret_cast<int*>(p + off)` 触发 `bare_offset_cast`（2 项）；改为 `q[2]` / `reinterpret_cast<int*>(p)[1]` 后 G4 恢复 PASS（0 违规），P1 仍 546/546。
 - 回归：P1 546/546 PASS；G1 PASS（465/487/0）；G2 INCOMPLETE 546/1675=32.5970%（witness_items 644，witnessless 0）；G3 PASS（546/0）；G4 PASS（files 255，违规 0）；G6 PASS（546 函数 8386 指令 0 分歧）；compare 546/546；G2+ 51/51；G5 扰动 PASS 546/546（多优化级 harness 未执行，保持 INCOMPLETE）。
 - 证据：`evidence/B129-batch126.json`。
+
+
+---
+
+## 2026-12-27 第 251 轮：Batch127 新增 6 个 MATCH（P1 546→552）
+
+| 地址 | 长度 | 函数（inferred） | flags | 关键点 |
+|---|---:|---|---|---|
+| `0x0049CAAC` | 42 | `Parse127::parse` | O1hp | `*p==0x77` 前进 2 字节，否则 `check(w)` 失败返回；成功置 +0x2C 标志 |
+| `0x004A2E2D` | 62 | `map_code_127` | O1hp | 稀疏 switch 0x3A4/3A8/3B5/3B6 返回四个 extern 全局值，其余 0 |
+| `0x004A10B4` | 49 | `dispatch_or_fallback_127` | O1hp + `/guard:cf` | stdcall CFG 回调：非空调 `(a,b)`，否则 fallback(a) |
+| `0x00493B79` | 42 | `Runner127::go` | O1hp | check(0) 通过后 `tail.invoke(f31,&f18)`（tail 位于 +0x448） |
+| `0x0049EB32` | 46 | `release_if_zero_127` | O1hp | `_InterlockedDecrement(*pp)==0` 时释放并写回哨兵 0x4C8DB8 |
+| `0x0049ED18` | 46 | `run_until_nonzero_127` | O1hp + `/guard:cf` | 遍历函数指针数组，跳过空，非零返回值即返回；必须用 for 循环过 G4 |
+
+- G4 修复：49ED18 的首版 `while (p != end) { ... ++p; }` 触发 `while_should_be_for`（1 项）；改为等价 for 循环后 G4 恢复违规 0，P1 仍 552/552 MATCH。
+- 回归：P1 552/552；G1 PASS（468/490/0）；G2 552/1675=32.9552%（witness_items 650，witnessless 0）；G3 PASS（552/0）；G4 PASS（files 257，违规 0）；G6 PASS（552 函数 8513 指令 0 分歧）；G2+ 51/51；compare 552/552；G5 扰动 PASS 552/552（多优化级 harness 未执行，保持 INCOMPLETE）。
+- 证据：`evidence/B130-batch127.json`。

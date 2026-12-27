@@ -1,0 +1,73 @@
+{
+ "_comment": "第 251 轮 Batch127：6 个新函数逐字节匹配（P1 546→552）。",
+ "date": "2026-12-27",
+ "round": 251,
+ "batch": "Batch127",
+ "result": {
+  "new_addresses": 6,
+  "new_bytes": 287,
+  "p1_before": 546,
+  "p1_after": 552,
+  "p1_total": 552,
+  "binary_coverage": "552/1675 = 32.9552%",
+  "compare": "552/552 functions match",
+  "g2plus": "51/51 PASS"
+ },
+ "addresses": [
+  {
+   "va": "0x0049CAAC",
+   "length": 42,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "Parse127::parse"
+  },
+  {
+   "va": "0x004A2E2D",
+   "length": 62,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "map_code_127"
+  },
+  {
+   "va": "0x004A10B4",
+   "length": 49,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
+   "function": "dispatch_or_fallback_127"
+  },
+  {
+   "va": "0x00493B79",
+   "length": 42,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "Runner127::go"
+  },
+  {
+   "va": "0x0049EB32",
+   "length": 46,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+   "function": "release_if_zero_127"
+  },
+  {
+   "va": "0x0049ED18",
+   "length": 46,
+   "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32 /guard:cf",
+   "function": "run_until_nonzero_127"
+  }
+ ],
+ "key_findings": [
+  "49CAAC 为 0x77 标记前进 + 否则 check(w) 的解析成员；49CDDB 未匹配只需声明成员签名即可调用。",
+  "4A2E2D 稀疏 switch（0x3A4/3A8/3B5/3B6）返回四个 extern 全局值，/O1 生成 sub/je 链。",
+  "4A10B4 为 stdcall CFG 回调分发：非空调用回调 (a,b)，否则 fallback(a)；/guard:cf + O1hp。",
+  "493B79 条件检查后调用 +0x448 子对象 invoke(f31,&f18)；Tail127 结构体布局按偏移精确放置。",
+  "49EB32 用 _InterlockedDecrement(*pp)==0 触发释放并写回哨兵 0x4C8DB8；/O1 生成 lock xadd 条件。",
+  "49ED18 遍历函数指针数组需写成 for 循环才能过 G4 while_should_be_for（改成 for 后 P1 仍 46/46 MATCH）；CFG 双调用须 /guard:cf。"
+ ],
+ "gates": {
+  "P1": "PASS 552/552",
+  "G1": "PASS (definitions 468, instances 490, conflicts 0)",
+  "G2": "INCOMPLETE 552/1675 = 32.9552% (witness_items 650, witnessless 0)",
+  "G3": "PASS (552 functions, 0 failures)",
+  "G4": "PASS (files 257, violations 0, inline_asm_allowlisted 1, parse_errors 0)",
+  "G5": "INCOMPLETE (perturbation PASS P1 552/552, files 257, local_renames 317, literal_constexpr 1216)",
+  "G6": "PASS (552 funcs 8513 instructions 0 mismatch; 593 vtable targets 0 mismatch; literals 55 missing 0)",
+  "G2plus": "PASS 51/51",
+  "compare": "552/552"
+ }
+}
