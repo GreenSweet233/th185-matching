@@ -3325,3 +3325,17 @@ v142/v143 尝试 94-150B：
 - 回归：P1 630/630；G1 PASS（500/522/0）；G2 INCOMPLETE 630/1675 = 37.6119%（witness_items 728，witnessless=0）；G3 PASS（630/0）；G4 PASS（files 297，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 630/630，files 297，local_renames 478，literal_constexpr 1743）；G6 PASS（630 函数 10520 指令 0 分歧）；compare 630/630；G2+ 51/51。
 - 同轮未收入：0x4904B8（/Os 83B vs 77B，xor [mem],eax 未复现）、0x440800（U26 49B vs 50B 寄存器 eax/edx）、0x49C1F0（41B vs 43B 调度）、0x4948B4（58-68B vs 65B 分支阶梯）。
 - 证据：`evidence/B150-batch141rev7.json`。
+
+
+---
+
+## 2026-12-27 第 272 轮（分支 reverse/highaddr-20261227）：Batch141Rev8 新增 1 个 MATCH（P1 630→631）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| 0x004904B8 | 77 | O1 | get_entropy_4904b8_141rev8 | __get_entropy：FileTime={0,0} 取时，cookie=low^high^tid^pid^perf.Low^perf.High^&cookie |
+
+- 关键点：直接对照 v142 CRT 源码 gs_support.c；struct 两 dword 字段（非 union）使 /O1 生成 and 清零；分句异或生成内存目的操作数 xor [ebp-4],eax；总长精确 77B。
+- 回归：P1 631/631；G1 PASS（502/524/0）；G2 INCOMPLETE 631/1675 = 37.6716%（witness_items 729，witnessless=0）；G3 PASS（631/0）；G4 PASS（files 299，违规 0）；G5 INCOMPLETE（扰动实跑 PASS 631/631，files 299，local_renames 481，literal_constexpr 1745）；G6 PASS（631 函数 10545 指令 0 分歧）；compare 631/631；G2+ 51/51。
+- 同轮未收入：0x490505（主体 75B，但 target extent 含后随 3B xor eax,eax/ret 函数）、0x440800（U26 49B vs 50B 寄存器）、0x49C1F0（41B vs 43B）、0x4948B4（范围谓词 58-69B vs 65B）。
+- 证据：evidence/B151-batch141rev8.json。
