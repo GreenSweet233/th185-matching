@@ -148,6 +148,7 @@ def binary_cfg_facts(insns, lo, hi):
     back_edges = []
     fwd_jumps = []
     cond_jumps = []
+    indirect_jumps = 0
     instr_count = 0
     body = []
     for ins in insns:
@@ -161,6 +162,10 @@ def binary_cfg_facts(insns, lo, hi):
         # 跳转判定：jXX 指令，排除 call
         if mn.startswith("j") and mn != "jmp":
             cond_jumps.append(ins)
+        # 2026-12-28（附录 C）：间接 jmp（jmp dword ptr [reg*4 + table]）
+        # 是 switch 跳转表分派；记数供判据 2 的容差使用。
+        if mn == "jmp" and not ins["op_str"].startswith("0x"):
+            indirect_jumps += 1
     by_va = {ins["va"]: ins for ins in body}
     for ins in body:
         mn = ins["mnemonic"]
@@ -190,6 +195,7 @@ def binary_cfg_facts(insns, lo, hi):
         "back_edges": back_edges,
         "fwd_jumps": fwd_jumps,
         "cond_jumps": len(cond_jumps),
+        "indirect_jumps": indirect_jumps,
         "loop_count": len(back_edges),
     }
 
@@ -277,7 +283,8 @@ def source_structure(clang, path, include_dirs, func_label, marker_line=None,
             return None, "AST not JSON: %s" % exc
         _AST_CACHE[cache_key] = ast
 
-    counts = {"loops": 0, "branches": 0, "tokens_est": 0, "scope": "file"}
+    counts = {"loops": 0, "branches": 0, "case_labels": 0,
+              "tokens_est": 0, "scope": "file"}
 
     body = function_body_lines(path, marker_line) if marker_line else None
     lo_line, hi_line = (body[0] + 1, body[1] + 1) if body else (0, 10 ** 9)
@@ -390,6 +397,8 @@ def source_structure(clang, path, include_dirs, func_label, marker_line=None,
                 counts["loops"] += 1
             if kind in BRANCH_KINDS:
                 counts["branches"] += 1
+            if kind == "CaseStmt":
+                counts["case_labels"] += 1
             if kind == "CallExpr":
                 name = callee_name(node)
                 counts["loops"] += INLINED_LOOP_HELPERS.get(name, 0)
@@ -533,9 +542,17 @@ def main():
             src_branches = src_counts.get("branches", 0)
             bin_cond = bin_facts["cond_jumps"]
             # 容差：源码 switch 的 case 会各算一次分支，二进制可能用跳表
-            tolerance = max(2, bin_cond)
+            # 2026-12-28（附录 C）：二进制有间接 jmp（switch 跳转表）时，
+            # 该 switch 的每个 case 在源码里贡献 1 个分支（CaseStmt 节点），
+            # 而跳表本身只贡献 1 条间接 jmp（不计入 cond_jumps）。
+            # 因此当函数含跳表分派时，把 case 数并入容差。
+            jump_table_cases = (src_counts.get("case_labels", 0)
+                                if bin_facts.get("indirect_jumps", 0) > 0 else 0)
+            tolerance = max(2, bin_cond + jump_table_cases)
             entry["branch_check"] = {
                 "source": src_branches, "binary_cond_jumps": bin_cond,
+                "binary_indirect_jumps": bin_facts.get("indirect_jumps", 0),
+                "jump_table_cases": jump_table_cases,
                 "tolerance": tolerance,
                 "ok": src_branches <= bin_cond + tolerance,
             }

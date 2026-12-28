@@ -238,6 +238,12 @@ def check_function_boundaries(root, pe, sections, image_base, md):
             checked += 1
             om = od.get(va)
             cm = by_va[va]["mnemonic"].lower()
+            if om is None:
+                # 2026-12-28（附录 C）：函数 extent 内的内嵌字节查表会让
+                # llvm-objdump 的线性扫描失步（该 VA 不在 od 里）。从精确
+                # 地址重新解码第一条指令再比对 —— 与 check_vtable_targets
+                # 已有的 fallback 同一口径。
+                om = objdump_at(objdump, pe_common.find_exe(root, None), va)
             if om != cm:
                 mismatches.append({"func": label, "va": hex(va),
                                    "capstone": cm, "objdump": om})

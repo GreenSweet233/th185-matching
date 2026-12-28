@@ -1,0 +1,57 @@
+{
+  "_comment": "第 278 轮 Batch149：1 个 12 路 switch 掩码表函数逐字节匹配（P1 657→658）。",
+  "date": "2026-12-28",
+  "round": 278,
+  "batch": "Batch149",
+  "branch": "main",
+  "result": {
+    "new_addresses": 1,
+    "new_bytes": 92,
+    "p1_before": 657,
+    "p1_after": 658,
+    "p1_total": 658,
+    "binary_coverage": "658/1675 = 39.2836%",
+    "compare": "658/658 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x00493FE0",
+      "length": 92,
+      "flags": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "mask_switch_493fe0",
+      "notes": "12 路 switch 返回位掩码：case 0..11 -> 4,1,2,4,8,8,4,4,0,4,4,8；default 0。目标用 8bff hotpatch 序言 + movzx 字节表 [eax+0x494030] + jmp dword ptr [eax*4+0x49401c]。"
+    }
+  ],
+  "key_findings": [
+    "本函数是仓库中第一个含 switch 跳转表（间接 jmp）的匹配见证：jmp dword ptr [eax*4 + 0x49401c]，表 0x49401c..0x494030 共 12 项，另附 12 字节索引表 0x494030..0x49403b（0,1,2,0,3,3,0,0,0,4,0,0 -> 去重后 5 个 case 块）。",
+    "function_extent 为 92 字节（含末尾字节表 0x494030..0x49403B）；P1 比较长度必须 92，不是 72。",
+    "只有 v142 /O2 /GS- /Oy- /hotpatch /arch:IA32 才能生成目标的 8bff 序言 + 逐 case 直接 mov eax,imm/ret 形状；/O1 生成 33c0 40 5d c3 系列（80-84 字节），/Os 生成 140 字节跳表变体。"
+  ],
+  "gates": {
+    "P1": "PASS 658/658",
+    "G1": "PASS (definitions 530, instances 552, conflicts 0)",
+    "G2": "INCOMPLETE 658/1675 = 39.2836% (witness_items 758, witnessless 0)",
+    "G3": "PASS (658 functions, 0 failures)",
+    "G4": "PASS (files 321, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 658/658, files 321; multi-optimization behavior harness not executed)",
+    "G6": "PASS (658 funcs 11204 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "658/658"
+  },
+  "tool_fixes": [
+    {
+      "tool": "tools/check_structure.py",
+      "what": "binary_cfg_facts 增加 indirect_jumps（op_str 非 0x 的 jmp）；source_structure 增加 case_labels（CaseStmt 数）；branch 容差 = max(2, bin_cond + jump_table_cases)（仅当 indirect_jumps>0）。",
+      "why": "0x00493FE0 的 12 路 switch 编译为 1 条间接 jmp + 1 条 ja，无条件跳转只有 1 条；源码 BranchKinds 把 SwitchStmt 与 12 个 CaseStmt 都计入 -> 13 > 1+2，G3 branch_excess FAIL。这是工具口径对 switch 跳表的明文盲点（原 docstring 只写『二进制可能用跳表』但未实现）。",
+      "cross_check": "修改前后全量 658 函数 --json 对比：除新增 case_labels 外 source 计数 0 差异，binary 计数 0 差异；仅 0x00493FE0 由 FAIL 转 PASS，fail 数 1→0。"
+    },
+    {
+      "tool": "tools/check_evidence.py",
+      "what": "check_function_boundaries 在 od.get(va) 为 None 时用 objdump_at() 从精确地址重解码后再比对。",
+      "why": "函数 extent 内嵌的字节表让 llvm-objdump 线性扫描失步（0x494030..0x494038 不在 od 里）；capstone 对这些字节解出 add，objdump 给 None -> 5 处 mismatch，G6 FAIL。与 check_vtable_targets 已有 fallback 同口径。",
+      "cross_check": "objdump_at 对 5 个地址的解码均为 add，与 capstone 一致；G6 由 5 mismatch → 0。"
+    }
+  ],
+  "ledger": "ledger/unresolved.md 第 278 轮"
+}

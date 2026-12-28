@@ -543,6 +543,8 @@ def main():
         "0x0049CD75": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
         # ★ Batch148：0x0049CE0F 位图测试成员（与 0x0049CD75 同族，/O1 /hotpatch）
         "0x0049CE0F": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch149：0x00493FE0 12 路 switch 掩码表（/O2 /hotpatch /arch:IA32）
+        "0x00493FE0": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
         # ★ Batch127：6 个新匹配（解析成员 / switch 查表 / CFG 分发 / 原子释放 / CFG 钩子遍历）
         "0x0049CAAC": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         "0x004A2E2D": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",

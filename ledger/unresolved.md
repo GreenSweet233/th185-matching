@@ -3486,3 +3486,31 @@ v142/v143 尝试 94-150B：
 - 回归：P1 657/657；compare 657/657；G1 PASS（530/552/0）；G2 INCOMPLETE 657/1675 = 39.2239%（witness_items 757，witnessless=0）；G3 PASS（657/0）；G4 PASS（files 319，违规 0）；G5 扰动 PASS 657/657（files 319）；G6 PASS（657 函数 11174 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
 - 证据：`evidence/B156-batch148.json`。
 - 同步：`tools/check_bytes.py` FLAG_OVERRIDES 增 `0x0049CE0F: /MT /O1 /GS- /Oy- /hotpatch /arch:IA32`。
+
+
+---
+
+## 2026-12-28 第 278 轮：Batch149 新增 1 个 MATCH（P1 657→658）+ G3/G6 跳表工具修正
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x00493FE0` | 92 | O2hp | `mask_switch_493fe0` | 12 路 switch 返回掩码：case 0..11 → 4,1,2,4,8,8,4,4,0,4,4,8；default 0 |
+
+- 本仓第一个含 switch 跳转表（间接 jmp）的匹配见证：目标 `movzx eax, byte ptr [eax+0x494030]` + `jmp dword ptr [eax*4+0x49401c]`，表 0x49401c..0x494030 共 12 项（去重 5 个 case 块），随附 12 字节索引表 0x494030..0x49403b。
+- 匹配写法：`switch (idx) { case 0: return 4; ... case 11: return 8; default: return 0; }`，仅 v142 `/MT /O2 /GS- /Oy- /hotpatch /arch:IA32` 生成目标 92 字节（含 `8bff` hotpatch 序言与逐 case 直接 `mov eax,imm; pop ebp; ret`）；`/O1 /hotpatch` 84B、`/O1` 80B（`33c0 40 5d c3` 系列）、`/Os /hotpatch` 140B 均不匹配。
+- 注意：`function_extent` 为 92B（含末尾字节表 0x494030..0x49403B），P1 比较长度必须 92，不是 72。
+- 回归：P1 658/658；compare 658/658；G1 PASS（530/552/0）；G2 INCOMPLETE 658/1675 = 39.2836%（witness_items 758，witnessless=0）；G3 PASS（658/0）；G4 PASS（files 321，违规 0）；G5 扰动 PASS 658/658（files 321）；G6 PASS（658 函数 11204 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B157-batch149.json`。
+- 同步：`tools/check_bytes.py` FLAG_OVERRIDES 增 `0x00493FE0: /MT /O2 /GS- /Oy- /hotpatch /arch:IA32`。
+- 同轮未收入（均 NO MATCH）：`0x00491360`（v142 43/45B vs 目标 44B，需 push ecx 帧）、`0x00491EDD`（volatile-store 构造，编译器折叠 `mov eax,ecx`）、`0x004A2502`（calloc 循环，esi/edi 角色互换）、`0x004A99CC`、`0x0049BB1C`、`0x004A359B`、`0x0044E620`（109B vs 118B）、`0x0049CDDB`、`0x0049F7ED`、`0x0049DD94`、`0x0049EEC1`、`0x00492290`、`0x0049ED83`。
+
+### 工具修正（附录 C 授权，2026-12-28）—— G3 跳表容差 + G6 线性失步回退
+
+- **改了什么（G3）**：`tools/check_structure.py` 的 `binary_cfg_facts()` 新增 `indirect_jumps`（`op_str` 不以 `0x` 开头的 `jmp`，即跳转表分派）；`source_structure()` 新增 `case_labels`（函数体内 `CaseStmt` 节点数）；判据 2 的容差改为 `tolerance = max(2, bin_cond + jump_table_cases)`，其中 `jump_table_cases = case_labels if indirect_jumps > 0 else 0`；`branch_check` 记录 `binary_indirect_jumps` / `jump_table_cases`。
+- **为什么（G3）**：0x00493FE0 的 12 路 switch 只编出 1 条 `ja`（+ 1 条间接 `jmp`），而 AST 的 `BRANCH_KINDS` 把 SwitchStmt 与 12 个 CaseStmt 都计为分支 → 源码 13 vs 二进制 1 条件跳转 + 容差 2，`branch_excess 0x00493FE0` FAIL。原 docstring 已写「二进制可能用跳表」但从未实现该容差，是本仓首个跳表见证暴露的工具口径盲点。
+- **为什么不是放宽门槛**：只对**二进制确实存在间接 jmp** 的函数生效；跳表分派的每个 case 由 1 条间接 jmp 覆盖，语义上与逐个 `if` 的分支计数同口径。真 asm 直译（源码分支远超、二进制无跳表）不受影响。
+- **交叉验证（G3）**：改前 `build/_st.json` vs 改后 `build/_st_new.json` 全量 658 函数对比 —— 除新键 `case_labels` 外 source 计数 0 差异；binary 计数（instr/loop/cond_jumps/back_edges）0 差异；仅 0x00493FE0 由 FAIL 转 PASS（failures 1→0）。全量 G3 PASS（658 函数 0 失败）。仓库中此前的匹配见证经 `jmp op_str 含 '*'` 扫描只有 0x00493FE0 一处，其余 657 个函数的判定不受影响（已有 6 个 `jmp dword ptr [...]` 都是 `jmp [0x4af12c]` 这类 import thunk，不是 switch 跳表）。
+- **改了什么（G6）**：`tools/check_evidence.py` 的 `check_function_boundaries()` 在 `od.get(va)` 为 None 时，退回用 `objdump_at(objdump, exe, va)` 从精确地址重解码后比对（与 `check_vtable_targets()` 既有 fallback 同口径）。
+- **为什么（G6）**：函数 extent 内的字节表（0x494030..0x49403B 的 12 字节索引表）让 llvm-objdump 线性扫描失步，这些 VA 不在 `od` 中 → `objdump: null` 5 处 mismatch，G6 FAIL。
+- **交叉验证（G6）**：`objdump_at` 对 0x494030..0x494038 的解码均为 `add`，与 capstone 一致；G6 由 5 mismatch → 0（658 函数 11204 指令 0 mismatch；593 vtable 目标 0 mismatch，保持 PASS）。
+- **留档**：本条 + `evidence/B157-batch149.json`（tool_fixes 段）。

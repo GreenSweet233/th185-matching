@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-28（第 277 轮 Batch148：P1 657/657；G2 657/1675 = 39.22%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-28（第 278 轮 Batch149：P1 658/658；G2 658/1675 = 39.28%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,30 @@
 
 ## 一、一句话现状
 
-**657 个唯一函数地址全部有源码，且 657 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 657 / 1675（39.22%）。**
+**658 个唯一函数地址全部有源码，且 658 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 658 / 1675（39.28%）。**
 
 ```
-P1        657 / 657  = 100%
-compare   657 / 657  OK
+P1        658 / 658  = 100%
+compare   658 / 658  OK
 G1         PASS（530 definitions / 552 instances）
-G3         PASS（657 functions, 0 failures）
+G3         PASS（658 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（657 / 1675 = 39.2239%，witness_items 757，witnessless=0）
+G2         INCOMPLETE（658 / 1675 = 39.2836%，witness_items 758，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 657/657；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：657 函数 11174 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 658/658；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：658 函数 11204 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 278 轮（Batch149，+1 个地址，P1 657 → 658）
+
+| 地址 | 长度 | 关键点 |
+|---|---:|---|
+| `0x00493FE0` | 92 | 12 路 switch 掩码表（越界 0）：`case` 0..11 返回 4/1/2/4/8/8/4/4/0/4/4/8；/O2 /hotpatch /arch:IA32 生成 8bff 序言 + 跳转表 `jmp dword ptr [eax*4+0x49401c]`，跳表数据 0x49401c..0x494030 由 `table_byte_ranges` 跳过 |
+
+- 回归：P1 658/658；compare 658/658；G1 PASS（530/552/0）；G2 INCOMPLETE 658/1675=39.2836%（witness_items 758，witnessless=0）；G3 PASS（658/0）；G4 PASS（files 321，违规 0）；G5 扰动 PASS 658/658（files 321）；G6 PASS（658 函数 11204 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 工具修正（附录 C 交叉验证）：G3 `branch_excess` 对含间接 jmp（switch 跳转表）的函数，把 AST `CaseStmt` 数并入容差；G6 边界比对在 llvm-objdump 线性失步时用 `objdump_at` 精确重解码（同 vtable 目标比对的既有口径）。全量前后对比：658 个函数除新增 `case_labels` 字段外 source 计数完全不变（0 差异），binary 计数不变；G3/G6 仅因此新函数由 FAIL 转 PASS，其余函数判定不变。
+- 证据：`evidence/B157-batch149.json`；留档：`ledger/unresolved.md` 第 278 轮。
 
 ### 第 277 轮（Batch148，+1 个地址，P1 656 → 657）
 
