@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-28（第 276 轮 Batch147：P1 656/656；G2 656/1675 = 39.16%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-28（第 277 轮 Batch148：P1 657/657；G2 657/1675 = 39.22%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,29 @@
 
 ## 一、一句话现状
 
-**656 个唯一函数地址全部有源码，且 656 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 656 / 1675（39.16%）。**
+**657 个唯一函数地址全部有源码，且 657 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 657 / 1675（39.22%）。**
 
 ```
-P1        656 / 656  = 100%
-compare   656 / 656  OK
-G1         PASS（529 definitions / 551 instances）
-G3         PASS（656 functions, 0 failures）
+P1        657 / 657  = 100%
+compare   657 / 657  OK
+G1         PASS（530 definitions / 552 instances）
+G3         PASS（657 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（656 / 1675 = 39.1642%，witness_items 756，witnessless=0）
+G2         INCOMPLETE（657 / 1675 = 39.2239%，witness_items 757，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 656/656；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：656 函数 11154 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 657/657；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：657 函数 11174 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 277 轮（Batch148，+1 个地址，P1 656 → 657）
+
+| 地址 | 长度 | 关键点 |
+|---|---:|---|
+| `0x0049CE0F` | 43 | 位图测试成员（与 0x0049CD75 同族）：`unsigned idx = i; return (get()[idx >> 3] & (1 << (idx & 7))) != 0;`，/O1 /hotpatch /arch:IA32 |
+
+- 回归：P1 657/657；compare 657/657；G1 PASS（530/552/0）；G2 INCOMPLETE 657/1675=39.2239%（witness_items 757，witnessless=0）；G3 PASS（657/0）；G4 PASS（files 319，违规 0）；G5 扰动 PASS 657/657（files 319）；G6 PASS（657 函数 11174 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B156-batch148.json`；留档：`ledger/unresolved.md` 第 277 轮。
 
 ### 第 276 轮（Batch147，+1 个地址，P1 655 → 656）
 

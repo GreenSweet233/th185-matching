@@ -1,0 +1,41 @@
+{
+  "_comment": "第 277 轮 Batch148：1 个位图测试成员函数逐字节匹配（P1 656→657）。",
+  "date": "2026-12-28",
+  "round": 277,
+  "batch": "Batch148",
+  "branch": "main",
+  "result": {
+    "new_addresses": 1,
+    "new_bytes": 43,
+    "p1_before": 656,
+    "p1_after": 657,
+    "p1_total": 657,
+    "binary_coverage": "657/1675 = 39.2239%",
+    "compare": "657/657 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x0049CE0F",
+      "length": 43,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "BitMap148::test",
+      "notes": "位图测试成员：unsigned idx=i; return (get()[idx>>3] & (1<<(idx&7)))!=0;"
+    }
+  ],
+  "key_findings": [
+    "与已匹配的 0x0049CD75（Batch126，位图置位，/O2 /hotpatch）同族，但本函数为 /O1 /hotpatch /arch:IA32（8bff 序言 + push esi/push edi + movzx edi,word [ebp+8]）。",
+    "写法必须是 `unsigned idx = i; return (get()[idx >> 3] & (1 << (idx & 7))) != 0;`：若把 get() 结果先存到局部 unsigned char* 变量，/O1 只生成 37B（省去 push edi 与 movzx edi）；独立 unsigned idx 为必须。"
+  ],
+  "gates": {
+    "P1": "PASS 657/657",
+    "G1": "PASS (definitions 530, instances 552, conflicts 0)",
+    "G2": "INCOMPLETE 657/1675 = 39.2239% (witness_items 757, witnessless 0)",
+    "G3": "PASS (657 functions, 0 failures)",
+    "G4": "PASS (files 319, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 657/657, files 319; multi-optimization behavior harness not executed)",
+    "G6": "PASS (657 funcs 11174 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "657/657"
+  }
+}

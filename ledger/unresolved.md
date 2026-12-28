@@ -3471,3 +3471,18 @@ v142/v143 尝试 94-150B：
 - 回归：P1 656/656；compare 656/656；G1 PASS（529/551/0）；G2 INCOMPLETE 656/1675 = 39.1642%（witness_items 756，witnessless=0）；G3 PASS（656/0）；G4 PASS（files 317，违规 0）；G5 扰动 PASS 656/656（files 317）；G6 PASS（656 函数 11154 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
 - 证据：`evidence/B155-batch147.json`。
 - 同轮未收入：`0x0049CDDB`（52B，hotpatch 谓词，本轮 43B 候选差 `xor edx,edx`/`test dl,1` 与 `movzx` 收尾块）。
+
+
+---
+
+## 2026-12-28 第 277 轮：Batch148 新增 1 个 MATCH（P1 656→657）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x0049CE0F` | 43 | O1hp | `BitMap148::test` | 位图测试成员：`unsigned idx = i; return (get()[idx >> 3] & (1 << (idx & 7))) != 0;` |
+
+- 与已匹配的 `0x0049CD75`（Batch126，位图置位）同族；目标 43B 含 `8bff` hotpatch 序言、`push esi/push edi`（因 `get()` 为 thiscall 调用，ecx=this 保留）、`movzx edi, word ptr [ebp+8]`，/O1 /hotpatch /arch:IA32 逐字节复现。
+- 关键点：`idx` 必须是独立 `unsigned` 局部变量（源 `return (get()[idx >> 3] & (1 << (idx & 7))) != 0;`，不能先存 `unsigned char* p = get()`——那样 /O1 得 37B）。
+- 回归：P1 657/657；compare 657/657；G1 PASS（530/552/0）；G2 INCOMPLETE 657/1675 = 39.2239%（witness_items 757，witnessless=0）；G3 PASS（657/0）；G4 PASS（files 319，违规 0）；G5 扰动 PASS 657/657（files 319）；G6 PASS（657 函数 11174 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B156-batch148.json`。
+- 同步：`tools/check_bytes.py` FLAG_OVERRIDES 增 `0x0049CE0F: /MT /O1 /GS- /Oy- /hotpatch /arch:IA32`。
