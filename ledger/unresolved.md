@@ -3560,3 +3560,19 @@ v142/v143 尝试 94-150B：
 - 最终回归（含 Batch152）：P1 661/661；compare 661/661；G1 PASS（535/557/0）；G2 INCOMPLETE 661/1675 = 39.4627%（witness_items 761，witnessless=0）；G3 PASS（661/0）；G4 PASS（files 327，违规 0）；G5 扰动 PASS 661/661（files 327）；G6 PASS（661 函数 11270 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
 - 证据：`evidence/B159-batch151.json`、`evidence/B160-batch152.json`。
 - 同轮未收入（NO MATCH）：0x0046FAE0（74B 换行/回车跳过，/O2 67B 或 72B，push esi/ mov esi,edx 序言形状）。
+
+
+---
+
+## 2026-12-28 第 281 轮：Batch153 —— x87 atan2 名称字符串尾跳 thunk，0x004AB4D0 10B MATCH（P1 661→662）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x004AB4D0` | 10 | /O2 /GS- /Oy- | `atan2_name_thunk_153` | `mov edx, 0x4BD0C0`（.rdata "atan2" 名称）+ `jmp 0x4AC5D0`（x87 双精度 atan2 例程）；fastcall 尾跳 thunk，第 2 个 fastcall 参数走 edx |
+
+- 目标字节：`ba c0 d0 4b 00 e9 f6 10 00 00`（mnemonic：mov edx,0x4BD0C0; jmp 0x4AC5D0）。
+- 根因/模型：0x4BD0C0 是 .rdata 的名称字符串 "atan2"（+1 起 `atan2\0`），0x4AC5D0 是 80B 的 x87 双精度 atan2 例程（用 edx 指向的名称做 errno 报告）。整仓只有 0x4AB4D0 引用 0x4BD0C0；调用点约 30 处（float→double 转换后调用 0x4AB4D0）。
+- 源模型：`extern "C" void __fastcall atan2_entry_153(int, const char*);` + `extern const char g_atan2_name_153[];`，`void __fastcall atan2_name_thunk_153(int value) { atan2_entry_153(value, g_atan2_name_153); }`。v142 /O2 生成 `ba <reloc> e9 <reloc>` 逐字节一致；不需要 FLAG_OVERRIDES（默认 /MT /O2 /GS- /Oy-）。
+- 回归：P1 662/662；compare 662/662；G1 PASS（535/557/0）；G2 INCOMPLETE 662/1675 = 39.5224%（witness_items 762，witnessless=0）；G3 PASS（662/0）；G4 PASS（files 329，违规 0）；G5 扰动 PASS 662/662（files 329）；G6 PASS（662 函数 11272 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B161-batch153.json`。
+- 同轮未收入（NO MATCH）：0x004843B0（100B switch，/O2 缺 push ecx 死帧槽，ja rel 0x37 vs 0x38）、0x0049C1F0（43B 零初始化构造，v142 /O1 /hotpatch 41B，缺 xor edx,edx 双零寄存器调度）、0x004337F0（44B 10 对循环求和，/O1 34B 形状不同）、0x0040A150（48B 分支偏移计算，/O1 43B 缺 push ecx 帧）、0x00495B78（35B 结构体传值快照包装，v142 26B 无栈临时）、0x0049BAFE（30B 32 字节取反循环，v142 12/13B 不生成位扫回绕序言）、0x004ACC40（14B lea edx,[esp+4] 尾跳）、0x00492DF0（3B call eax; ret）、0x0048FDEC（9B 尾跳）、0x00440B0 家族（U7 push ecx 帧）。

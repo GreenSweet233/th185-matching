@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-28（第 280 轮 Batch151/152：P1 661/661；G2 661/1675 = 39.46%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-28（第 281 轮 Batch153：P1 662/662；G2 662/1675 = 39.52%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,32 @@
 
 ## 一、一句话现状
 
-**661 个唯一函数地址全部有源码，且 661 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 661 / 1675（39.46%）。**
+**662 个唯一函数地址全部有源码，且 662 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 662 / 1675（39.52%）。**
 
 ```
-P1        661 / 661  = 100%
-compare   661 / 661  OK
+P1        662 / 662  = 100%
+compare   662 / 662  OK
 G1         PASS（535 definitions / 557 instances）
-G3         PASS（661 functions, 0 failures）
+G3         PASS（662 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（661 / 1675 = 39.4627%，witness_items 761，witnessless=0）
+G2         INCOMPLETE（662 / 1675 = 39.5224%，witness_items 762，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 661/661；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：661 函数 11270 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 662/662；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：662 函数 11272 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 281 轮（Batch153，+1 个地址，P1 661 → 662）—— x87 atan2 名称字符串尾跳 thunk
+
+| 地址 | 长度 | 关键点 |
+|---|---:|---|
+| `0x004AB4D0` | 10 | `mov edx, 0x4BD0C0`（.rdata 的 "atan2" 名称字符串）+ `jmp 0x4AC5D0`：双精度 atan2 x87 例程的 fastcall 尾跳 thunk（第 2 个 fastcall 参数走 edx）；/O2 /GS- /Oy- |
+
+- source 模型：`void __fastcall atan2_name_thunk_153(int value) { atan2_entry_153(value, g_atan2_name_153); }`，其中 `extern "C" void __fastcall atan2_entry_153(int, const char*);`、`extern const char g_atan2_name_153[];`（对应 0x4BD0C0）。v142 /O2 生成 `ba c0 d0 4b 00 e9 ...` 逐字节一致；第 2 个 fastcall 参数走 edx，故 `mov edx, imm32` 正是传名称。
+- 全仓只有这一处引用 0x4BD0C0；0x4AC5D0 是 80B 双精度 atan2 例程（用 edx 指向的名称做 errno 报告），调用点约 30 处（float→double 转换后调用）。
+- 回归：P1 662/662；compare 662/662；G1 PASS（535/557/0）；G2 INCOMPLETE 662/1675=39.5224%（witness_items 762，witnessless=0）；G3 PASS（662/0）；G4 PASS（files 329，违规 0）；G5 扰动 PASS 662/662（files 329）；G6 PASS（662 函数 11272 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B161-batch153.json`；留档：`ledger/unresolved.md` 第 281 轮。
+- 同轮未收入（NO MATCH）：0x004843B0（100B switch，/O2 缺 `push ecx` 死帧槽，ja rel 0x37 vs 0x38）、0x0049C1F0（43B 零初始化构造，v142 /O1 /hotpatch 41B，缺 `xor edx,edx` 双零寄存器调度）、0x004337F0（44B 10 对循环求和，/O1 34B 形状不同）、0x0040A150（48B 分支偏移计算，/O1 43B 缺 push ecx 帧）、0x00495B78（35B 结构体传值快照包装，v142 26B 无栈临时）、0x0049BAFE（30B 32 字节取反循环，v142 12/13B 不生成位扫回绕序言）、0x004AB4D0 之外的 0x004ACC40（14B lea edx,[esp+4] 尾跳）、0x00492DF0（3B call eax; ret）、0x0048FDEC（9B 尾跳）。
 
 ### 第 280 轮（Batch151 + Batch152，+2 个地址，P1 659 → 661）—— function_extent 罩住函数后的 switch 跳转表
 

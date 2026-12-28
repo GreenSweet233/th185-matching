@@ -1,0 +1,44 @@
+{
+  "_comment": "第 281 轮 Batch153：x87 atan2 名称字符串尾跳 thunk 0x004AB4D0 的 10 字节逐字节匹配（P1 661→662）。",
+  "date": "2026-12-28",
+  "round": 281,
+  "batch": "Batch153",
+  "branch": "main",
+  "result": {
+    "new_addresses": 1,
+    "new_bytes": 10,
+    "p1_before": 661,
+    "p1_after": 662,
+    "p1_total": 662,
+    "binary_coverage": "662/1675 = 39.5224%",
+    "compare": "662/662 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x004AB4D0",
+      "length": 10,
+      "flags": "/MT /O2 /GS- /Oy-",
+      "function": "atan2_name_thunk_153",
+      "notes": "mov edx, 0x4BD0C0 (\"atan2\" name string) + jmp 0x4AC5D0 (80B x87 double atan2 routine). Fastcall tail-jump thunk: 2nd fastcall arg rides edx. Target bytes: ba c0 d0 4b 00 e9 f6 10 00 00."
+    }
+  ],
+  "key_findings": [
+    "0x004BD0C0 是 .rdata 的名称字符串 \"atan2\"（+1 为 'atan2\\0'），被 0x4AC5D0（双精度 atan2 x87 例程）用于 errno 报告；全仓只有 0x004AB4D0 引用该地址。",
+    "v142 /O2 生成 mov edx, imm32 + jmp rel32 需要 source 有一个 2 参数 fastcall 尾调用（第 2 参数是 const char* 名称指针）；直接写 mov+jmp 的汇编级形式不出现在 C++ 前端（无内联 asm）；__fastcall f(int, const char*) { impl(a, name); } 恰好生成 10 字节目标字节。",
+    "重定位：imm32 在 .text 是绝对 VA（0x004BD0C0），e9 后的 rel32 也由重定位忽略（检查器只比非重定位字节）。"
+  ],
+  "gates": {
+    "P1": "PASS 662/662",
+    "G1": "PASS (definitions 535, instances 557, conflicts 0)",
+    "G2": "INCOMPLETE 662/1675 = 39.5224% (witness_items 762, witnessless 0)",
+    "G3": "PASS (662 functions, 0 failures)",
+    "G4": "PASS (files 329, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 662/662, files 329; multi-optimization behavior harness not executed)",
+    "G6": "PASS (662 funcs 11272 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "662/662"
+  },
+  "tool_fixes": [],
+  "ledger": "ledger/unresolved.md 第 281 轮"
+}
