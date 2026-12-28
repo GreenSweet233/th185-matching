@@ -375,6 +375,16 @@ def find_function_start(insns, addr, by_va):
             return ordered[0]
         prev_va = ordered[pos - 1]
         prev = by_va[prev_va]
+        # ★★ 2026-12-28（附录 C）：linear scan 在跳转表/内嵌数据处留空洞。
+        # 如果 prev 的结束地址 != 当前地址（中间有未解码字节），说明
+        # prev 与本地址不在同一条连续指令流里 —— 回溯必须在此停下，
+        # 不能把前面函数尾部/跳转表数据吞进 extent。
+        # 实测 10 个 call 目标（0x407080/0x41CDB0/0x423EC0/0x44ACF0/
+        # 0x45DB00/0x46DA00/0x46FAE0/0x473650/0x49403C/0x49BE34）被旧
+        # 逻辑回溯进空洞前的数据；对 658 个 witness 标签逐一对比 extent，
+        # 该规则使 0 个既有 witness 的 extent 变化。
+        if prev_va + prev["size"] != ordered[pos]:
+            return ordered[pos]
         # ★ 边界：回溯不得越过 .text 起点
         if prev_va < text_lo:
             return ordered[pos]

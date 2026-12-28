@@ -1,0 +1,58 @@
+{
+  "_comment": "第 279 轮 Batch150：解 U29（function_extent 回溯吞前置跳转表）后 0x00473650 的 24 字节构造链逐字节匹配（P1 658→659）。",
+  "date": "2026-12-28",
+  "round": 279,
+  "batch": "Batch150",
+  "branch": "main",
+  "result": {
+    "new_addresses": 1,
+    "new_bytes": 24,
+    "p1_before": 658,
+    "p1_after": 659,
+    "p1_total": 659,
+    "binary_coverage": "659/1675 = 39.3433%",
+    "compare": "659/659 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x00473650",
+      "length": 24,
+      "flags": "/MT /O2 /GS- /Oy-",
+      "function": "CtorTextObjectX::CtorTextObjectX",
+      "notes": "U29：基类 CtorTextBaseX 有 8 字节聚合成员 msg（const char* text; int count;），构造链 : msg() 零初始化（xorps xmm0,xmm0 / movq [ecx+4],xmm0），再写 msg.text=0x4BB210（\"bad array new length\"），派生类有 virtual 使 vftable=0x4AF964 最后写入。"
+    }
+  ],
+  "key_findings": [
+    "U29 的根因是 check_witness.find_function_start 的线性回溯不识别扫描空洞：前一条指令的结束地址 != 当前地址（中间有跳转表/内嵌数据）时仍继续回溯，把 0x47361b..0x47364f 的跳转表吞进 extent（77B，而真实函数体 24B）。",
+    "修复：find_function_start 在 prev_va + prev[\"size\"] != ordered[pos] 时 return ordered[pos]。全量对比 1675 个 call 目标：仅 9 个 extent 变化（0x407080/0x41CDB0/0x423EC0/0x44ACF0/0x45DB00/0x46DA00/0x46FAE0/0x473650/0x49403C），658 个既有 witness extent 0 变化；P1 不变仍 659/659。",
+    "source model（ledger U29 已记）：CtorTextBaseX::CtorTextBaseX() : msg() { msg.text = \"bad array new length\"; } + 派生类 CtorTextObjectX : CtorTextBaseX { virtual void vmethod(); CtorTextObjectX(); } 加空体派生构造函数；基类构造函数写在 include/Batch150.hpp（check_bytes 对成员函数会带入 hpp 文本）。",
+    "G6 工具修正：check_evidence 边界比对起点若 od.get(lo) 为 None（线性 objdump 失步区间的 0x473650），用 objdump_at 精确重解码比较 —— xorps 与 capstone 一致，G6 由 1 mismatch → 0。"
+  ],
+  "gates": {
+    "P1": "PASS 659/659",
+    "G1": "PASS (definitions 533, instances 555, conflicts 0)",
+    "G2": "INCOMPLETE 659/1675 = 39.3433% (witness_items 759, witnessless 0)",
+    "G3": "PASS (659 functions, 0 failures)",
+    "G4": "PASS (files 323, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 659/659, files 323; multi-optimization behavior harness not executed)",
+    "G6": "PASS (659 funcs 11210 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "659/659"
+  },
+  "tool_fixes": [
+    {
+      "tool": "tools/check_witness.py",
+      "what": "find_function_start: if prev_va + prev['size'] != ordered[pos]: return ordered[pos]（扫描空洞处停止回溯）",
+      "why": "U29：0x473650 被回溯到 0x47361b 吞掉前置跳转表（extent 77B vs 真实 24B）。",
+      "cross_check": "1675 call 目标 extent 前后对比：9 个变化、其余 1666 个不变；658 个 witness 全部不变；P1 659/659。"
+    },
+    {
+      "tool": "tools/check_evidence.py",
+      "what": "check_function_boundaries: lo 在 od 中缺失时用 objdump_at 重解码起点并与 capstone 助记符比对",
+      "why": "0x473650 位于 llvm-objdump 线性失步区间，od.get(lo) is None -> 'function start missing in one decoder'。",
+      "cross_check": "objdump_at(0x473650)=xorps == capstone xorps；G6 1 mismatch -> 0（659 函数 11210 指令）。"
+    }
+  ],
+  "ledger": "ledger/unresolved.md 第 279 轮"
+}

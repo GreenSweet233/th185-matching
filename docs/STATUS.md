@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-28（第 278 轮 Batch149：P1 658/658；G2 658/1675 = 39.28%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-28（第 279 轮 Batch150：P1 659/659；G2 659/1675 = 39.34%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,31 @@
 
 ## 一、一句话现状
 
-**658 个唯一函数地址全部有源码，且 658 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 658 / 1675（39.28%）。**
+**659 个唯一函数地址全部有源码，且 659 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 659 / 1675（39.34%）。**
 
 ```
-P1        658 / 658  = 100%
-compare   658 / 658  OK
-G1         PASS（530 definitions / 552 instances）
-G3         PASS（658 functions, 0 failures）
+P1        659 / 659  = 100%
+compare   659 / 659  OK
+G1         PASS（533 definitions / 555 instances）
+G3         PASS（659 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（658 / 1675 = 39.2836%，witness_items 758，witnessless=0）
+G2         INCOMPLETE（659 / 1675 = 39.3433%，witness_items 759，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 658/658；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：658 函数 11204 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 659/659；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：659 函数 11210 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 279 轮（Batch150，+1 个地址，P1 658 → 659）—— 解 U29
+
+| 地址 | 长度 | 关键点 |
+|---|---:|---|
+| `0x00473650` | 24 | U29 基类/派生类构造链：`CtorTextObjectX : CtorTextBaseX`，非虚基类聚合成员 `msg` 用 `: msg()` 零初始化，`msg.text="bad array new length"`（0x4BB210），virtual 使 vftable 最后写 0x4AF964；/O2 /GS- /Oy- 逐字节 24B |
+
+- 根因修复（U29）：`check_witness.find_function_start` 的线性回溯在遇到 `prev_va + prev["size"] != cur`（扫描空洞 = 跳转表/内嵌数据）时停下 —— 旧逻辑把 `0x47361b..0x47364f` 的前置跳转表数据吞进 extent（77B）。全量对比：仅 9 个 call 目标 extent 变化（0x407080/0x41CDB0/0x423EC0/0x44ACF0/0x45DB00/0x46DA00/0x46FAE0/0x473650/0x49403C），658 个既有 witness extent 0 改变。
+- 工具修正（G6，附录 C）：`check_evidence.py` 边界比对起点若不在 objdump 线性输出（`od.get(lo) is None`），用 `objdump_at` 精确重解码再与 capstone 比对（`0x473650` 的 `xorps` 一致）。
+- 回归：P1 659/659；compare 659/659；G1 PASS（533/555/0）；G2 INCOMPLETE 659/1675=39.3433%（witness_items 759，witnessless=0）；G3 PASS（659/0）；G4 PASS（files 323，违规 0）；G5 扰动 PASS 659/659（files 323）；G6 PASS（659 函数 11210 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B158-batch150.json`；留档：`ledger/unresolved.md` 第 279 轮。
 
 ### 第 278 轮（Batch149，+1 个地址，P1 657 → 658）
 

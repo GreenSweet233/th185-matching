@@ -226,9 +226,20 @@ def check_function_boundaries(root, pe, sections, image_base, md):
         lo, hi = cw.function_extent(label, insns)
         if lo is None:
             continue
-        if lo not in by_va or lo not in od:
+        # 2026-12-28（附录 C）：函数起点如果落在 llvm-objdump 线性扫描失步的
+        # 区间（0x473650 等），od 里没有该地址 —— 用 objdump_at 从精确地址
+        # 重解码第一条指令，与 capstone 的起点助记符比对。
+        od_start = od.get(lo)
+        if od_start is None and lo in by_va:
+            od_start = objdump_at(objdump, pe_common.find_exe(root, None), lo)
+        if lo not in by_va or od_start is None:
             mismatches.append({"func": label, "va": hex(lo),
                                "detail": "function start missing in one decoder"})
+            continue
+        if od_start != by_va[lo]["mnemonic"].lower():
+            mismatches.append({"func": label, "va": hex(lo),
+                               "capstone": by_va[lo]["mnemonic"].lower(),
+                               "objdump": od_start})
             continue
         start = bisect.bisect_left(ordered, lo)
         for k in range(start, len(ordered)):

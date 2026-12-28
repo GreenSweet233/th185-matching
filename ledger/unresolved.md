@@ -3514,3 +3514,27 @@ v142/v143 尝试 94-150B：
 - **为什么（G6）**：函数 extent 内的字节表（0x494030..0x49403B 的 12 字节索引表）让 llvm-objdump 线性扫描失步，这些 VA 不在 `od` 中 → `objdump: null` 5 处 mismatch，G6 FAIL。
 - **交叉验证（G6）**：`objdump_at` 对 0x494030..0x494038 的解码均为 `add`，与 capstone 一致；G6 由 5 mismatch → 0（658 函数 11204 指令 0 mismatch；593 vtable 目标 0 mismatch，保持 PASS）。
 - **留档**：本条 + `evidence/B157-batch149.json`（tool_fixes 段）。
+
+
+---
+
+## 2026-12-28 第 279 轮：Batch150 解 U29 —— 0x00473650 构造链 MATCH（P1 658→659）+ find_function_start 空洞回溯修正
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x00473650` | 24 | O2 | `CtorTextObjectX::CtorTextObjectX` | U29 基类/派生类构造链：`: msg()` 零初始化 + msg.text=0x4BB210（"bad array new length"）+ vftable=0x4AF964 |
+
+- 根因（U29，2026-12-15 登记）：`check_witness.find_function_start` 的线性回溯不识别扫描空洞 —— 前一条指令结束地址 != 当前地址（中间有跳转表/内嵌数据）时仍继续回溯，把 `0x47361b..0x47364f` 的前置跳转表数据吞进 extent（77B，真实函数体 24B）。
+- 修复：`find_function_start` 在 `prev_va + prev["size"] != ordered[pos]` 时 `return ordered[pos]`（扫描空洞处停止回溯）。
+- **交叉验证（全量）**：1675 个 call 目标 extent 前后对比仅 9 个变化（0x407080 / 0x41CDB0 / 0x423EC0 / 0x44ACF0 / 0x45DB00 / 0x46DA00 / 0x46FAE0 / 0x473650 / 0x49403C），其中 0x49403C 由 0x49401B 改到 0x494030（同属 0x493FE0 函数的字节表尾，仍是数据起点，不作为 witness）；其余 1666 个不变；658 个既有 witness 的 extent 0 个改变；P1 659/659 无退化。
+- 匹配的源模型（`include/Batch150.hpp` + `src/Batch150.cpp`）：
+  `struct CtorMsgPairX { const char* text; int count; };`
+  `struct CtorTextBaseX { CtorMsgPairX msg; CtorTextBaseX(); };`
+  `CtorTextBaseX::CtorTextBaseX() : msg() { msg.text = "bad array new length"; }`
+  `struct CtorTextObjectX : CtorTextBaseX { virtual void vmethod(); CtorTextObjectX(); };`
+  `CtorTextObjectX::CtorTextObjectX() {}`
+  → /MT /O2 /GS- /Oy- 24B：`0f57c0 8bc1 660fd64104 c7410410b24b00 c70164f94a00 c3`（xorps xmm0,xmm0; mov eax,ecx; movq [ecx+4],xmm0; mov dword [ecx+4],0x4bb210; mov dword [ecx],0x4af964; ret）。
+- G6 工具修正（附录 C）：`check_evidence.check_function_boundaries` 的起点若 `od.get(lo)` 为 None（llvm-objdump 线性失步区间），用 `objdump_at` 精确重解码起点并与 capstone 比对（0x473650 → xorps 一致）。G6 由 1 mismatch → 0（659 函数 11210 指令 0 分歧；593 vtable 0 分歧）。
+- 回归：P1 659/659；compare 659/659；G1 PASS（533/555/0）；G2 INCOMPLETE 659/1675 = 39.3433%（witness_items 759，witnessless=0）；G3 PASS（659/0）；G4 PASS（files 323，违规 0）；G5 扰动 PASS 659/659（files 323）；G6 PASS（659 函数 11210 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B158-batch150.json`。
+- 同轮未收入（NO MATCH / 已知工具缺口）：0x004342D0、0x00440090/0x004400C0/0x004400E0（U7 式带帧尾转发：目标 18B，v142 无帧 14B）、0x004411D0（U7 push ecx 死帧槽）、0x00493729（69B 构造清零，v142 /O1 59B 且寄存器 eax/edx 调度差）、0x00498D8E（74B 构造，/O1 /hotpatch 72B 等近失配）、0x004A7C10（64B bts/bt 位图字符串集扫描：v142 用 intrin 70B、手写 96B 均不同形状）、0x0049BB4A（switch 分支布局差）、0x004A8A32（79B 宽字符比较寄存器差）。
