@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-28（第 281 轮 Batch153：P1 662/662；G2 662/1675 = 39.52%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-28（第 282 轮 Batch154：P1 663/663；G2 663/1675 = 39.58%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,32 @@
 
 ## 一、一句话现状
 
-**662 个唯一函数地址全部有源码，且 662 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 662 / 1675（39.52%）。**
+**663 个唯一函数地址全部有源码，且 663 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 663 / 1675（39.58%）。**
 
 ```
-P1        662 / 662  = 100%
-compare   662 / 662  OK
+P1        663 / 663  = 100%
+compare   663 / 663  OK
 G1         PASS（535 definitions / 557 instances）
-G3         PASS（662 functions, 0 failures）
+G3         PASS（663 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（662 / 1675 = 39.5224%，witness_items 762，witnessless=0）
+G2         INCOMPLETE（663 / 1675 = 39.5821%，witness_items 763，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 662/662；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：662 函数 11272 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 663/663；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：663 函数 11276 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 282 轮（Batch154，+1 个地址，P1 662 → 663）—— 分配重试入口的带帧尾跳 thunk
+
+| 地址 | 长度 | 关键点 |
+|---|---:|---|
+| `0x0048FDEC` | 9 | `push ebp; mov ebp,esp; pop ebp; jmp 0x48F6E1`：分配重试循环 0x48F6E1 的带帧尾跳 thunk（同签名 `void* __cdecl(unsigned size)`）；/O2 /GS- /Oy- |
+
+- source 模型：`void* __cdecl alloc_retry_thunk_154(unsigned size) { return malloc_retry_48f6e1_141rev6(size); }`（`extern "C" void* __cdecl malloc_retry_48f6e1_141rev6(unsigned size);` 来自 Batch141Rev6 的 0x0048F6E1）；v142 /O2 生成 `55 8bec 5d e9 ...` 逐字节一致（空栈帧 + 尾跳）。
+- 7 处 call（0x004715E3、0x00476A27、0x0048B10F/0x0048B44B/0x0048B622/0x0048B8B2/0x0048B942），参数为 malloc 尺寸。
+- 回归：P1 663/663；compare 663/663；G1 PASS（535/557/0）；G2 INCOMPLETE 663/1675=39.5821%（witness_items 763，witnessless=0）；G3 PASS（663/0）；G4 PASS（files 331，违规 0）；G5 扰动 PASS 663/663（files 331）；G6 PASS（663 函数 11276 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B162-batch154.json`；留档：`ledger/unresolved.md` 第 282 轮。
+- 同轮未收入（NO MATCH）：0x0048F6D3（14B __security_check_cookie 形式，v142 /O1 13B 用 `0f85` + 直接尾跳，目标用 `75 01 c3` 短分支 + `e9`）、0x004ACC40（14B lea edx,[esp+4]; call 0x4A99E5; jmp 0x4AD9B4，v142 /O1 25B 带帧且引用参数取址）、0x00492DF0（3B `call eax; ret`，C++ 前端总生成 `ff5508` 间接 call）、0x00492560/0x004925A0/0x00492DD0（异常展开/上下文恢复 helper）、0x004337F0/0x00433FF0/0x00434080/0x00434150/0x00434180/0x004341A0（U7 push ecx 帧家族）。
 
 ### 第 281 轮（Batch153，+1 个地址，P1 661 → 662）—— x87 atan2 名称字符串尾跳 thunk
 

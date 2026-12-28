@@ -3576,3 +3576,19 @@ v142/v143 尝试 94-150B：
 - 回归：P1 662/662；compare 662/662；G1 PASS（535/557/0）；G2 INCOMPLETE 662/1675 = 39.5224%（witness_items 762，witnessless=0）；G3 PASS（662/0）；G4 PASS（files 329，违规 0）；G5 扰动 PASS 662/662（files 329）；G6 PASS（662 函数 11272 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
 - 证据：`evidence/B161-batch153.json`。
 - 同轮未收入（NO MATCH）：0x004843B0（100B switch，/O2 缺 push ecx 死帧槽，ja rel 0x37 vs 0x38）、0x0049C1F0（43B 零初始化构造，v142 /O1 /hotpatch 41B，缺 xor edx,edx 双零寄存器调度）、0x004337F0（44B 10 对循环求和，/O1 34B 形状不同）、0x0040A150（48B 分支偏移计算，/O1 43B 缺 push ecx 帧）、0x00495B78（35B 结构体传值快照包装，v142 26B 无栈临时）、0x0049BAFE（30B 32 字节取反循环，v142 12/13B 不生成位扫回绕序言）、0x004ACC40（14B lea edx,[esp+4] 尾跳）、0x00492DF0（3B call eax; ret）、0x0048FDEC（9B 尾跳）、0x00440B0 家族（U7 push ecx 帧）。
+
+
+---
+
+## 2026-12-28 第 282 轮：Batch154 —— 分配重试入口的带帧尾跳 thunk，0x0048FDEC 9B MATCH（P1 662→663）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x0048FDEC` | 9 | /O2 /GS- /Oy- | `alloc_retry_thunk_154` | `push ebp; mov ebp,esp; pop ebp; jmp 0x48F6E1`：分配重试循环 0x48F6E1（Batch141Rev6）的带帧尾跳 thunk，同签名 `void* __cdecl(unsigned size)` |
+
+- 目标字节：`55 8bec 5d e9 ec f8 ff ff`。
+- 源模型：`void* __cdecl alloc_retry_thunk_154(unsigned size) { return malloc_retry_48f6e1_141rev6(size); }`（hpp 里 `extern "C" void* __cdecl malloc_retry_48f6e1_141rev6(unsigned size);`）。v142 /O2 生成空栈帧 + 尾跳 9B 逐字节一致；/O1 或不加 /Oy- 会生成带实际帧/不尾跳。
+- 7 处 call：0x004715E3、0x00476A27、0x0048B10F、0x0048B44B、0x0048B622、0x0048B8B2、0x0048B942（参数为 malloc 尺寸）。不需要 FLAG_OVERRIDES（默认 /MT /O2 /GS- /Oy-）。
+- 回归：P1 663/663；compare 663/663；G1 PASS（535/557/0）；G2 INCOMPLETE 663/1675 = 39.5821%（witness_items 763，witnessless=0）；G3 PASS（663/0）；G4 PASS（files 331，违规 0）；G5 扰动 PASS 663/663（files 331）；G6 PASS（663 函数 11276 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B162-batch154.json`。
+- 同轮未收入（NO MATCH）：0x0048F6D3（14B __security_check_cookie 形式，v142 /O1 13B 用 0f85 + 直接尾跳，目标用 75 01 c3 短分支 + e9）、0x004ACC40（14B lea edx,[esp+4]; call 0x4A99E5; jmp 0x4AD9B4，v142 /O1 25B 带帧且引用参数取址）、0x00492DF0（3B call eax; ret，C++ 前端总生成 ff5508 间接 call）、0x00492560/0x004925A0/0x00492DD0（异常展开/上下文恢复 helper）、0x004337F0/0x00433FF0/0x00434080/0x00434150/0x00434180/0x004341A0（U7 push ecx 帧家族）。

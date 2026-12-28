@@ -1,0 +1,43 @@
+{
+  "_comment": "第 282 轮 Batch154：分配重试入口的带帧尾跳 thunk 0x0048FDEC 的 9 字节逐字节匹配（P1 662→663）。",
+  "date": "2026-12-28",
+  "round": 282,
+  "batch": "Batch154",
+  "branch": "main",
+  "result": {
+    "new_addresses": 1,
+    "new_bytes": 9,
+    "p1_before": 662,
+    "p1_after": 663,
+    "p1_total": 663,
+    "binary_coverage": "663/1675 = 39.5821%",
+    "compare": "663/663 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x0048FDEC",
+      "length": 9,
+      "flags": "/MT /O2 /GS- /Oy-",
+      "function": "alloc_retry_thunk_154",
+      "notes": "push ebp; mov ebp,esp; pop ebp; jmp 0x48F6E1. Framed tail-jump thunk to the allocation-retry loop (Batch141Rev6's 0x0048F6E1), same signature void* __cdecl(unsigned size). Target bytes: 55 8bec 5d e9 ec f8 ff ff."
+    }
+  ],
+  "key_findings": [
+    "v142 /O2 对 `void* __cdecl f(unsigned s) { return malloc_retry_48f6e1_141rev6(s); }` 生成 push ebp; mov ebp,esp; pop ebp; jmp rel32（9B），与目标逐字节一致；/O1 or without /Oy- 改为带实际帧/不尾跳。",
+    "0x0048FDEC 被 7 处 call：0x004715E3、0x00476A27、0x0048B10F、0x0048B44B、0x0048B622、0x0048B8B2、0x0048B942（参数为 malloc 尺寸）。"
+  ],
+  "gates": {
+    "P1": "PASS 663/663",
+    "G1": "PASS (definitions 535, instances 557, conflicts 0)",
+    "G2": "INCOMPLETE 663/1675 = 39.5821% (witness_items 763, witnessless 0)",
+    "G3": "PASS (663 functions, 0 failures)",
+    "G4": "PASS (files 331, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 663/663, files 331; multi-optimization behavior harness not executed)",
+    "G6": "PASS (663 funcs 11276 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "663/663"
+  },
+  "tool_fixes": [],
+  "ledger": "ledger/unresolved.md 第 282 轮"
+}
