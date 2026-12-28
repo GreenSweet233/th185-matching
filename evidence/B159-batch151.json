@@ -1,0 +1,52 @@
+{
+  "_comment": "第 280 轮 Batch151：function_extent 罩住函数后的 switch 跳转表后 0x0049BE34 的 116 字节逐字节匹配（P1 659→660）。",
+  "date": "2026-12-28",
+  "round": 280,
+  "batch": "Batch151",
+  "branch": "main",
+  "result": {
+    "new_addresses": 1,
+    "new_bytes": 116,
+    "p1_before": 659,
+    "p1_after": 660,
+    "p1_total": 660,
+    "binary_coverage": "660/1675 = 39.4030%",
+    "compare": "660/660 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x0049BE34",
+      "length": 116,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "Disp151::dispatch",
+      "notes": "按 [this+0x48] 的 kind 10 路 switch 跳转表（0x49BE80，10 项）分派；case 顺序必须 0,1,8,2,3,4,5,6,7,9 才能复现表项顺序（0x49BE43..）。extent 含 76B 函数体 + 40B 表。"
+    }
+  ],
+  "key_findings": [
+    "根因：switch 跳转表紧跟函数体之后，scan_text 用 table_byte_ranges 跳过它 → 不在 ordered → function_extent 的 hi 只到 0x49BE80，extent 76B（少 40 字节表）。P1 拿 76B 原文与 116B 编译结果比长度对不上。",
+    "修复：function_extent 记录间接 jmp 的表基址；循环结束后 bisect_right(ordered, hi-1) 取 hi 之后的下一条指令 _nxt，若表基址落在 [hi,_nxt) 则 hi=_nxt。",
+    "全量对比：1675 个 call 目标仅 39 个 extent 变化（hi→下一条指令，增量 16..650 字节的跳转表），659 个既有 witness extent 0 变化；P1 660/660。",
+    "case 8 必须写在 case 2 之前：自然序 0..9 的表项顺序是 0x49BE4F→0x49BE43（DIFF）；要复现表项顺序 0x49BE43.. 须按 0,1,8,2,3,4,5,6,7,9 写 switch。"
+  ],
+  "gates": {
+    "P1": "PASS 660/660",
+    "G1": "PASS (definitions 534, instances 556, conflicts 0)",
+    "G2": "INCOMPLETE 660/1675 = 39.4030% (witness_items 760, witnessless 0)",
+    "G3": "PASS (660 functions, 0 failures)",
+    "G4": "PASS (files 325, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 660/660, files 325; multi-optimization behavior harness not executed)",
+    "G6": "PASS (660 funcs 11240 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "660/660"
+  },
+  "tool_fixes": [
+    {
+      "tool": "tools/check_witness.py",
+      "what": "function_extent: 记录 jmp dword ptr [eax*4 + 0xADDR] 的基址，若落在 [hi, 下一条指令) 的扫描空洞内则 hi = 下一条指令地址（把函数后内嵌的 switch 跳转表计入 extent）",
+      "why": "0x49BE34 的真实 extent 是 116B（76B 函数体 + 40B 跳转表），旧实现只给 76B，P1 长度对不上判 DIFF。",
+      "cross_check": "1675 call 目标 extent 前后对比：仅 39 个变化（全部 hi→下一条指令），其余 1636 个不变；659 个 witness 0 变化；P1 660/660。"
+    }
+  ],
+  "ledger": "ledger/unresolved.md 第 280 轮"
+}

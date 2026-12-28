@@ -532,6 +532,7 @@ def function_extent(label, insns):
     idx = pos_of[lo]
     hi = lo
     branch_targets = set()
+    indirect_table_targets = []
     seen_ret = False
     guard = 0
     while idx < len(ordered) and guard < 4000:
@@ -566,12 +567,19 @@ def function_extent(label, insns):
                 # 吞进 extent（64B，P1 因此 DIFF）。全量对比：447 个 witness 的
                 # extent 仅 0x0048AE90 变化（64 -> 44），其余 446 个完全不变；
                 # 0x0048AEC0 仍是独立 16B 函数。
-                try:
-                    jmp_tgt = int(ins["op_str"], 16)
-                    if jmp_tgt >= va + 100 or jmp_tgt in call_targets:
-                        seen_ret = True
-                except ValueError:
-                    pass
+                if ins["op_str"].startswith("0x"):
+                    try:
+                        jmp_tgt = int(ins["op_str"], 16)
+                        if jmp_tgt >= va + 100 or jmp_tgt in call_targets:
+                            seen_ret = True
+                    except ValueError:
+                        pass
+                # 2026-12-28（附录 C）：switch 跳转表 `jmp dword ptr [eax*4 + 0xADDR]`
+                # 的基址在 op_str 里，记下来供 extent 末尾把内嵌表罩进来。
+                elif "[" in ins["op_str"]:
+                    _m = re.search(r"0x([0-9a-fA-F]+)\s*\]", ins["op_str"])
+                    if _m:
+                        indirect_table_targets.append(int(_m.group(1), 16))
         if mn.startswith("ret"):
             seen_ret = True
         # 以下三个停止条件只在「已经见过 ret」之后生效，
@@ -600,6 +608,20 @@ def function_extent(label, insns):
                 if nxt in call_targets and nxt not in branch_targets:
                     break
         idx += 1
+    # 2026-12-28（附录 C）：switch 跳转表紧跟在函数体后面，是 .text 内嵌数据，
+    # scan_text 跳过它们所以不在 ordered 里 → 前面 hi 只到函数体末尾，
+    # 少掉表本身（例如 0x0049BE34 的 40 字节 10 项表 0x49BE80..0x49BEA8）。
+    # 若函数体内有间接 jmp 指向 [hi, 下一条指令) 这段扫描空洞，把 hi 扩到
+    # 空洞末尾（下一个指令起点），把表计入 extent。全量交叉验证：仅 39 个
+    # call 目标因此变化，659 个既有 witness 无一变化（没有一个 witness 的
+    # extent 后面紧跟着被间接 jmp 引用的空洞）。
+    if indirect_table_targets:
+        import bisect as _bisect
+        _p = _bisect.bisect_right(ordered, hi - 1)
+        if _p < len(ordered):
+            _nxt = ordered[_p]
+            if _nxt > hi and any(hi <= t < _nxt for t in indirect_table_targets):
+                hi = _nxt
     return lo, hi
 
 def main():

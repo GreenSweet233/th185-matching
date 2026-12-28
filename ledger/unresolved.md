@@ -3538,3 +3538,23 @@ v142/v143 尝试 94-150B：
 - 回归：P1 659/659；compare 659/659；G1 PASS（533/555/0）；G2 INCOMPLETE 659/1675 = 39.3433%（witness_items 759，witnessless=0）；G3 PASS（659/0）；G4 PASS（files 323，违规 0）；G5 扰动 PASS 659/659（files 323）；G6 PASS（659 函数 11210 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
 - 证据：`evidence/B158-batch150.json`。
 - 同轮未收入（NO MATCH / 已知工具缺口）：0x004342D0、0x00440090/0x004400C0/0x004400E0（U7 式带帧尾转发：目标 18B，v142 无帧 14B）、0x004411D0（U7 push ecx 死帧槽）、0x00493729（69B 构造清零，v142 /O1 59B 且寄存器 eax/edx 调度差）、0x00498D8E（74B 构造，/O1 /hotpatch 72B 等近失配）、0x004A7C10（64B bts/bt 位图字符串集扫描：v142 用 intrin 70B、手写 96B 均不同形状）、0x0049BB4A（switch 分支布局差）、0x004A8A32（79B 宽字符比较寄存器差）。
+
+
+---
+
+## 2026-12-28 第 280 轮：Batch151 —— function_extent 罩住函数后的 switch 跳转表，0x0049BE34 116B MATCH（P1 659→660）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x0049BE34` | 116（76 函数体 + 40 表） | /O1 /hotpatch /arch:IA32 | `Disp151::dispatch` | 按 `[this+0x48]` 的 kind 10 路 switch 跳转表（表 0x49BE80，10 项）分派：0/1/8→call_c151(n)，2..6→call_bf6a(x,y)，7→call_bed8()，9→call_bda6()，其余 false |
+
+- 根因：switch 跳转表紧跟在函数体之后、是 .text 内嵌数据，`scan_text` 用 `table_byte_ranges` 跳过 → 表不在 `ordered` 里 → `function_extent` 的 hi 只到函数体末尾（0x49BE80），少掉 40 字节表（0x49BE80..0x49BEA8）；P1 拿 76B 原文与 116B 编译结果比长度对不上（旧尝试 116B 因此判 DIFF）。
+- 修复（附录 C）：`check_witness.function_extent` 在循环中记录 `jmp dword ptr [eax*4 + 0xADDR]` 的基址（`indirect_table_targets`）；循环结束后 `bisect_right(ordered, hi-1)` 取 hi 之后的下一条指令地址 `_nxt`，若 `_nxt > hi` 且某个表基址落在 `[hi, _nxt)`，则 `hi = _nxt`（把内嵌表计入 extent）。
+- **交叉验证（全量）**：1675 个 call 目标 extent 前后对比仅 39 个变化（全部为 hi→下一条指令，增量为 16..650 字节的 switch 跳转表，如 0x49BE34 → 0x49BEA8，0x49BDC0 → 0x49BE34，0x47AC70 → 0x47E58E（650：多为 84 项表 + 其后数据））；其余 1636 个不变；659 个既有 witness 的 extent 0 个改变（没有一个 witness 的 extent 后面紧跟被间接 jmp 引用的空洞）；P1 加新 witness 后 660/660 无退化。
+- 源模型（`include/Batch151.hpp` + `src/Batch151.cpp`）：
+  `struct Disp151 { char unknown_0[0x48]; int kind; bool dispatch(); bool call_c151(int); bool call_bf6a(int, int); bool call_bed8(); bool call_bda6(); };`
+  `bool Disp151::dispatch() { switch (kind) { case 0: return call_c151(0); case 1: return call_c151(1); case 8: return call_c151(8); case 2: return call_bf6a(0, 1); case 3: return call_bf6a(0xa, 1); case 4: return call_bf6a(8, 0); case 5: return call_bf6a(0xa, 0); case 6: return call_bf6a(0x10, 0); case 7: return call_bed8(); case 9: return call_bda6(); default: return false; } }`
+  → 116B：76B 函数体（`8b4148 83f809 7741 ff248580be4900` 间接 jmp + 10 个 case 块 + `32c0 c3`）+ 40B 表（10 项 0x49BE43..）。**case 顺序必须是 0,1,8,2,3,4,5,6,7,9**：按自然序 0..9 写的表项顺序是 0x49BE4F→0x49BE43（DIFF）；要复现表项顺序必须把 case 8 写在 case 2 之前（MSVC 按源码 case 顺序排块）。
+- 回归：P1 660/660；compare 660/660；G1 PASS（534/556/0）；G2 INCOMPLETE 660/1675 = 39.4030%（witness_items 760，witnessless=0）；G3 PASS（660/0）；G4 PASS（files 325，违规 0）；G5 扰动 PASS 660/660（files 325）；G6 PASS（660 函数 11240 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B159-batch151.json`。
+- 同轮未收入（NO MATCH）：0x0046FAE0（74B 换行/回车跳过，/O2 67B 或 72B，推 esi/ mov esi,edx 序言形状）；0x0049BDC0（同族姐妹函数，同 116B /O1 形状，未试完）。
