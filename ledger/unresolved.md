@@ -3457,3 +3457,17 @@ v142/v143 尝试 94-150B：
 - 回归：P1 655/655；compare 655/655；G1 PASS（528/548/0）；G2 INCOMPLETE 655/1675 = 39.1045%（witness_items 755，witnessless=0）；G3 PASS（655/0）；G4 PASS（files 315，违规 0）；G5 扰动 PASS 655/655（files 315）；G6 PASS（655 函数 11145 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
 - 证据：`evidence/B154-batch146.json`。
 - 同轮未收入：`0x00498DD8`（62B，构造函数 60B vs 62B，双零寄存器 `xor edx,edx`/`xor eax,eax` 调度差）、`0x00496089`（66B，62B 候选，64 位移位 edx 分配差）。
+
+---
+
+## 2026-12-28 第 276 轮：Batch147 新增 1 个 MATCH（P1 655→656）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x00403090` | 29 | O2 | `copy_if_mode_403090` | flag+0x40 低 4 位等于 4 时把 [0,0xc) 的 12 字节复制到 [0xc,0x18)，然后尾跳 0x402E10 |
+
+- 关键点：12 字节搬移拆成 `_mm_loadl_epi64`/`_mm_storel_epi64`（[0,8)→[0xc,0x14)）+ `unsigned`（[8,0xc)→[0x14,0x18)），对应 `movq xmm0,[ecx]` / `mov eax,[ecx+8]` / `movq [ecx+0xc],xmm0` / `mov [ecx+0x14],eax`；结构体整体赋值不能复现该拆分。
+- 关键点：`State147` 放在 `src/Batch147.cpp` 匿名 namespace 内（check_bytes.py 对自由函数仅带入 .cpp 匿名 namespace 与单行 `extern "C"` 声明，不带入 .hpp 的 struct 定义）；`<emmintrin.h>` 与尾跳目标声明写在 `include/Batch147.hpp`。
+- 回归：P1 656/656；compare 656/656；G1 PASS（529/551/0）；G2 INCOMPLETE 656/1675 = 39.1642%（witness_items 756，witnessless=0）；G3 PASS（656/0）；G4 PASS（files 317，违规 0）；G5 扰动 PASS 656/656（files 317）；G6 PASS（656 函数 11154 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B155-batch147.json`。
+- 同轮未收入：`0x0049CDDB`（52B，hotpatch 谓词，本轮 43B 候选差 `xor edx,edx`/`test dl,1` 与 `movzx` 收尾块）。

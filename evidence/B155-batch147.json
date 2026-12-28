@@ -1,0 +1,41 @@
+{
+  "_comment": "第 276 轮 Batch147：1 个条件 12 字节块搬移 + fastcall 尾跳函数逐字节匹配（P1 655→656）。",
+  "date": "2026-12-28",
+  "round": 276,
+  "batch": "Batch147",
+  "branch": "main",
+  "result": {
+    "new_addresses": 1,
+    "new_bytes": 29,
+    "p1_before": 655,
+    "p1_after": 656,
+    "p1_total": 656,
+    "binary_coverage": "656/1675 = 39.1642%",
+    "compare": "656/656 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x00403090",
+      "length": 29,
+      "flags": "/MT /O2 /GS- /Oy-",
+      "function": "copy_if_mode_403090",
+      "notes": "flag+0x40 低 4 位等于 4 时，把 [0,0xc) 的 12 字节复制到 [0xc,0x18)，然后尾跳 0x402E10"
+    }
+  ],
+  "key_findings": [
+    "12 字节块搬移须拆为 _mm_loadl_epi64 / _mm_storel_epi64 搬 [0,8)→[0xc,0x14) 加 unsigned 读写 [8,0xc)→[0x14,0x18)；直接结构体整体赋值会生成 16 字节 SSE 搬运或多个 dword 指令，与 movq xmm0 + mov eax + movq + mov 不符。",
+    "State147 定义在 src/Batch147.cpp 的匿名 namespace 内（check_bytes.py 对自由函数只带入 .cpp 的匿名 namespace 与单行 extern \"C\" 声明，不带入 .hpp 的 struct 定义）；include/Batch147.hpp 提供 <emmintrin.h> 与尾跳目标声明。"
+  ],
+  "gates": {
+    "P1": "PASS 656/656",
+    "G1": "PASS (definitions 529, instances 551, conflicts 0)",
+    "G2": "INCOMPLETE 656/1675 = 39.1642% (witness_items 756, witnessless 0)",
+    "G3": "PASS (656 functions, 0 failures)",
+    "G4": "PASS (files 317, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 656/656, files 317; multi-optimization behavior harness not executed)",
+    "G6": "PASS (656 funcs 11154 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "656/656"
+  }
+}
