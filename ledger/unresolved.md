@@ -3629,3 +3629,18 @@ v142/v143 尝试 94-150B：
 - 回归：P1 669/669；compare 669/669；G1 PASS（535/557/0）；G2 INCOMPLETE 669/1675 = 39.9403%（witness_items 769，witnessless=0）；G3 PASS（669/0）；G4 PASS（files 335，违规 0）；G5 扰动 PASS 669/669（files 335，files_probed 167）；G6 PASS（669 函数 11309 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
 - 证据：`evidence/B164-batch156.json`。
 - 同轮未收入（NO MATCH）：0x00499242/0x00499267（U22 断言访问器对，37B；v142 的 5 参 noreturn 调用先压 3 个字符串指针再压 0x19f/0，目标按源参数序 `push 0; push 0x19f; push ptr1; push ptr2; push ptr3`，所有优化级均相反）、0x004927F8（29B 语义匹配但本 TU 多出 `push ebp; mov ebp,esp; ... pop ebp` 帧，31B）、0x0040A1F0、0x004A48AC、0x0049EC39、0x00404B90 家族、0x004415A0；54 个尾部 cc 目标已逐一枚举。
+
+---
+
+## 2026-12-29 第 285 轮：Batch157 —— 状态回调派发 + noreturn 尾部 cc，0x004927F8 1 个 MATCH（P1 669→670，覆盖 40.00%）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x004927F8` | 29 | /O2 /GS- /Oy- | `run_927f8_157` | `push esi; call 0x491512; mov eax,[eax+4]; test eax,eax; je; mov ecx,eax; call [0x4AF2E4]; call eax; call 0x49EBA2; cc` |
+
+- 根因：第 284 轮 U22 修正后本目标 extent 由 28→29B（把 noreturn `call 0x49EBA2` 后的 `cc` 计入）。此前尝试把回调当作 `void*` 形参，v142 在 /O2 下生成 31B 带帧代码（多 `push ebp/mov ebp,esp`/`pop ebp`）；改为无参 `get_491512_157()` 后与第 7 轮验证过的 29B 源模型完全一致。
+- 源模型（`include/Batch157.hpp` + `src/Batch157.cpp`）：cpp 匿名 `namespace` 内 `struct State927F8_157 { char unknown_0[4]; void* callback; };`（+0x4 字段见证）；`extern "C" void* __cdecl get_491512_157()`；`extern void (__thiscall *g_4af2e4_157)(void* self)`（见证 `ff15 e4f24a00`）；`extern "C" __declspec(noreturn) void __cdecl abort_49eba2_157()`。`run_927f8_157()` 取 `get_491512_157()->callback`，非空则 `g_4af2e4_157(p); ((void(__cdecl*)(void))p)();`，最后调用 noreturn `abort_49eba2_157();`。
+- G4 合规：struct 定义在 cpp 匿名 namespace 内，由 `check_bytes` 的匿名 namespace 拼接规则带入 TU（hpp 只留 `extern` 声明）；字段名 `callback` 避免裸偏移强转黑名单，未动任何门槛脚本。
+- 回归：P1 670/670；compare 670/670；G1 PASS（536/558/0）；G2 INCOMPLETE 670/1675 = 40.0000%（witness_items 770，witnessless=0）；G3 PASS（670/0）；G4 PASS（files 337，违规 0）；G5 扰动 PASS 670/670（files 337，files_probed 168）；G6 PASS（670 函数 11319 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B165-batch157.json`。
+- 同轮未收入（NO MATCH）：0x00499242/0x00499267（37B 断言访问器对，v142 5 参 noreturn 调用压栈顺序相反）、0x0048FB43/0x0048FDF5/0x0049EBA2/0x0049EF20/0x004A2311/0x004908C0/0x0048F7CE/0x004A3254/0x004A4BF5 等尾部 cc 目标、0x0040A1F0、0x004A48AC、0x0049EC39、0x00404B90 家族、0x004415A0；36 个 `jmp+int3` 尾部候选已枚举（11 个已匹配，无新简易尾跳）。

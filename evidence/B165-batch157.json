@@ -1,0 +1,44 @@
+{
+  "_comment": "第 285 轮 Batch157：0x004927F8 状态回调派发 + noreturn 尾部 cc 逐字节匹配（P1 669→670，覆盖 40.00%）。",
+  "date": "2026-12-29",
+  "round": 285,
+  "batch": "Batch157",
+  "branch": "main",
+  "result": {
+    "new_addresses": 1,
+    "new_bytes": 29,
+    "p1_before": 669,
+    "p1_after": 670,
+    "p1_total": 670,
+    "binary_coverage": "670/1675 = 40.0000%",
+    "compare": "670/670 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x004927F8",
+      "length": 29,
+      "flags": "/MT /O2 /GS- /Oy-",
+      "function": "run_927f8_157",
+      "notes": "State927F8_157::callback (+0x4) dispatch via g_4af2e4_157 then direct call, followed by noreturn abort_49eba2_157 and trailing cc."
+    }
+  ],
+  "key_findings": [
+    "The 29B extent comes from the Batch156 U22 rule including the single cc after call 0x49EBA2.",
+    "The parameterless source model avoids the 31B frame that MSVC generates for a void* parameter version; the named +0x4 field avoids G4 bare_offset_cast.",
+    "36 jmp+int3 trailing candidates enumerated; 11 already matched; no additional trivial tail-jumps exposed."
+  ],
+  "tool_fixes": [],
+  "gates": {
+    "P1": "PASS 670/670",
+    "G1": "PASS (536 definitions / 558 instances / 0 conflicts)",
+    "G2": "INCOMPLETE (670/1675 = 0.4; witness_items 770; witnessless_elements 0)",
+    "G3": "PASS (670 functions / 0 failures)",
+    "G4": "PASS (337 files / 0 violations / 0 parse errors / clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 670/670; files_probed 168; multi-optimization behavior harness not executed)",
+    "G6": "PASS (670 functions / 11319 instructions / 0 mismatch; 593 unique vtable targets / 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "670/670"
+  },
+  "ledger": "ledger/unresolved.md 第 285 轮"
+}

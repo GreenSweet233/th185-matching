@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-28（第 284 轮 Batch156：P1 669/669；G2 669/1675 = 39.94%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-29（第 285 轮 Batch157：P1 670/670；G2 670/1675 = 40.00%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,32 @@
 
 ## 一、一句话现状
 
-**669 个唯一函数地址全部有源码，且 669 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 669 / 1675（39.94%）。**
+**670 个唯一函数地址全部有源码，且 670 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 670 / 1675（40.00%）。**
 
 ```
-P1        669 / 669  = 100%
-compare   669 / 669  OK
-G1         PASS（535 definitions / 557 instances）
-G3         PASS（669 functions, 0 failures）
+P1        670 / 670  = 100%
+compare   670 / 670  OK
+G1         PASS（536 definitions / 558 instances）
+G3         PASS（670 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（669 / 1675 = 39.9403%，witness_items 769，witnessless=0）
+G2         INCOMPLETE（670 / 1675 = 40.0000%，witness_items 770，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 669/669；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：669 函数 11309 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 670/670；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：670 函数 11319 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 285 轮（Batch157，+1 个地址，P1 669 → 670）—— 状态回调派发 + noreturn 尾部 cc（0x004927F8，跨过 40% 覆盖）
+
+| 地址 | 长度 | 关键点 |
+|---|---:|---|
+| `0x004927F8` | 29 | `push esi; call 0x491512; mov eax,[eax+4]; test eax,eax; je; mov ecx,eax; call [0x4AF2E4]; call eax; call 0x49EBA2; cc`：状态对象 +0x4 回调非空时先经全局 thiscall 指针调用再直接调用，随后 noreturn 失败；/O2 /GS- /Oy- |
+
+- 根因（U22 后续）：第 284 轮把 `call 0x49EBA2` 后紧跟的 `cc` 计入 extent（28→29B）后，此前因长度差 1、且误把回调指针当作 `void*` 形参导致生成栈帧而 NO MATCH 的 0x004927F8 转为可精确匹配；带参版本会生成 31B 带帧代码，必须用无参源模型。
+- 源模型（`include/Batch157.hpp` + `src/Batch157.cpp`）：cpp 匿名 `namespace` 内 `struct State927F8_157 { char unknown_0[4]; void* callback; };`（字段 `callback` 是二进制见证的 `[eax+4]`），`void* __cdecl get_491512_157()`、`extern void (__thiscall *g_4af2e4_157)(void* self)`（来自 `ff15 e4f24a00`）、`extern "C" __declspec(noreturn) void __cdecl abort_49eba2_157()`；`run_927f8_157()` 取 `get_491512_157()->callback`，非空则依次 `g_4af2e4_157(p); ((void(__cdecl*)(void))p)();`，末尾 noreturn `abort_49eba2_157();`。命名不与 G4 黑名单词冲突，匿名 struct 由 `check_bytes` 的 cpp 匿名 namespace 拼接规则带入 TU。
+- 回归：P1 670/670；compare 670/670；G1 PASS（536/558/0）；G2 INCOMPLETE 670/1675=40.0000%（witness_items 770，witnessless=0）；G3 PASS（670/0）；G4 PASS（files 337，违规 0）；G5 扰动 PASS 670/670（files 337，files_probed 168）；G6 PASS（670 函数 11319 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B165-batch157.json`。
+- 同轮未收入（NO MATCH）：0x00499242/0x00499267（U22 37B 断言访问器，v142 push 序反向）、0x0048FB43/0x0048FDF5/0x0049EBA2/0x0049EF20/0x004A2311/0x004908C0/0x0048F7CE/0x004A3254/0x004A4BF5（其余尾部 cc 目标，详见 ledger 第 284 轮）、0x0040A1F0、0x004A48AC、0x0049EC39、0x00404B90 家族、0x004415A0；36 个 `jmp+int3` 尾部候选（11 个已匹配）已枚举，无新简易尾跳。
 
 ### 第 284 轮（Batch156，+2 个地址，P1 667 → 669）—— noreturn 调用后的尾部 cc 计入 extent（解 U22）
 

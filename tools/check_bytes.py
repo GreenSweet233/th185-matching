@@ -697,6 +697,8 @@ def main():
         "0x004AB1E0": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
         # ★ Batch156：1 个新匹配（noreturn 调用 + 尾部 cc 的 8bff thunk）
         "0x00494875": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch157：1 个新匹配（状态回调派发 + noreturn 尾部 cc）
+        "0x004927F8": "/MT /O2 /GS- /Oy-",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：
