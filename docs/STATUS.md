@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-29（第 285 轮 Batch157：P1 670/670；G2 670/1675 = 40.00%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-29（第 286 轮 Batch158：P1 671/671；G2 671/1675 = 40.06%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,32 @@
 
 ## 一、一句话现状
 
-**670 个唯一函数地址全部有源码，且 670 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 670 / 1675（40.00%）。**
+**671 个唯一函数地址全部有源码，且 671 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 671 / 1675（40.06%）。**
 
 ```
-P1        670 / 670  = 100%
-compare   670 / 670  OK
+P1        671 / 671  = 100%
+compare   671 / 671  OK
 G1         PASS（536 definitions / 558 instances）
-G3         PASS（670 functions, 0 failures）
+G3         PASS（671 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（670 / 1675 = 40.0000%，witness_items 770，witnessless=0）
+G2         INCOMPLETE（671 / 1675 = 40.0597%，witness_items 771，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 670/670；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：670 函数 11319 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 671/671；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：671 函数 11350 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 286 轮（Batch158，+1 个地址，P1 670 → 671）—— 带帧 5 参 noreturn 失败路径（0x004A2311）
+
+| 地址 | 长度 | 关键点 |
+|---|---:|---|
+| `0x004A2311` | 66 | `8bff` + 带帧：先 4 参调 `0x4A4251`；成功 8 参调 `0x4A159B` 后 `pop ebp; ret`；失败 `xor eax,eax; push eax x5; call 0x49D7AD; cc`；/O1 /hotpatch /arch:IA32 |
+
+- 根因：此前 try 把 `0x4A4251` 与 `0x4A159B` 的参数顺序按栈顶从左往右写，导致 `push` 序列与二进制相反；另外失败路径把 `0x49D7AD` 当 1 参 noreturn，而目标通过 `xor eax,eax; push eax×5` 传 5 个零参。按目标 `push` 顺序还原参数（8 参调用含额外 2 个零参且复用 `r`），并声明 `fail_49d7ad_158(int,int,int,int,int)` 为 `__declspec(noreturn) int` 后，/O1 在 `r==0` 分支生成 `33c0 50×5 e8 ... cc`，与 U22 的 66B extent 逐字节一致。
+- 源模型（`include/Batch158.hpp` + `src/Batch158.cpp`）：`int r = check_4a4251_158(b, 0x40, a, 0x20); if (r == 0) { report_4a159b_158(d, r, a, -1, c, 0x40, r, r); return; } fail_49d7ad_158(0, 0, 0, 0, 0);`，其中 `fail_49d7ad_158` 返回 `int` 且 `__declspec(noreturn)`，故 `ret` 前无需 `xor eax,eax`。
+- 回归：P1 671/671；compare 671/671；G1 PASS（536/558/0）；G2 INCOMPLETE 671/1675=40.0597%（witness_items 771，witnessless=0）；G3 PASS（671/0）；G4 PASS（files 339，违规 0）；G5 扰动 PASS 671/671（files 339，files_probed 169）；G6 PASS（671 函数 11350 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B166-batch158.json`。
+- 同轮未收入（NO MATCH，跨 v141/v142/v143 复核）：0x00490E12（22B 回调派发：目标 `mov esi,eax` 保存 getter 返回值，三档 MSVC 均把 `eax` 直接用于 `test` 不写 esi，且无尾部 cc）、0x00499242/0x00499267（37B 断言访问器对，v141/v142/v143 5 参 noreturn 调用 `push` 序反向）、0x0048FB43/0x0048FDF5/0x0049EBA2/0x0049EF20/0x004908C0/0x0048F7CE 等其余尾部 cc 目标、0x0040A1F0、0x004A48AC、0x0049EC39、0x00404B90 家族、0x004415A0；35 个 ≤20B 未匹配 call 目标已枚举复核。
 
 ### 第 285 轮（Batch157，+1 个地址，P1 669 → 670）—— 状态回调派发 + noreturn 尾部 cc（0x004927F8，跨过 40% 覆盖）
 

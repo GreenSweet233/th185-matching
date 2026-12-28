@@ -3644,3 +3644,28 @@ v142/v143 尝试 94-150B：
 - 回归：P1 670/670；compare 670/670；G1 PASS（536/558/0）；G2 INCOMPLETE 670/1675 = 40.0000%（witness_items 770，witnessless=0）；G3 PASS（670/0）；G4 PASS（files 337，违规 0）；G5 扰动 PASS 670/670（files 337，files_probed 168）；G6 PASS（670 函数 11319 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
 - 证据：`evidence/B165-batch157.json`。
 - 同轮未收入（NO MATCH）：0x00499242/0x00499267（37B 断言访问器对，v142 5 参 noreturn 调用压栈顺序相反）、0x0048FB43/0x0048FDF5/0x0049EBA2/0x0049EF20/0x004A2311/0x004908C0/0x0048F7CE/0x004A3254/0x004A4BF5 等尾部 cc 目标、0x0040A1F0、0x004A48AC、0x0049EC39、0x00404B90 家族、0x004415A0；36 个 `jmp+int3` 尾部候选已枚举（11 个已匹配，无新简易尾跳）。
+
+---
+
+## 2026-12-29 第 286 轮：Batch158 —— 带帧 5 参 noreturn 失败路径，0x004A2311 1 个 MATCH（P1 670→671）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x004A2311` | 66 | /O1 /GS- /Oy- /hotpatch /arch:IA32 | `check_4a2311_158` | `8bff` 带帧；`0x4A4251` 4 参校验 + `0x4A159B` 8 参成功路径 + `0x49D7AD` 5 参 noreturn 失败路径 + U22 尾部 `cc` |
+
+- 根因：此前同轮 NO MATCH 有两处参数顺序误读——二进制 `push` 序列须逆序映射到源码实参列表。修正为 `check_4a4251_158(b, 0x40, a, 0x20)`（`push 0x20; push [ebp+8]=a; push 0x40; push [ebp+0xc]=b`）与 `report_4a159b_158(d, r, a, -1, c, 0x40, r, r)`（`push r; push [ebp+0x14]=d; push r; push [ebp+8]=a; push -1; push [ebp+0x10]=c; push 0x40; push r`，其中 `r` 为首次调用返回的 eax=0）。
+- 失败路径目标 `33c0 50 50 50 50 50 e8 ... cc`：声明 `extern "C" __declspec(noreturn) int __cdecl fail_49d7ad_158(int, int, int, int, int);`，调用 `fail_49d7ad_158(0,0,0,0,0);`；/O1 把 `int` 返回 noreturn 的 5 个零参编译为 `xor eax,eax; push eax×5; call`，并免去 `ret` 前的 `xor eax,eax`；目标末 `cc` 由第 284 轮 U22 规则计入 extent。
+- 源模型：`include/Batch158.hpp` + `src/Batch158.cpp`：
+  ```cpp
+  void __cdecl check_4a2311_158(int a, int b, int c, int d) {
+      int r = check_4a4251_158(b, 0x40, a, 0x20);
+      if (r == 0) {
+          report_4a159b_158(d, r, a, -1, c, 0x40, r, r);
+          return;
+      }
+      fail_49d7ad_158(0, 0, 0, 0, 0);
+  }
+  ```
+- 回归：P1 671/671；compare 671/671；G1 PASS（536/558/0）；G2 INCOMPLETE 671/1675 = 40.0597%（witness_items 771，witnessless=0）；G3 PASS（671/0）；G4 PASS（files 339，违规 0）；G5 扰动 PASS 671/671（files 339，files_probed 169）；G6 PASS（671 函数 11350 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B166-batch158.json`。
+- 同轮未收入（NO MATCH，已跨 v141/v142/v143 复核）：0x00490E12（22B：目标 `mov esi,eax` 保留 getter 返回值，v141/v142/v143 都直接 `test eax,eax` 不写 esi；且 `call 0x49ef20` 后无尾部 `cc`， pretend 21B extent 与 29B 源码不符）、0x00499242/0x00499267（37B 断言访问器对，三档 MSVC 5 参 noreturn 调用压栈序均与目标相反）、0x0048FB43/0x0048FDF5/0x0049EBA2/0x0049EF20/0x004908C0/0x0048F7CE 等其余尾部 cc 目标、0x0040A1F0、0x004A48AC、0x0049EC39、0x00404B90 家族、0x004415A0；35 个 ≤20B 未匹配 call 目标已枚举。

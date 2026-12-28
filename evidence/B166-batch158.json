@@ -1,0 +1,44 @@
+{
+  "_comment": "第 286 轮 Batch158：0x004A2311 带帧 5 参 noreturn 失败路径逐字节匹配（P1 670→671）。",
+  "date": "2026-12-29",
+  "round": 286,
+  "batch": "Batch158",
+  "branch": "main",
+  "result": {
+    "new_addresses": 1,
+    "new_bytes": 66,
+    "p1_before": 670,
+    "p1_after": 671,
+    "p1_total": 671,
+    "binary_coverage": "671/1675 = 40.0597%",
+    "compare": "671/671 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x004A2311",
+      "length": 66,
+      "flags": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "check_4a2311_158",
+      "notes": "8bff framed 4-arg check + 8-arg success path + 5-arg noreturn 0x49D7AD failure path with U22 trailing cc."
+    }
+  ],
+  "key_findings": [
+    "Correct push-to-argument reversal for both 0x4A4251 (4 args) and 0x4A159B (8 args), reusing the first call's eax=0 result r for three of the pushes.",
+    "Target failure path xor eax,eax; push eax x5; call 0x49D7AD requires a 5-arg noreturn int-returning declaration; /O1 emits xor eax,eax only once before five pushes and no return-path xor.",
+    "Cross-checked remaining trailing-cc candidates across approved v141/v142/v143 toolchains: 0x490E12 and 0x499242/0x499267 still NO MATCH."
+  ],
+  "tool_fixes": [],
+  "gates": {
+    "P1": "PASS 671/671",
+    "G1": "PASS (536 definitions / 558 instances / 0 conflicts)",
+    "G2": "INCOMPLETE (671/1675 = 0.400597; witness_items 771; witnessless_elements 0)",
+    "G3": "PASS (671 functions / 0 failures)",
+    "G4": "PASS (339 files / 0 violations / 0 parse errors / clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 671/671; files_probed 169; multi-optimization behavior harness not executed)",
+    "G6": "PASS (671 functions / 11350 instructions / 0 mismatch; 593 unique vtable targets / 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "671/671"
+  },
+  "ledger": "ledger/unresolved.md 第 286 轮"
+}
