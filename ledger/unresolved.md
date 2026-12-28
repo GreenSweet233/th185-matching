@@ -3669,3 +3669,18 @@ v142/v143 尝试 94-150B：
 - 回归：P1 671/671；compare 671/671；G1 PASS（536/558/0）；G2 INCOMPLETE 671/1675 = 40.0597%（witness_items 771，witnessless=0）；G3 PASS（671/0）；G4 PASS（files 339，违规 0）；G5 扰动 PASS 671/671（files 339，files_probed 169）；G6 PASS（671 函数 11350 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
 - 证据：`evidence/B166-batch158.json`。
 - 同轮未收入（NO MATCH，已跨 v141/v142/v143 复核）：0x00490E12（22B：目标 `mov esi,eax` 保留 getter 返回值，v141/v142/v143 都直接 `test eax,eax` 不写 esi；且 `call 0x49ef20` 后无尾部 `cc`， pretend 21B extent 与 29B 源码不符）、0x00499242/0x00499267（37B 断言访问器对，三档 MSVC 5 参 noreturn 调用压栈序均与目标相反）、0x0048FB43/0x0048FDF5/0x0049EBA2/0x0049EF20/0x004908C0/0x0048F7CE 等其余尾部 cc 目标、0x0040A1F0、0x004A48AC、0x0049EC39、0x00404B90 家族、0x004415A0；35 个 ≤20B 未匹配 call 目标已枚举。
+
+---
+
+## 2026-12-29 第 287 轮：Batch159 —— U24 尾部独立 noreturn 尾跳 thunk，0x00490B94 1 个 MATCH（P1 671→672）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x00490B94` | 5 | /O2 /GS- /Oy- /hotpatch /arch:IA32 | `tail_90b94_159` | `e9 rel32` 尾跳 noreturn 失败入口 `0x49EBA2`；紧随 0x00490B8B 的 9B getter 之后 |
+
+- 根因（U24 补充确认）：历史 ledger 第 24 轮记录 `0x00490B8B` 真实体 9B（`call 0x491512; add eax,0x14; ret`），P1 extent 却为 14B，把紧随的 `e9 ...`（`jmp 0x49EBA2`）算进去。第 283 轮 int3 边界修正后该 `jmp` 目标 `0x49EBA2` 是 call 目标（noreturn 失败入口），故 `function_extent` 的尾调用信号仍使 0x00490B8B 保持 14B；但该 5B `jmp` 本身是独立可匹配的 noreturn 尾跳 thunk。
+- 处理：`0x00490B8B` 的 9B getter 已还原为 `void* __cdecl get_90b8b_159() { return (char*)get_491512_159() + 0x14; }`（/O2 9B 逐字节 MATCH，跨 v141/v142/v143 一致；`83c014` 而非 `8b4014`，因为目标直接 `add eax,0x14` 返回，并未解引用 +0x14），但因其 extent 含紧随的独立 thunk，不能作为单独 witness（避免把两段源码强行合一）；`0x00490B94` 用 `void __cdecl tail_90b94_159(){abort_49eba2_159();}`（`abort_49eba2_159` 声明 `__declspec(noreturn)`）单行尾调生成 5B `e9 rel32`，与 Batch155 的 `0x004AB1E0` 同形。
+- 口径说明：`0x00490B94` 是 jmp-only 目标，不在 `call_targets` 集合中，故 P1 672 地址 / G2 的 671/1675（40.0597%）call 目标口径仍如实分别记录；G2 的 `witness_items` 增至 772。
+- 回归：P1 672/672；compare 672/672；G1 PASS（536/558/0）；G2 INCOMPLETE（P1 672 地址；671/1675 = 40.0597% call 目标口径，witness_items 772，witnessless=0）；G3 PASS（672/0）；G4 PASS（files 341，违规 0）；G5 扰动 PASS 672/672（files 341，files_probed 170）；G6 PASS（672 函数 11351 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B167-batch159.json`。
+- 同轮未收入（NO MATCH）：0x00490B8B（14B extent = 9B getter + 5B 独立 thunk，不合一）、0x004342D0/0x00440090/0x004400C0/0x004400E0（18B 带帧尾跳，U7 push ecx 帧家族）、0x00492580/0x00492DC0/0x004AB1B0（异常上下文/尾跳变体）、其余 24 个 `jmp+int3` 尾部候选与 33 个尾部 cc 候选。

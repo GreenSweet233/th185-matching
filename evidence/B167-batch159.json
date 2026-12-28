@@ -1,0 +1,43 @@
+{
+  "_comment": "第 287 轮 Batch159：0x00490B94 独立 noreturn 尾跳 thunk 逐字节匹配（P1 671→672）。",
+  "date": "2026-12-29",
+  "round": 287,
+  "batch": "Batch159",
+  "branch": "main",
+  "result": {
+    "new_addresses": 1,
+    "new_bytes": 5,
+    "p1_before": 671,
+    "p1_after": 672,
+    "p1_total": 672,
+    "binary_coverage_call_targets": "671/1675 = 40.0597% (0x00490B94 is jmp-only, not in call_targets)",
+    "compare": "672/672 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x00490B94",
+      "length": 5,
+      "flags": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "tail_90b94_159",
+      "notes": "e9 rel32 tail jump to noreturn 0x49EBA2; immediately follows the 9B getter 0x00490B8B."
+    }
+  ],
+  "key_findings": [
+    "U24 follow-up: 0x00490B8B's true 9B body (call 0x491512; add eax,0x14; ret) and the adjacent 5B jmp 0x49EBA2 are two distinct functions; the extent rule keeps 14B for 0x00490B8B because 0x49EBA2 is a call target (noreturn failure entry), so only 0x00490B94 is added as a witness.",
+    "The 9B getter source was verified as return (char*)get_491512_159() + 0x14 (add eax,0x14 rather than a field load) across v141/v142/v143."
+  ],
+  "tool_fixes": [],
+  "gates": {
+    "P1": "PASS 672/672",
+    "G1": "PASS (536 definitions / 558 instances / 0 conflicts)",
+    "G2": "INCOMPLETE (P1 672 addresses; 671/1675 = 0.400597 call-target coverage; witness_items 772; witnessless_elements 0)",
+    "G3": "PASS (672 functions / 0 failures)",
+    "G4": "PASS (341 files / 0 violations / 0 parse errors / clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 672/672; files_probed 170; multi-optimization behavior harness not executed)",
+    "G6": "PASS (672 functions / 11351 instructions / 0 mismatch; 593 unique vtable targets / 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "672/672"
+  },
+  "ledger": "ledger/unresolved.md 第 287 轮"
+}

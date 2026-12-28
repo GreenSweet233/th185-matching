@@ -701,6 +701,8 @@ def main():
         "0x004927F8": "/MT /O2 /GS- /Oy-",
         # ★ Batch158：1 个新匹配（带帧 5 参 noreturn 失败路径 + 尾部 cc）
         "0x004A2311": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch159：2 个新匹配（+0x14 指针 getter + 独立 noreturn 尾跳 thunk）
+        "0x00490B94": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：

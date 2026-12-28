@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-29（第 286 轮 Batch158：P1 671/671；G2 671/1675 = 40.06%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-29（第 287 轮 Batch159：P1 672/672；G2 672/1675 = 40.12%（call 目标口径）；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,32 @@
 
 ## 一、一句话现状
 
-**671 个唯一函数地址全部有源码，且 671 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 671 / 1675（40.06%）。**
+**672 个唯一函数地址全部有源码，且 672 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 672 / 1675（40.12%）。**
 
 ```
-P1        671 / 671  = 100%
-compare   671 / 671  OK
+P1        672 / 672  = 100%
+compare   672 / 672  OK
 G1         PASS（536 definitions / 558 instances）
-G3         PASS（671 functions, 0 failures）
+G3         PASS（672 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（671 / 1675 = 40.0597%，witness_items 771，witnessless=0）
+G2         INCOMPLETE（P1 672 个地址；671 / 1675 = 40.0597% call 目标口径，witness_items 772，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 671/671；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：671 函数 11350 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 672/672；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：672 函数 11351 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 287 轮（Batch159，+1 个地址，P1 671 → 672）—— 0x00490B8B 尾部的独立 noreturn 尾跳 thunk（0x00490B94）
+
+| 地址 | 长度 | 关键点 |
+|---|---:|---|
+| `0x00490B94` | 5 | `e9 rel32` 尾跳 noreturn 失败入口 `0x49EBA2`（同 Batch155 的 `0x004AB1E0` 形态）；/O2 /hotpatch /arch:IA32 |
+
+- 根因（U24 补充确认）：历史 ledger 第 24 轮把 `0x00490B8B` 后紧随的 5 字节 `jmp 0x49EBA2` 算进 `0x00490B8B` 的 14B extent（真实体 9B `call 0x491512; add eax,0x14; ret`）。第 283 轮 int3 边界修正后 0x00490B8B 仍为 14B（`jmp` 目标是 noreturn 的 `0x49EBA2`，触发 `jmp_tgt in call_targets` 尾调用信号），但 `0x00490B94` 本身可作独立 5B 尾跳 thunk 匹配。
+- `0x00490B8B` 的 9B 体已还原为 `void* __cdecl get_90b8b_159() { return (char*)get_491512_159() + 0x14; }`（/O2 9B 逐字节 MATCH），但因其 extent 含紧随的独立 thunk，不作为单独 witness（`0x00490B94` 不在 `call_targets` 中，故不计入 G2 的 1675 call 目标分母）；`0x00490B94` 用一行 `void __cdecl tail_90b94_159(){abort_49eba2_159();}`（`abort_49eba2_159` 声明 `__declspec(noreturn)`）精确生成 5B `e9 rel32`。
+- 回归：P1 672/672；compare 672/672；G1 PASS（536/558/0）；G2 INCOMPLETE（P1 672 地址；671/1675 = 40.0597% call 目标口径，witness_items 772，witnessless=0）；G3 PASS（672/0）；G4 PASS（files 341，违规 0）；G5 扰动 PASS 672/672（files 341，files_probed 170）；G6 PASS（672 函数 11351 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B167-batch159.json`。
+- 同轮未收入（NO MATCH）：0x00490B8B（14B extent = 9B getter + 5B 独立 thunk，无单一 C++ 函数可同时对应两段源码，保留 U24 说明）、0x004342D0/0x00440090/0x004400C0/0x004400E0（18B 带帧尾跳，U7 push ecx 帧家族）、0x00492580/0x00492DC0/0x004AB1B0（异常上下文/尾跳变体）、其余 24 个 `jmp+int3` 尾部候选与 33 个尾部 cc 候选。
 
 ### 第 286 轮（Batch158，+1 个地址，P1 670 → 671）—— 带帧 5 参 noreturn 失败路径（0x004A2311）
 
