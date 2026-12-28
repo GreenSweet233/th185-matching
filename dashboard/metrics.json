@@ -1,6 +1,6 @@
 {
   "_comment": "AGENTS.md §11 仪表盘。人类唯一审查对象。禁止粉饰。",
-  "updated_at": "2026-12-28T14:05:00",
+  "updated_at": "2026-12-28T14:20:00",
   "phase": "bootstrap",
   "gates_implemented": {
     "G1": true,
@@ -18,9 +18,9 @@
   "cross_run_consensus": null,
   "unresolved_count": 0,
   "coverage": {
-    "matched": 660,
+    "matched": 661,
     "total": 1675,
-    "ratio": 0.39403,
+    "ratio": 0.394627,
     "_definition": "matched functions / binary call targets（call 目标作为可枚举函数下界）"
   },
   "_null_means": "null = 该指标尚未测得（对应门槛脚本未实现）。禁止填 0 冒充「无问题」。",
@@ -29,31 +29,31 @@
     "witnessless_elements": "G2 实测值。0 表示当前源码的见证声明全部命中；不表示二进制已被完全解释（见 reverse_coverage）",
     "G6": "2026-12-27 修正：RTTI/.pdata 经实测在目标二进制中不存在 → NOT_APPLICABLE；函数边界与 vtable 槽目标改为 capstone 与 llvm-objdump 双独立解码器交叉验证；源码 50 个字面量全部命中 .rdata。",
     "G5": "INCOMPLETE（2026-12-27 第238轮）：安全扰动（注释/格式/局部改名/字面量换 constexpr）已对 449 函数实跑且 .text 不变；原文要求 1（-O0/-O2/-Os 同组随机输入行为一致）尚未完成全量自动 harness。",
-    "byte_match": "P1 口径：660/660 唯一函数地址全部逐字节 MATCH，0 DIFF。",
+    "byte_match": "P1 口径：661/661 唯一函数地址全部逐字节 MATCH，0 DIFF。",
     "G4": "PASS：violations 0；inline_asm allowlisted 1；parse errors 0；clang-format UNAVAILABLE。",
-    "G3": "PASS：660 函数 0 失败（第 280 轮 Batch151 实测）。"
+    "G3": "PASS：661 函数 0 失败（第 280 轮 Batch151/152 实测）。"
   },
   "_g1_last_run": {
     "failures": 0,
-    "definitions_checked": 534
+    "definitions_checked": 535
   },
   "_g2_last_run": {
     "status": "INCOMPLETE",
     "instruction_count": 203941,
     "binary_call_targets": 1675,
-    "witness_items": 760,
-    "function_coverage": 0.39403,
-    "matched_functions": 660
+    "witness_items": 761,
+    "function_coverage": 0.394627,
+    "matched_functions": 661
   },
   "_g4_last_run": {
     "status": "PASS",
-    "files_checked": 325,
+    "files_checked": 327,
     "violations": 0,
     "clang_format_available": false
   },
   "_g3_last_run": {
     "status": "PASS",
-    "functions": 660,
+    "functions": 661,
     "failures": 0
   },
   "_g6_last_run": {
@@ -64,7 +64,7 @@
   },
   "_g5_last_run": {
     "status": "INCOMPLETE",
-    "files_probed": 162,
+    "files_probed": 163,
     "not_executed": 1,
     "blockers": 0
   },
@@ -77,8 +77,8 @@
   },
   "byte_match": {
     "status": "PASS",
-    "matched": 660,
-    "verified": 660,
+    "matched": 661,
+    "verified": 661,
     "_note": "只覆盖能单独编译验证的函数；其余仍只有静态门槛"
   },
   "batch4": {

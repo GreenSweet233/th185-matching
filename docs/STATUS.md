@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-28（第 280 轮 Batch151：P1 660/660；G2 660/1675 = 39.40%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-28（第 280 轮 Batch151/152：P1 661/661；G2 661/1675 = 39.46%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,31 +9,32 @@
 
 ## 一、一句话现状
 
-**660 个唯一函数地址全部有源码，且 660 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 660 / 1675（39.40%）。**
+**661 个唯一函数地址全部有源码，且 661 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 661 / 1675（39.46%）。**
 
 ```
-P1        660 / 660  = 100%
-compare   660 / 660  OK
-G1         PASS（534 definitions / 556 instances）
-G3         PASS（660 functions, 0 failures）
+P1        661 / 661  = 100%
+compare   661 / 661  OK
+G1         PASS（535 definitions / 557 instances）
+G3         PASS（661 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（660 / 1675 = 39.4030%，witness_items 760，witnessless=0）
+G2         INCOMPLETE（661 / 1675 = 39.4627%，witness_items 761，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 660/660；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：660 函数 11240 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 661/661；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：661 函数 11270 指令、593 vtable 目标 0 分歧）
 ```
 
-### 第 280 轮（Batch151，+1 个地址，P1 659 → 660）—— function_extent 罩住函数后的 switch 跳转表
+### 第 280 轮（Batch151 + Batch152，+2 个地址，P1 659 → 661）—— function_extent 罩住函数后的 switch 跳转表
 
 | 地址 | 长度 | 关键点 |
 |---|---:|---|
 | `0x0049BE34` | 116（76 函数体 + 40 表） | `Disp151::dispatch()`：按 `[this+0x48]` 的 kind 做 10 路 switch 跳转表分派（表 0x49BE80，10 项），/O1 /hotpatch /arch:IA32 |
+| `0x0049BDC0` | 116（76 函数体 + 40 表） | `Disp152::dispatch()`：同形姐妹函数，按 `[this+0x40]` 的 kind 10 路 switch（表 0x49BE0C），/O1 /GS- /Oy-；分支目标 0x49C109/0x49BF08/0x49BEA8/0x49BD8E |
 
-- 工具修正（附录 C）：`check_witness.function_extent` 在函数体内有间接 `jmp dword ptr [eax*4 + 0xADDR]`（switch 跳转表）时，若表基址落在 extent 末尾紧接的扫描空洞 [hi, 下一条指令) 内，把 hi 扩到空洞末尾（下一个指令起点），把内嵌跳转表计入 extent。全量对比 1675 个 call 目标：仅 39 个变化（各为 +16..+650 字节，均为其 switch 跳转表），659 个既有 witness extent 0 变化；P1 659/659 → 660/660 无退化。
+- 工具修正（附录 C）：`check_witness.function_extent` 在函数体内有间接 `jmp dword ptr [eax*4 + 0xADDR]`（switch 跳转表）时，若表基址落在 extent 末尾紧接的扫描空洞 [hi, 下一条指令) 内，把 hi 扩到空洞末尾（下一个指令起点），把内嵌跳转表计入 extent。全量对比 1675 个 call 目标：仅 39 个变化（各为 +16..+650 字节，均为其 switch 跳转表），659 个既有 witness extent 0 变化；P1 659/659 → 661/661 无退化。
 - `0x0049BE34` 的 source 模型：`switch (kind) { case 0: return call_c151(0); case 1: return call_c151(1); case 8: return call_c151(8); case 2: return call_bf6a(0, 1); case 3: return call_bf6a(0xa, 1); case 4: return call_bf6a(8, 0); case 5: return call_bf6a(0xa, 0); case 6: return call_bf6a(0x10, 0); case 7: return call_bed8(); case 9: return call_bda6(); default: return false; }`（case 顺序 0,1,8,2,3,... 是必须的：表项顺序 0x49BE43.. 由它决定）
-- 回归：P1 660/660；compare 660/660；G1 PASS（534/556/0）；G2 INCOMPLETE 660/1675=39.4030%（witness_items 760，witnessless=0）；G3 PASS（660/0）；G4 PASS（files 325，违规 0）；G5 扰动 PASS 660/660（files 325）；G6 PASS（660 函数 11240 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
-- 证据：`evidence/B159-batch151.json`；留档：`ledger/unresolved.md` 第 280 轮。
+- 回归（最终，含 Batch152）：P1 661/661；compare 661/661；G1 PASS（535/557/0）；G2 INCOMPLETE 661/1675=39.4627%（witness_items 761，witnessless=0）；G3 PASS（661/0）；G4 PASS（files 327，违规 0）；G5 扰动 PASS 661/661（files 327）；G6 PASS（661 函数 11270 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B159-batch151.json`、`evidence/B160-batch152.json`；留档：`ledger/unresolved.md` 第 280 轮。
 
 ### 第 279 轮（Batch150，+1 个地址，P1 658 → 659）—— 解 U29
 

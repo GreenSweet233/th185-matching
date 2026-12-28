@@ -3555,6 +3555,8 @@ v142/v143 尝试 94-150B：
   `struct Disp151 { char unknown_0[0x48]; int kind; bool dispatch(); bool call_c151(int); bool call_bf6a(int, int); bool call_bed8(); bool call_bda6(); };`
   `bool Disp151::dispatch() { switch (kind) { case 0: return call_c151(0); case 1: return call_c151(1); case 8: return call_c151(8); case 2: return call_bf6a(0, 1); case 3: return call_bf6a(0xa, 1); case 4: return call_bf6a(8, 0); case 5: return call_bf6a(0xa, 0); case 6: return call_bf6a(0x10, 0); case 7: return call_bed8(); case 9: return call_bda6(); default: return false; } }`
   → 116B：76B 函数体（`8b4148 83f809 7741 ff248580be4900` 间接 jmp + 10 个 case 块 + `32c0 c3`）+ 40B 表（10 项 0x49BE43..）。**case 顺序必须是 0,1,8,2,3,4,5,6,7,9**：按自然序 0..9 写的表项顺序是 0x49BE4F→0x49BE43（DIFF）；要复现表项顺序必须把 case 8 写在 case 2 之前（MSVC 按源码 case 顺序排块）。
-- 回归：P1 660/660；compare 660/660；G1 PASS（534/556/0）；G2 INCOMPLETE 660/1675 = 39.4030%（witness_items 760，witnessless=0）；G3 PASS（660/0）；G4 PASS（files 325，违规 0）；G5 扰动 PASS 660/660（files 325）；G6 PASS（660 函数 11240 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
 - 证据：`evidence/B159-batch151.json`。
-- 同轮未收入（NO MATCH）：0x0046FAE0（74B 换行/回车跳过，/O2 67B 或 72B，推 esi/ mov esi,edx 序言形状）；0x0049BDC0（同族姐妹函数，同 116B /O1 形状，未试完）。
+- **Batch152 追加（同轮，P1 660→661）**：同形姐妹函数 `0x0049BDC0`（116B，/MT /O1 /GS- /Oy-）—— 按 `[this+0x40]` 的 kind 10 路 switch 跳转表（表 0x49BE0C，10 项）分派：0/1/8→call_c109(n)，2..6→call_bf08(x,y)，7→call_bea8()，9→call_bd8e()；分支目标 0x49C109/0x49BF08/0x49BEA8/0x49BD8E。同样 case 顺序 0,1,8,2,3,4,5,6,7,9；依赖 Batch151 的 extent 修正（76B→116B）。`include/Batch152.hpp` + `src/Batch152.cpp`，check_bytes FLAG_OVERRIDES 加 `0x0049BDC0` → `/MT /O1 /GS- /Oy-`。
+- 最终回归（含 Batch152）：P1 661/661；compare 661/661；G1 PASS（535/557/0）；G2 INCOMPLETE 661/1675 = 39.4627%（witness_items 761，witnessless=0）；G3 PASS（661/0）；G4 PASS（files 327，违规 0）；G5 扰动 PASS 661/661（files 327）；G6 PASS（661 函数 11270 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B159-batch151.json`、`evidence/B160-batch152.json`。
+- 同轮未收入（NO MATCH）：0x0046FAE0（74B 换行/回车跳过，/O2 67B 或 72B，push esi/ mov esi,edx 序言形状）。

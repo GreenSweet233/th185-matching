@@ -1,0 +1,44 @@
+{
+  "_comment": "第 280 轮 Batch152：同形姐妹函数 0x0049BDC0 的 116 字节逐字节匹配（P1 660→661）。",
+  "date": "2026-12-28",
+  "round": 280,
+  "batch": "Batch152",
+  "branch": "main",
+  "result": {
+    "new_addresses": 1,
+    "new_bytes": 116,
+    "p1_before": 660,
+    "p1_after": 661,
+    "p1_total": 661,
+    "binary_coverage": "661/1675 = 39.4627%",
+    "compare": "661/661 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x0049BDC0",
+      "length": 116,
+      "flags": "/MT /O1 /GS- /Oy-",
+      "function": "Disp152::dispatch",
+      "notes": "同形姐妹函数：按 [this+0x40] 的 kind 10 路 switch 跳转表（0x49BE0C，10 项）分派；分支目标 0x49C109/0x49BF08/0x49BEA8/0x49BD8E；case 顺序同上 0,1,8,2,3,4,5,6,7,9。"
+    }
+  ],
+  "key_findings": [
+    "与 Batch151 的 0x0049BE34 同形（字段偏移 0x40 vs 0x48，跳转表 0x49BE0C vs 0x49BE80，分支目标不同）；函数体 + 表 = 116B 与 Batch151 相同。",
+    "依赖 Batch151 对 function_extent 的修正（hi 扩到跳转表末尾），extent 从 76B 变为 116B。",
+    "flags 为 /MT /O1 /GS- /Oy-（无 /hotpatch）；case 8 须在 case 2 之前书写。"
+  ],
+  "gates": {
+    "P1": "PASS 661/661",
+    "G1": "PASS (definitions 535, instances 557, conflicts 0)",
+    "G2": "INCOMPLETE 661/1675 = 39.4627% (witness_items 761, witnessless 0)",
+    "G3": "PASS (661 functions, 0 failures)",
+    "G4": "PASS (files 327, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 661/661, files 327; multi-optimization behavior harness not executed)",
+    "G6": "PASS (661 funcs 11270 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "661/661"
+  },
+  "tool_fixes": [],
+  "ledger": "ledger/unresolved.md 第 280 轮（Batch152 追加）"
+}

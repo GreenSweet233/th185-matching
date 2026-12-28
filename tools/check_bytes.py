@@ -688,6 +688,8 @@ def main():
         "0x00494502": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
         # ★ Batch151：1 个新匹配（switch 跳转表分派成员）
         "0x0049BE34": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+        # ★ Batch152：1 个新匹配（switch 跳转表分派成员 /O1）
+        "0x0049BDC0": "/MT /O1 /GS- /Oy-",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：
