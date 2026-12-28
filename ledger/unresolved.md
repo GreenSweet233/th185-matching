@@ -3592,3 +3592,23 @@ v142/v143 尝试 94-150B：
 - 回归：P1 663/663；compare 663/663；G1 PASS（535/557/0）；G2 INCOMPLETE 663/1675 = 39.5821%（witness_items 763，witnessless=0）；G3 PASS（663/0）；G4 PASS（files 331，违规 0）；G5 扰动 PASS 663/663（files 331）；G6 PASS（663 函数 11276 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
 - 证据：`evidence/B162-batch154.json`。
 - 同轮未收入（NO MATCH）：0x0048F6D3（14B __security_check_cookie 形式，v142 /O1 13B 用 0f85 + 直接尾跳，目标用 75 01 c3 短分支 + e9）、0x004ACC40（14B lea edx,[esp+4]; call 0x4A99E5; jmp 0x4AD9B4，v142 /O1 25B 带帧且引用参数取址）、0x00492DF0（3B call eax; ret，C++ 前端总生成 ff5508 间接 call）、0x00492560/0x004925A0/0x00492DD0（异常展开/上下文恢复 helper）、0x004337F0/0x00433FF0/0x00434080/0x00434150/0x00434180/0x004341A0（U7 push ecx 帧家族）。
+
+
+---
+
+## 2026-12-28 第 283 轮：Batch155 —— int3 边界修正后露出的 8bff 尾跳 thunk 家族，0x00495FAE/0x004A764C/0x004A7C01/0x004AB1E0 4 个 MATCH（P1 663→667）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x00495FAE` | 11 | /O2 /hotpatch /arch:IA32 | `thunk_495fae_155` | `8bff 558bec 5d e9 rel32` → 0x495D7A（C runtime 例程）；空栈帧尾跳 thunk |
+| `0x004A764C` | 11 | /O2 /hotpatch /arch:IA32 | `thunk_4a764c_155` | 同形 → 0x4A7536（4 参数 CRT 例程） |
+| `0x004A7C01` | 11 | /O2 /hotpatch /arch:IA32 | `thunk_4a7c01_155` | 同形 → 0x4A7B4E（4 参数 CRT 例程） |
+| `0x004AB1E0` | 5 | /O2 /hotpatch /arch:IA32 | `thunk_4ab1e0_155` | `e9 rel32` 纯尾跳 → 0x4AB1F0（x87 fisttp 浮点转 int 辅助） |
+
+- 根因（工具修正，附录 C）：`check_witness.function_extent` 旧逻辑只在「已见 ret」之后才在 `int3` 处停 —— 以 noreturn 调用/尾跳结尾的函数（`call/int3` 或 `jmp/int3`）会把 int3 之后的邻居函数吞进 extent（0x495FAE 127B、0x4A764C 1282B、0x4A7C01 79B、0x4AB1E0 33B 都是这样）。
+- 修正：循环里 `mn = ins['mnemonic']` 之后加 `if mn == 'int3' and va != lo: hi = va; break`。
+- **交叉验证（全量）**：1675 个 call 目标 extent 前后对比仅 12 个变化（0x492121 137→57、0x492580 58→25、0x4927F8 58→28、0x492DC0 47→12、0x49474B 167→86、0x494875 63→13、0x495FAE 127→11、0x49DDF8 133→65、0x49EF20 158→67、0x4A764C 1282→11、0x4A7C01 79→11、0x4AB1E0 33→5）；663 个既有 witness 的 extent 0 个改变（Batch151 的 switch 表尾扩展规则仍生效：0x49BDC0/0x49BE34 在 int3 停止后经表尾规则仍为 116B）。
+- 源模型（`include/Batch155.hpp` + `src/Batch155.cpp`）：`extern "C" void* __cdecl tail_xxxx_155(...); void* __cdecl thunk_xxxx_155(...) { return tail_xxxx_155(...); }`；/MT /O2 /GS- /Oy- /hotpatch /arch:IA32 编译 11B thunk 得 `8bff 558bec 5d e9 rel32`、5B thunk 得 `e9 rel32`。0x4AB1E0 必须写成单行 `void __cdecl thunk_4ab1e0_155(){tail_4ab1f0_155();}`（G3 token/指令比 3/1=3.0，多行写法 7.0 超限）。
+- 回归：P1 667/667；compare 667/667；G1 PASS（535/557/0）；G2 INCOMPLETE 667/1675 = 39.8209%（witness_items 767，witnessless=0）；G3 PASS（667/0）；G4 PASS（files 333，违规 0）；G5 扰动 PASS 667/667（files 333，files_probed 166）；G6 PASS（667 函数 11292 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B163-batch155.json`。
+- 同轮未收入（NO MATCH）：0x00404B90/0x00404BB0/0x0045C9C0（23B and esp,-8 对齐帧，v142 __vectorcall 源 14B 无帧）、0x004415A0（26B vectorcall 差角 atan2 包装）、0x00424000、0x00404970/0x004048F0/0x00404930（atan2f/sqrtf/tanf 包装）、0x004A48AC（sub eax,8 编码差）、0x0049EC39（cookie 解码间接调用包装用 edi 非 esi）、0x0040A1F0（62B 游戏状态标志更新，v142 52B 无帧）、0x004927F8（28B 语义匹配但尾部多 1 字节 cc，U22 工具边界）、0x00494875（13B noreturn thunk，v142 14B 多一个 cc）；另 57 个 ledger 未收录的小 call 目标已逐一枚举并剔除。

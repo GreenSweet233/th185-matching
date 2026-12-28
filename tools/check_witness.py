@@ -542,8 +542,16 @@ def function_extent(label, insns):
         # 遇到「别的函数的 call 目标」就停（但要允许本函数内部的跳转目标）
         if va != lo and va in call_targets and seen_ret and va not in branch_targets:
             break
-        hi = va + ins["size"]
+        # 2026-12-28（附录 C）：int3 是链接器在函数间放的填充，绝不属于函数体。
+        # 旧逻辑只在「已见 ret」之后才在 int3 处停，于是以 noreturn 调用/尾跳结尾的
+        # 函数（call/int3 或 jmp/int3）会把 int3 之后的邻居函数吞进 extent。
+        # 全量对比：12 个 call 目标 extent 缩短（如 0x495FAE 127→11、0x4A764C 1282→11、
+        # 0x4A7C01 79→11、0x4AB1E0 33→5）；663 个既有 witness 的 extent 0 个改变。
         mn = ins["mnemonic"]
+        if mn == "int3" and va != lo:
+            hi = va
+            break
+        hi = va + ins["size"]
         if mn == "jmp" or (mn.startswith("j") and mn != "jmp"):
             if ins["op_str"].startswith("0x"):
                 try:

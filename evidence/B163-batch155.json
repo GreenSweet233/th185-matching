@@ -1,0 +1,68 @@
+{
+  "_comment": "第 283 轮 Batch155：int3 边界修正后露出的 8bff 尾跳 thunk 家族（4 个）的逐字节匹配（P1 663→667）。",
+  "date": "2026-12-28",
+  "round": 283,
+  "batch": "Batch155",
+  "branch": "main",
+  "result": {
+    "new_addresses": 4,
+    "new_bytes": 38,
+    "p1_before": 663,
+    "p1_after": 667,
+    "p1_total": 667,
+    "binary_coverage": "667/1675 = 39.8209%",
+    "compare": "667/667 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x00495FAE",
+      "length": 11,
+      "flags": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "thunk_495fae_155",
+      "notes": "8bff 558bec 5d e9 rel32 -> jmp 0x495D7A. Framed tail-jump thunk (hotpatch)."
+    },
+    {
+      "va": "0x004A764C",
+      "length": 11,
+      "flags": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "thunk_4a764c_155",
+      "notes": "8bff 558bec 5d e9 rel32 -> jmp 0x4A7536."
+    },
+    {
+      "va": "0x004A7C01",
+      "length": 11,
+      "flags": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "thunk_4a7c01_155",
+      "notes": "8bff 558bec 5d e9 rel32 -> jmp 0x4A7B4E."
+    },
+    {
+      "va": "0x004AB1E0",
+      "length": 5,
+      "flags": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "thunk_4ab1e0_155",
+      "notes": "e9 rel32 -> jmp 0x4AB1F0 (x87 fisttp helper). One-line void witness to satisfy G3 token ratio."
+    }
+  ],
+  "key_findings": [
+    "check_witness.function_extent stopped at int3 only after seen_ret; noreturn tail-call functions (call/int3 or jmp/int3) swallowed the following neighbour function. Fix: stop with hi=va when an int3 is reached at va != lo.",
+    "Full cross-check: 12 call_target extents shrink (0x492121 137->57, 0x492580 58->25, 0x4927F8 58->28, 0x492DC0 47->12, 0x49474B 167->86, 0x494875 63->13, 0x495FAE 127->11, 0x49DDF8 133->65, 0x49EF20 158->67, 0x4A764C 1282->11, 0x4A7C01 79->11, 0x4AB1E0 33->5); 0 of 663 existing witness extents change (Batch151 switch-table hi extension still applies to 0x49BDC0/0x49BE34).",
+    "/hotpatch + /arch:IA32 on x86 yields the 8bff (mov edi,edi) hotpatch prologue; /MT /O2 /GS- /Oy- keeps the empty frame push ebp; mov ebp,esp; pop ebp before the tail jmp."
+  ],
+  "tool_fixes": [
+    "tools/check_witness.py function_extent: break at int3 padding (hi=va) regardless of seen_ret.",
+    "tools/check_bytes.py FLAG_OVERRIDES: add the 4 Batch155 addresses with /MT /O2 /GS- /Oy- /hotpatch /arch:IA32."
+  ],
+  "gates": {
+    "P1": "PASS 667/667",
+    "G1": "PASS (definitions 535, instances 557, conflicts 0)",
+    "G2": "INCOMPLETE 667/1675 = 39.8209% (witness_items 767, witnessless 0)",
+    "G3": "PASS (667 functions, 0 failures)",
+    "G4": "PASS (files 333, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 667/667, files 333, files_probed 166; multi-optimization behavior harness not executed)",
+    "G6": "PASS (667 funcs 11292 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "667/667"
+  },
+  "ledger": "ledger/unresolved.md 第 283 轮"
+}
