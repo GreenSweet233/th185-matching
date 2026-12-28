@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-28（第 283 轮 Batch155：P1 667/667；G2 667/1675 = 39.82%；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-28（第 284 轮 Batch156：P1 669/669；G2 669/1675 = 39.94%；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,34 @@
 
 ## 一、一句话现状
 
-**667 个唯一函数地址全部有源码，且 667 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 667 / 1675（39.82%）。**
+**669 个唯一函数地址全部有源码，且 669 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 669 / 1675（39.94%）。**
 
 ```
-P1        667 / 667  = 100%
-compare   667 / 667  OK
+P1        669 / 669  = 100%
+compare   669 / 669  OK
 G1         PASS（535 definitions / 557 instances）
-G3         PASS（667 functions, 0 failures）
+G3         PASS（669 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（667 / 1675 = 39.8209%，witness_items 767，witnessless=0）
+G2         INCOMPLETE（669 / 1675 = 39.9403%，witness_items 769，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 667/667；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：667 函数 11292 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 669/669；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：669 函数 11309 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 284 轮（Batch156，+2 个地址，P1 667 → 669）—— noreturn 调用后的尾部 cc 计入 extent（解 U22）
+
+| 地址 | 长度 | 关键点 |
+|---|---:|---|
+| `0x00490571` | 33 | `push 0x30000; push 0x10000; push 0; call 0x49EEC1; add esp,0xc; test eax,eax; jne; ret; push 7; call 0x490268; cc`：noreturn 初始化失败助手；/O2 /GS- /Oy- |
+| `0x00494875` | 14 | `8bff; push ebp; mov ebp,esp; push [ebp+8]; call 0x49474B; cc`：8bff 序言的 noreturn 尾跳 thunk；/O2 /hotpatch /arch:IA32 |
+
+- 根因（U22，工具修正，附录 C）：MSVC 在 noreturn 调用后于 `.obj` 末尾补 1 字节 `cc`（不可达填充），而目标函数边界止于 `call`；`check_witness.function_extent` 原先既在 `int3` 前停止、又不包含这 1 字节，导致 P1 长度 33 vs 32（0x490571）、14 vs 13（0x494875）。
+- 修正：循环内 `call` 的下一条指令恰为 `int3` 时，令 `hi = ordered[idx+1] + 1` 并 break。全量对比：54 个 call 目标 extent +1，667 个既有 witness extent 0 个改变；P1 667/667 无退化（+2 后 669/669），G3/G6 全 PASS。
+- 源模型：`int __cdecl init_490571_156() { if (helper_49eec1_156(0, 0x10000, 0x30000) != 0) fatal_490268_156(7); return 0; }`（`helper_49eec1_156` 返回 `int`，`fatal_490268_156` 声明 `__declspec(noreturn)`）；`void __cdecl thunk_494875_156(void* p){fail_49474b_156(p);}`（`fail_49474b_156` 声明 `__declspec(noreturn)`）。
+- 回归：P1 669/669；compare 669/669；G1 PASS（535/557/0）；G2 INCOMPLETE 669/1675=39.9403%（witness_items 769，witnessless=0）；G3 PASS（669/0）；G4 PASS（files 335，违规 0）；G5 扰动 PASS 669/669（files 335，files_probed 167）；G6 PASS（669 函数 11309 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B164-batch156.json`；留档：`ledger/unresolved.md` 第 284 轮。
+- 同轮未收入（NO MATCH）：0x00499242/0x00499267（U22 同形 assert-getter 对，37B：v142 的 5 参 noreturn 调用先压 3 个字符串指针再压 0x19f/0，目标按源参数序 `push 0; push 0x19f; push ptr1; push ptr2; push ptr3` 压栈，push 序相反且所有优化级一致）、0x004927F8（29B 语义匹配但本 TU 多了 `push ebp; mov ebp,esp; ... pop ebp` 帧与间接指针调，31B）、0x0040A1F0、0x004A48AC、0x0049EC39、0x00404B90 家族、0x004415A0 仍 NO MATCH；54 个尾部 cc 目标已逐一枚举。
 
 ### 第 283 轮（Batch155，+4 个地址，P1 663 → 667）—— int3 边界修正后露出的 8bff 尾跳 thunk 家族
 

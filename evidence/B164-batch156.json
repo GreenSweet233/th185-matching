@@ -1,0 +1,53 @@
+{
+  "_comment": "第 284 轮 Batch156：noreturn 调用尾部 cc 计入 extent 后解 U22，0x00490571/0x00494875 的逐字节匹配（P1 667→669）。",
+  "date": "2026-12-28",
+  "round": 284,
+  "batch": "Batch156",
+  "branch": "main",
+  "result": {
+    "new_addresses": 2,
+    "new_bytes": 47,
+    "p1_before": 667,
+    "p1_after": 669,
+    "p1_total": 669,
+    "binary_coverage": "669/1675 = 39.9403%",
+    "compare": "669/669 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x00490571",
+      "length": 33,
+      "flags": "/MT /O2 /GS- /Oy-",
+      "function": "init_490571_156",
+      "notes": "if (helper_49eec1(0,0x10000,0x30000)!=0) fatal_490268(7); with noreturn callee and trailing cc."
+    },
+    {
+      "va": "0x00494875",
+      "length": 14,
+      "flags": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+      "function": "thunk_494875_156",
+      "notes": "8bff 558bec ff7508 e8 rel32 cc; framed noreturn tail-thunk to 0x49474B."
+    }
+  ],
+  "key_findings": [
+    "U22: MSVC appends one 0xcc padding byte after a noreturn call in the .obj while the target function boundary ends at the call. Extending function_extent by that single trailing cc unlocks exact byte matching.",
+    "Full cross-check: 54 call_target extents +1; 0 of 667 existing witness extents change; P1 667/667 intact before adding the two new witnesses."
+  ],
+  "tool_fixes": [
+    "tools/check_witness.py function_extent: when a call is immediately followed by int3, set hi = ordered[idx+1] + 1 and break.",
+    "tools/check_bytes.py FLAG_OVERRIDES: add 0x00494875 with /MT /O2 /GS- /Oy- /hotpatch /arch:IA32."
+  ],
+  "gates": {
+    "P1": "PASS 669/669",
+    "G1": "PASS (definitions 535, instances 557, conflicts 0)",
+    "G2": "INCOMPLETE 669/1675 = 39.9403% (witness_items 769, witnessless 0)",
+    "G3": "PASS (669 functions, 0 failures)",
+    "G4": "PASS (files 335, violations 0, inline_asm_allowlisted 1, parse errors 0; clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 669/669, files 335, files_probed 167; multi-optimization behavior harness not executed)",
+    "G6": "PASS (669 funcs 11309 instructions 0 mismatch; 593 vtable targets 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "669/669"
+  },
+  "ledger": "ledger/unresolved.md 第 284 轮"
+}

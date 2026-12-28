@@ -552,6 +552,14 @@ def function_extent(label, insns):
             hi = va
             break
         hi = va + ins["size"]
+        # 2026-12-28 第 284 轮（附录 C）：noreturn 调用后的单个 cc 是 MSVC 在目标里
+        # 留下的不可达尾部填充（同 U22：.obj 末尾多 1 字节 cc，目标函数边界止于 call）。
+        # 当 call 的下一条指令恰是 int3 时把这一字节计入 extent，使这类函数的源模型
+        # 得以逐字节比对。全量交叉验证：54 个 call 目标 extent +1；667 个既有 witness
+        # extent 0 个改变；P1 667/667 无退化。
+        if mn == "call" and idx + 1 < len(ordered) and by_va[ordered[idx + 1]]["mnemonic"] == "int3":
+            hi = ordered[idx + 1] + 1
+            break
         if mn == "jmp" or (mn.startswith("j") and mn != "jmp"):
             if ins["op_str"].startswith("0x"):
                 try:

@@ -3612,3 +3612,20 @@ v142/v143 尝试 94-150B：
 - 回归：P1 667/667；compare 667/667；G1 PASS（535/557/0）；G2 INCOMPLETE 667/1675 = 39.8209%（witness_items 767，witnessless=0）；G3 PASS（667/0）；G4 PASS（files 333，违规 0）；G5 扰动 PASS 667/667（files 333，files_probed 166）；G6 PASS（667 函数 11292 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
 - 证据：`evidence/B163-batch155.json`。
 - 同轮未收入（NO MATCH）：0x00404B90/0x00404BB0/0x0045C9C0（23B and esp,-8 对齐帧，v142 __vectorcall 源 14B 无帧）、0x004415A0（26B vectorcall 差角 atan2 包装）、0x00424000、0x00404970/0x004048F0/0x00404930（atan2f/sqrtf/tanf 包装）、0x004A48AC（sub eax,8 编码差）、0x0049EC39（cookie 解码间接调用包装用 edi 非 esi）、0x0040A1F0（62B 游戏状态标志更新，v142 52B 无帧）、0x004927F8（28B 语义匹配但尾部多 1 字节 cc，U22 工具边界）、0x00494875（13B noreturn thunk，v142 14B 多一个 cc）；另 57 个 ledger 未收录的小 call 目标已逐一枚举并剔除。
+
+---
+
+## 2026-12-28 第 284 轮：Batch156 —— noreturn 调用后的尾部 cc 计入 extent（解 U22），0x00490571/0x00494875 2 个 MATCH（P1 667→669）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x00490571` | 33 | /O2 /GS- /Oy- | `init_490571_156` | `helper_49eec1(0,0x10000,0x30000)!=0` 时调用 noreturn `fatal_490268(7)`，目标尾部 `cc` 计入 extent |
+| `0x00494875` | 14 | /O2 /hotpatch /arch:IA32 | `thunk_494875_156` | `8bff` + 带帧 noreturn 调用 `0x49474B` + 尾部 `cc` |
+
+- 根因（U22）：MSVC 在 noreturn 调用后于 `.obj` 末尾多留 1 字节 `cc`（不可达填充），而目标函数边界止于 `call`；`check_witness.function_extent` 补上第 283 轮的 int3 停止规则后，不包含这 1 字节，P1 长度 33 vs 32 / 14 vs 13。
+- 修正（附录 C）：`check_witness.function_extent` 在 `call` 的下一条指令恰为 `int3` 时令 `hi = ordered[idx+1] + 1` 并 break。
+- **交叉验证（全量）**：54 个 call 目标 extent +1（0x490571 32→33、0x494875 13→14 等）；667 个既有 witness extent 0 个改变；P1 667/667 无退化、加 2 个新 witness 后 669/669。
+- 源模型（`include/Batch156.hpp` + `src/Batch156.cpp`）：`int __cdecl init_490571_156() { if (helper_49eec1_156(0, 0x10000, 0x30000) != 0) fatal_490268_156(7); return 0; }`（`helper_49eec1_156` 返回 `int`，`fatal_490268_156` `__declspec(noreturn)`）；`void __cdecl thunk_494875_156(void* p){fail_49474b_156(p);}`（`fail_49474b_156` `__declspec(noreturn)`）。
+- 回归：P1 669/669；compare 669/669；G1 PASS（535/557/0）；G2 INCOMPLETE 669/1675 = 39.9403%（witness_items 769，witnessless=0）；G3 PASS（669/0）；G4 PASS（files 335，违规 0）；G5 扰动 PASS 669/669（files 335，files_probed 167）；G6 PASS（669 函数 11309 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B164-batch156.json`。
+- 同轮未收入（NO MATCH）：0x00499242/0x00499267（U22 断言访问器对，37B；v142 的 5 参 noreturn 调用先压 3 个字符串指针再压 0x19f/0，目标按源参数序 `push 0; push 0x19f; push ptr1; push ptr2; push ptr3`，所有优化级均相反）、0x004927F8（29B 语义匹配但本 TU 多出 `push ebp; mov ebp,esp; ... pop ebp` 帧，31B）、0x0040A1F0、0x004A48AC、0x0049EC39、0x00404B90 家族、0x004415A0；54 个尾部 cc 目标已逐一枚举。
