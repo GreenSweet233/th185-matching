@@ -3672,6 +3672,15 @@ v142/v143 尝试 94-150B：
 
 ---
 
+## 2026-12-29 第 289 轮：Batch160 后续探针（无新增 MATCH，P1 保持 673/673）
+
+- 对 `0x492290` 同源的 9 个 `8b75e4`（前函数栈帧局部 `mov esi,[ebp-0x1c]`）共享入口 call 目标（`0x49DADA`/`0x49E6F0`/`0x49E74B`/`0x4A23FB`/`0x4A3C45`/`0x4A758C`/`0x4A7F62`/`0x4A91C5`/`0x4A9EAC`）做全量独立复核：前缀均不是跳转目标，且真实 call 目标在 `8b75e4` 之后（前函数内部 `call` 进入）；按 call 目标起 9–12B 建模。
+- 其中 `0x49DADA`（`6a00 e8 rel32 59 c3`，9B）在 `/O1 /GS- /Oy-` 与 `/O2 /hotpatch /arch:IA32` 下可由 `extern "C" void __cdecl callee_161(int); void __cdecl f(){ callee_161(0); }` 逐字节命中；但其 `function_extent` 起点为 `0x49DAD7`（包含 3B 前帧 `8b75e4`），且该 3B 与前函数 `0x49DAB6 mov [ebp-0x1c],esi` 栈帧直接相连，无法用单一 G4-clean 函数体同时解释 12B，按「宁可 unmatched，不可 garbage match」拒绝强行收入。其余 8 个的 9–12B 主体在 v142 常规调用约定下 NO MATCH（`push [ebp+0x10]` 序列在 frameless `/Oy-` 下 MSVC 无法从 `__stdcall/__fastcall` 参数生成）。
+- 另对 `0x49DC7C`/`0x49EDE5`/`0x49F7E1`/`0x49F84C`/`0x49F8A1`/`0x49F8FB`/`0x4A2D9E`/`0x4A3F73`/`0x4A401F` 的 12B `8b4510 ff30 e8 rel32 59 c3` 家族、`0x4925C0`（23B `mov ebp,[esp+8]; push edx; push ecx; push [esp+0x14]` 转发）、`0x4903FE`（15B 间接 `call [0x4AF1A0]; xor eax,eax; ret`）、`0x492DF0`（3B `call eax; ret`）、`0x4A8B01`/`0x4A8B95`（x87 `fld/fstp/fistp`）、`0x4A99B5`（`and eax,0x30000|0x7f; fild`）、`0x4A99CC` 做跨 flags/参数序探针，全部 NO MATCH，未改动任何工具或源码。
+- 结论：上述目标均保留 unwitnessed 状态；P1 673/673 与所有已提交门禁结果不变（无新证据文件）。
+
+---
+
 ## 2026-12-29 第 288 轮：Batch160 —— 0x00492290 状态计数器递减守卫，1 个 MATCH（P1 672→673）
 
 | 地址 | 长度 | flags | 函数（inferred） | 关键点 |
