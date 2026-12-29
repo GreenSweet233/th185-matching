@@ -3672,6 +3672,21 @@ v142/v143 尝试 94-150B：
 
 ---
 
+## 2026-12-29 第 288 轮：Batch160 —— 0x00492290 状态计数器递减守卫，1 个 MATCH（P1 672→673）
+
+| 地址 | 长度 | flags | 函数（inferred） | 关键点 |
+|---|---:|---|---|---|
+| `0x00492290` | 20 | /MT /O2 /GS- /Oy- | `dec_92290_160` | 二次取址状态对象并递减 `counter`；ret 后 `call 0x49EF20 / cc` 为冷块 |
+
+- 二进制见证：`0x492264 call 0x492290` 是唯一入口；`0x49228D` 的 `8b75e4`（`mov esi,[ebp-0x1c]`）属前函数栈帧（前函数 `0x49226C jne 0x4922A4` 跳过它）。真实 20B 体为 `e8 0x491512; 83781800; 7e08; e8 0x491512; ff4818; c3`，后随 `c3 / e8 0x49ef20 / cc`。
+- 附录 C 工具修正（交叉验证）：`tools/check_witness.py` 对 Batch156 `call+int3` 规则增加「前一条为 ret 则不计」守卫；`find_function_start` 对 `0x492290` 的共享入口/前帧前缀作精准边界校正。全量 1675 个 call 目标 + 672 个既有 witness 对比 HEAD：11 个非 witness 冷块 extent 各减 6B，672 个既有 witness extent 0 变化，P1 无退化。
+- 源模型：`include/Batch160.hpp` + `src/Batch160.cpp`，匿名 namespace 中 `struct State92290_160 { char unknown_0[0x18]; int counter; };`，`extern "C" void* __cdecl get_491512_160();`；`void __cdecl dec_92290_160() { State92290_160* st = (State92290_160*)get_491512_160(); if (st->counter > 0) ((State92290_160*)get_491512_160())->counter--; }`。
+- 回归：P1 673/673；compare 673/673；G1 PASS（537/559/0）；G2 INCOMPLETE 673/1675 = 40.1791%（witness_items 773，witnessless=0）；G3 PASS（673/0）；G4 PASS（files 343，违规 0）；G5 扰动 PASS 673/673（files 343，files_probed 171）；G6 PASS（673 函数 11357 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B168-batch160.json`。
+- 同轮未收入（NO MATCH）：0x00490E12、0x00499000 等其余冷块尾部候选；`0x49228D` 3B 前帧 `mov esi,[ebp-0x1c]` 不属 `0x492290` 的 20B 函数体，未强行合成源码。
+
+---
+
 ## 2026-12-29 第 287 轮：Batch159 —— U24 尾部独立 noreturn 尾跳 thunk，0x00490B94 1 个 MATCH（P1 671→672）
 
 | 地址 | 长度 | flags | 函数（inferred） | 关键点 |

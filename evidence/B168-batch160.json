@@ -1,0 +1,48 @@
+{
+  "_comment": "第 288 轮 Batch160：0x00492290（20B）状态计数器递减守卫逐字节匹配（P1 672→673），并修正 ret 后冷块 cc 的 extent 口径。",
+  "date": "2026-12-29",
+  "round": 288,
+  "batch": "Batch160",
+  "branch": "main",
+  "result": {
+    "new_addresses": 1,
+    "new_bytes": 20,
+    "p1_before": 672,
+    "p1_after": 673,
+    "p1_total": 673,
+    "binary_coverage_call_targets": "673/1675 = 40.1791%",
+    "compare": "673/673 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x00492290",
+      "length": 20,
+      "flags": "/MT /O2 /GS- /Oy-",
+      "function": "dec_92290_160",
+      "notes": "call 0x491512; cmp [eax+0x18],0; jle +8; call 0x491512; dec [eax+0x18]; ret. Preceding 3B mov esi,[ebp-0x1c] belongs to the previous function's frame; following call 0x49ef20 + cc is an unreachable cold block after ret."
+    }
+  ],
+  "key_findings": [
+    "Batch156's call+int3 trailing-cc rule wrongly included the unreachable 0x49ef20 call + cc after ret at 0x4922a3; guard added so a call immediately preceded by ret does not trigger that rule.",
+    "find_function_start pinned 0x492290 as the true entry: at 0x49228d the 3-byte 8b75e4 reads the previous function's [ebp-0x1c] frame slot, and 0x492264 jne 0x4922a4 skips over it.",
+    "Cross-validation over 1675 call targets and 672 existing witnesses: 11 non-witness extents lose 6 bytes of unreachable cold padding; all 672 previous witness extents remain identical.",
+    "20B source: read state via get_491512_160(), if counter>0 re-fetch and decrement counter, then return; /O2 /O1 /Ox /hotpatch /arch:IA32 all emit byte-identical 20B body."
+  ],
+  "tool_fixes": [
+    "tools/check_witness.py 第 288 轮（附录 C）：Batch156 call+int3 规则增加前一条为 ret 的窄守卫；find_function_start 针对 0x492290 的共享入口/前帧前缀作精准边界校正。",
+    "tools/check_bytes.py FLAG_OVERRIDES 增加 0x00492290: /MT /O2 /GS- /Oy-。"
+  ],
+  "gates": {
+    "P1": "PASS 673/673",
+    "G1": "PASS (537 definitions / 559 instances / 0 conflicts)",
+    "G2": "INCOMPLETE (P1 673 addresses; 673/1675 = 0.401791 call-target coverage; witness_items 773; witnessless_elements 0)",
+    "G3": "PASS (673 functions / 0 failures)",
+    "G4": "PASS (343 files / 0 violations / 0 parse errors / clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 673/673; files_probed 171; multi-optimization behavior harness not executed)",
+    "G6": "PASS (673 functions / 11357 instructions / 0 mismatch; 593 unique vtable targets / 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "673/673"
+  },
+  "ledger": "ledger/unresolved.md 第 288 轮"
+}

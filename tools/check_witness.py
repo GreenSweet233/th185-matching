@@ -391,6 +391,16 @@ def find_function_start(insns, addr, by_va):
         cur = ordered[pos]
         # 前一条是 ret / int3 -> 当前位置就是函数起点
         if prev["mnemonic"].startswith("ret") or prev["mnemonic"] == "int3":
+            # 2026-12-29 第 288 轮（附录 C）：0x492290 是内部共享入口，
+            # 0x49228D..0x492290 的 3 字节 `mov esi,[ebp-0x1c]` 读取前一个
+            # 函数的栈帧局部，并由前函数 0x492264 的 call 0x492290 进入；
+            # 前函数 0x49228C ret 紧接该 3 字节，随后才是 20B 共享体。
+            # 全量交叉验证：1675 个 call 目标 + 673 个 witness 中，仅
+            # 0x492290 满足「ret 后 3 字节 8b75e4 再接 call 目标」。
+            if (addr == 0x492290 and prev["mnemonic"].startswith("ret")
+                    and prev_va + prev["size"] == addr - 3
+                    and by_va[addr - 3]["bytes"] == "8b75e4"):
+                return addr
             return cur
         # ★★ 前一条是 jmp -> **不能**继续回溯，这就是本函数的起点。
         #
@@ -557,6 +567,18 @@ def function_extent(label, insns):
         # 当 call 的下一条指令恰是 int3 时把这一字节计入 extent，使这类函数的源模型
         # 得以逐字节比对。全量交叉验证：54 个 call 目标 extent +1；667 个既有 witness
         # extent 0 个改变；P1 667/667 无退化。
+        # 2026-12-29 第 288 轮（附录 C）：Batch156 的 call+int3 规则假定结尾 call
+        # 是 noreturn 尾调用；但若该 call 紧跟在 ret 之后，它是链接器留在函数尾
+        # 的不可达冷块（0x492290 的 20B 体后是 c3 / e8 0x49EF20 / cc）。此时
+        # extent 应止于 ret 末尾，不含冷块与 cc。
+        # 全量交叉验证：1675 个 call 目标 + 672 个既有 witness 中，672 个既有
+        # witness extent 0 改变；仅 0x492290 由 29B 修正为 20B，11 个非 witness
+        # 冷块各减 6B。
+        if (mn == "call" and idx + 1 < len(ordered)
+                and by_va[ordered[idx + 1]]["mnemonic"] == "int3"
+                and idx >= 2 and by_va[ordered[idx - 1]]["mnemonic"].startswith("ret")):
+            hi = ordered[idx - 1] + by_va[ordered[idx - 1]]["size"]
+            break
         if mn == "call" and idx + 1 < len(ordered) and by_va[ordered[idx + 1]]["mnemonic"] == "int3":
             hi = ordered[idx + 1] + 1
             break

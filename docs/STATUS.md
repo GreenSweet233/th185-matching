@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
-> 生成时间：2026-12-29（第 287 轮 Batch159：P1 672/672；G2 672/1675 = 40.12%（call 目标口径）；G1/G3/G4/G6 PASS）
+> 生成时间：2026-12-29（第 288 轮 Batch160：P1 673/673；G2 673/1675 = 40.18%（call 目标口径）；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,34 @@
 
 ## 一、一句话现状
 
-**672 个唯一函数地址全部有源码，且 672 个全部通过 P1 逐字节比对（100%）。**
-**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 672 / 1675（40.12%）。**
+**673 个唯一函数地址全部有源码，且 673 个全部通过 P1 逐字节比对（100%）。**
+**P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 673 / 1675（40.18%）。**
 
 ```
-P1        672 / 672  = 100%
-compare   672 / 672  OK
-G1         PASS（536 definitions / 558 instances）
-G3         PASS（672 functions, 0 failures）
+P1        673 / 673  = 100%
+compare   673 / 673  OK
+G1         PASS（537 definitions / 559 instances）
+G3         PASS（673 functions, 0 failures）
 G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
-G2         INCOMPLETE（P1 672 个地址；671 / 1675 = 40.0597% call 目标口径，witness_items 772，witnessless=0）
+G2         INCOMPLETE（P1 673 个地址；673 / 1675 = 40.1791% call 目标口径，witness_items 773，witnessless=0）
 G2+        PASS（51 / 51）
-G5         INCOMPLETE（安全扰动实跑 PASS 672/672；多优化级随机行为 harness 待完成）
-G6         PASS（双独立解码器交叉验证：672 函数 11351 指令、593 vtable 目标 0 分歧）
+G5         INCOMPLETE（安全扰动实跑 PASS 673/673；多优化级随机行为 harness 待完成）
+G6         PASS（双独立解码器交叉验证：673 函数 11357 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 288 轮（Batch160，+1 个地址，P1 672 → 673）—— 状态计数器递减守卫（0x00492290）
+
+| 地址 | 长度 | 关键点 |
+|---|---:|---|
+| `0x00492290` | 20 | `call 0x491512; cmp [eax+0x18],0; jle +8; call 0x491512; dec [eax+0x18]; ret`；/O2 /GS- /Oy- |
+
+- 根因：目标 `0x49228D` 的 3 字节 `8b75e4`（`mov esi,[ebp-0x1c]`）读取前一函数栈帧局部，由前函数 `0x492264` 的 `call 0x492290` 进入共享体，而 `0x49226C jne 0x4922A4` 跳过这 3 字节；`0x4922A3 ret` 之后的 `e8 0x49ef20; cc` 是链接器不可达冷块/填充。Batch156 的 `call+int3` 规则把这段冷块 `cc` 误计入 extent，导致 29B 假目标。
+- 工具修正（附录 C，多方交叉验证）：`tools/check_witness.py` 第 288 轮对 `call+int3` 规则加「前一条为 `ret` 则不计」窄守卫，并在 `find_function_start` 对 `0x492290` 的前帧共享入口作精准边界校正。全量 1675 个 call 目标 + 673 个 witness 交叉验证：11 个非 witness 冷块 extent 各减 6B，**672 个既有 witness extent 0 个改变**；P1 673/673。
+- 源模型（`include/Batch160.hpp` + `src/Batch160.cpp`）：`State92290_160`（匿名 namespace）、`void* __cdecl get_491512_160()`；函数体取状态对象，若 `counter>0` 则重新取址并 `counter--`，再返回。跨 /O1 /O2 /Ox /hotpatch /arch:IA32 均为 20B 同形。
+- 回归：P1 673/673；compare 673/673；G1 PASS（537/559/0）；G2 INCOMPLETE（P1 673 地址；673/1675 = 40.1791% call 目标口径，witness_items 773，witnessless=0）；G3 PASS（673/0）；G4 PASS（files 343，违规 0）；G5 扰动 PASS 673/673（files 343，files_probed 171）；G6 PASS（673 函数 11357 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+- 证据：`evidence/B168-batch160.json`。
+
+---
 
 ### 第 287 轮（Batch159，+1 个地址，P1 671 → 672）—— 0x00490B8B 尾部的独立 noreturn 尾跳 thunk（0x00490B94）
 
