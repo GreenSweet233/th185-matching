@@ -3672,6 +3672,14 @@ v142/v143 尝试 94-150B：
 
 ---
 
+## 2026-12-29 第 290 轮：第 289 轮短目标结论复核与热点调用目标探针（无新增 MATCH，P1 保持 673/673）
+
+- 按热度与形状交叉复核 1003 个未见证 call 目标： hottest 51 个中，只有 `0x440090`/`0x4400C0`/`0x4400E0`（18B，U7 `push ebp; mov ebp,esp` 带帧尾转发，231+125+125 调用方）为短目标；与已匹配的 `0x004400B0`（14B 同形无帧尾转发）确认为两类函数，现有 v142 常规 `__fastcall/__thiscall` 与 `__declspec(noreturn)` 声明均生成 `8b8190550000 8b400c ff700c e8 ... cc`（无帧 18B）或 `558bec8b4508...`（带帧 17B），无法得到目标 `558bec 8b8990550000 8b490c 5d e9 rel32`。
+- 新增逐形状探针（全部 NO MATCH，未改动工具/源码）：`0x434180`（17B 全局指针 +0x78 自增 8；v142 生成 8B 无帧 `a1 ... 83407808 c3`）、`0x4111D0`（23B 全局 +0x2000 位或）、`0x40A150`（48B 查表双共享尾 `8be5 5d c20400`，v142 46B 合并尾或 52B 双尾）、`0x402890`/`0x402910`（56/64B `fninit; call 0x402800; cvtdq2pd/addsd/fld`，x87 `wait/fninit` 与 SSE 转换顺序在 v142 中不可同时复现）、`0x405AD0`/`0x405A90`（64B 未用 `push esi`）、`0x47FD20`（39B 栈上 double + `fsincos`，非 `ZUN_ASM_SINCOSMUL` 形状）、`0x4A99B5`/`0x4A99CC`（x87 `fild`/`fld` 参数残留）、`0x4925C0`（23B `mov ebp,[esp+8]; push edx; push ecx; push [esp+0x14]` 转发，跨 `__cdecl/__stdcall/__fastcall` 参数序 NO MATCH）。
+- 这些结论与历史 U7 / `inline-asm-finit-conflict-proposal.md` 等记录一致；拒绝 dummy/pad 或工具口径放宽。P1 673/673 不变，所有已提交门禁结果不变。
+
+---
+
 ## 2026-12-29 第 289 轮：Batch160 后续探针（无新增 MATCH，P1 保持 673/673）
 
 - 对 `0x492290` 同源的 9 个 `8b75e4`（前函数栈帧局部 `mov esi,[ebp-0x1c]`）共享入口 call 目标（`0x49DADA`/`0x49E6F0`/`0x49E74B`/`0x4A23FB`/`0x4A3C45`/`0x4A758C`/`0x4A7F62`/`0x4A91C5`/`0x4A9EAC`）做全量独立复核：前缀均不是跳转目标，且真实 call 目标在 `8b75e4` 之后（前函数内部 `call` 进入）；按 call 目标起 9–12B 建模。
