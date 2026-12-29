@@ -3777,3 +3777,11 @@ v142/v143 尝试 94-150B：
 - **回归验证**：对 Round 22 已通过的 188 个 wrapper 用同一口径复测，**188/188 PASS**，无退化；新增 17 个 PASS，合计 **205/674 PASS**。
 - **仍不通过（如实记录）**：`LINK_FAIL_Od` 368（缺外部全局/函数定义）、`RUNFAIL_Od` 25 + `RUNFAIL_O2` 2（随机指针/空链表头触发 ASan access-violation 或 memcpy 重叠）、`MISMATCH` 3（`0x00417640` TreeList::append、`0x00498E16` InitObj117::init、`0x0049F117` set_node117，均因随机指针/空链表穿过未定义输入路径导致三级分歧）、`COMPILE_FAIL_Od` 8。G5 **仍为 INCOMPLETE**，未冒充 PASS。
 - 证据：`evidence/G5-behavior-r22.json`（`all3_equal 205`、`coverage 205/674`、`mismatch_addresses` 3 项）、`dashboard/metrics.json` `_g5_behavior_probe`；脚本 `build/_r23_g5_bufonly.py`、`build/_r23_g5_retptr.py`、`build/_r23_g5_retptr_passes.py`。未改源码/工具链，P1 674/674 不变。
+---
+
+## 2026-12-29 第 298 轮：Batch162 新增 1 个 fsincos 双输出指针 MATCH（P1 674→675）
+
+- `0x0047FD20`（39B，v142 `/MT /O2 /GS- /Oy-`）：`mov [ebp-8],edx; mov [ebp-4],ecx; mov eax,[ebp-4]; fld [ebp+8]; fsincos; fmul [ebp+0xc]; fstp [eax]; fmul [ebp+0xc]; mov eax,[ebp-8]; fstp [eax]; mov esp,ebp; pop ebp; ret 8`。16 条指令与 TH16 `th16/src/ZunAsm.h` 的 `ZUN_ASM_SINCOSMUL_PTRS` 宏逐指令同源。
+- 发现：扫描 1002 个未见证 call 目标的 `d9fb`（fsincos）指令 → 8 个目标，其中 0x0047FD20 是唯一短独立目标（39B，调用方 0x47BC10）；写 `PolarDst2::scale`（thiscall，`this` 作为 float* out_x，首栈参 out_y）。探针验证：宏放入 `include/ZunAsm185.hpp` 规范形后 v142 `/O2 /GS- /Oy-` 得 39B 逐字节相等，/O1 36B、hotpatch 41B/38B 不匹配。
+- 工具修正（附录 C 修正 8，AGENTS.md 已记录）：`include/ZunAsm185.hpp` 追加第三个 ZUN 宏 `ZUN_ASM_SINCOSMUL_PTRS`；`tools/check_style.py` 的 `INLINE_ASM_HEADER_CANONICAL` 同步追加其规范形（仍要求整文件逐字符一致）。G4 inline_asm allowlisted 1→2。
+- 回归：P1 675/675；compare 675/675；G1 PASS（538/560/0）；G2 INCOMPLETE（674/1675 = 40.2388% call 目标口径，witness_items 775，witnessless 0）；G3 PASS（675/0，0x47FD20 ratio 1.12）；G4 PASS（files 347，violations 0，parse errors 0）；G5 扰动 PASS 675/675（files 347，files_probed 173）；G6 PASS（675 函数 11408 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。证据 `evidence/B170-batch162.json`。

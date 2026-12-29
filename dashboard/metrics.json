@@ -1,6 +1,6 @@
 {
   "_comment": "AGENTS.md §11 仪表盘。人类唯一审查对象。禁止粉饰。",
-  "updated_at": "2026-12-29T14:55:00",
+  "updated_at": "2026-12-29T18:50:00",
   "phase": "bootstrap",
   "gates_implemented": {
     "G1": true,
@@ -18,10 +18,10 @@
   "cross_run_consensus": null,
   "unresolved_count": 0,
   "coverage": {
-    "matched": 673,
+    "matched": 674,
     "total": 1675,
-    "ratio": 0.401791,
-    "_definition": "G2 call_target 覆盖：673/1675；P1 字节匹配 674/674（含非 call_target 的 0x00490B94 独立尾跳 thunk）"
+    "ratio": 0.402388,
+    "_definition": "G2 call_target 覆盖：674/1675；P1 字节匹配 675/675（含非 call_target 的 0x00490B94 独立尾跳 thunk）"
   },
   "_null_means": "null = 该指标尚未测得（对应门槛脚本未实现）。禁止填 0 冒充「无问题」。",
   "_notes": {
@@ -29,22 +29,22 @@
     "witnessless_elements": "G2 实测值。0 表示当前源码的见证声明全部命中；不表示二进制已被完全解释（见 reverse_coverage）",
     "G6": "2026-12-27 修正：RTTI/.pdata 经实测在目标二进制中不存在 → NOT_APPLICABLE；函数边界与 vtable 槽目标改为 capstone 与 llvm-objdump 双独立解码器交叉验证；源码 50 个字面量全部命中 .rdata。",
     "G5": "INCOMPLETE（Round 22 / 第296轮）：扰动 PASS 674/674，files_probed 172；多优化级随机输入行为 harness 扩展至 611 个独立 TU wrapper，其中 205 个 ASan /Od /O2 /Os 三级输出哈希一致（205/674），仍非全量，故 G5 保持 INCOMPLETE。",
-    "byte_match": "P1 口径：674/674 唯一函数地址全部逐字节 MATCH，0 DIFF。",
-    "G4": "PASS：violations 0；inline_asm allowlisted 1；parse errors 0；clang-format UNAVAILABLE。",
-    "G3": "PASS：674 函数 0 失败（第 291 轮 Batch161 实测）。"
+    "byte_match": "P1 口径：675/675 唯一函数地址全部逐字节 MATCH，0 DIFF。",
+    "G4": "PASS：violations 0；inline_asm allowlisted 2；parse errors 0；clang-format UNAVAILABLE。",
+    "G3": "PASS：675 函数 0 失败（第 298 轮 Batch162 实测）。"
   },
   "_g1_last_run": {
     "failures": 0,
-    "definitions_checked": 537
+    "definitions_checked": 538
   },
   "_g2_last_run": {
     "status": "INCOMPLETE",
     "instruction_count": 203941,
     "binary_call_targets": 1675,
-    "witness_items": 774,
-    "function_coverage": 0.401791,
-    "matched_functions": 673,
-    "p1_matched_functions": 674,
+    "witness_items": 775,
+    "function_coverage": 0.402388,
+    "matched_functions": 674,
+    "p1_matched_functions": 675,
     "p1_non_call_target": [
       "0x00490B94"
     ],
@@ -52,13 +52,13 @@
   },
   "_g4_last_run": {
     "status": "PASS",
-    "files_checked": 345,
+    "files_checked": 347,
     "violations": 0,
     "clang_format_available": false
   },
   "_g3_last_run": {
     "status": "PASS",
-    "functions": 674,
+    "functions": 675,
     "failures": 0
   },
   "_g6_last_run": {
@@ -69,7 +69,7 @@
   },
   "_g5_last_run": {
     "status": "INCOMPLETE",
-    "files_probed": 172,
+    "files_probed": 173,
     "not_executed": 1,
     "blockers": 0
   },
@@ -82,8 +82,8 @@
   },
   "byte_match": {
     "status": "PASS",
-    "matched": 674,
-    "verified": 674,
+    "matched": 675,
+    "verified": 675,
     "_note": "只覆盖能单独编译验证的函数；其余仍只有静态门槛"
   },
   "batch4": {
@@ -364,5 +364,24 @@
     "evidence": "evidence/G5-behavior-r22.json",
     "_note": "611 个独立 TU wrapper 编译并运行同组 6 trial 随机输入；Round 23 修正返回指针哈希口径并复测既有 188 个 PASS 无退化，205 个三优化级哈希一致(205/674)，非全量 PASS，G5 保持 INCOMPLETE。",
     "wrappers_tested": 610
+  },
+  "batch162": {
+    "_date": "2026-12-29",
+    "added": 1,
+    "added_passed": 1,
+    "added_failed": 0,
+    "files": [
+      "src/Batch162.cpp",
+      "include/Batch162.hpp"
+    ],
+    "before": {
+      "targets": 674,
+      "matched": 674
+    },
+    "after": {
+      "targets": 675,
+      "matched": 675
+    },
+    "_note": "0x0047FD20 双输出指针极坐标缩放（39B，v142 /MT /O2 /GS- /Oy-，ZUN_ASM_SINCOSMUL_PTRS fsincos 宏）；G4 inline_asm 豁免追加第三个 ZUN 宏（附录 C 修正 8）。"
   }
 }

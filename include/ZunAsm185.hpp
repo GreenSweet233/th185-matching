@@ -34,3 +34,19 @@
 
 // dst->x = radius * cosf(angle); dst->y = radius * sinf(angle).
 #define ZUN_ASM_SINCOSMUL(dst, angle, radius) ZUN_ASM_SINCOSMUL_XY(dst, angle, radius, radius)
+
+// *x = radius * cosf(angle); *y = radius * sinf(angle).
+// The same with the two results going through separate f32* variables.
+// ZUN's TH16 source has this third macro (ZunAsm.h ZUN_ASM_SINCOSMUL_PTRS);
+// the 39-byte 0x0047FD20 target executes the identical instruction sequence.
+#define ZUN_ASM_SINCOSMUL_PTRS(x, y, angle, radius) \
+    __asm { \
+        __asm mov eax, x \
+        __asm fld angle \
+        __asm fsincos \
+        __asm fmul radius \
+        __asm fstp dword ptr [eax] \
+        __asm fmul radius \
+        __asm mov eax, y \
+        __asm fstp dword ptr [eax] \
+    }

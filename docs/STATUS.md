@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
- > 生成时间：2026-12-29（第 291 轮 Batch161：P1 674/674；G2 673/1675 = 40.1791%（call 目标口径；P1 674/674）；G1/G3/G4/G6 PASS）
+ > 生成时间：2026-12-29（第 298 轮 Batch162：P1 675/675；G2 674/1675 = 40.2388%（call 目标口径；P1 675/675）；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,34 @@
 
 ## 一、一句话现状
 
- **674 个唯一函数地址全部有源码，且 674 个全部通过 P1 逐字节比对（100%）。**
- **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 673 / 1675（40.1791%）；P1 字节匹配 674/674。**
+ **675 个唯一函数地址全部有源码，且 675 个全部通过 P1 逐字节比对（100%）。**
+ **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 675/675。**
 
 ```
- P1        674 / 674  = 100%
- compare   674 / 674  OK
- G1         PASS（537 definitions / 559 instances）
- G3         PASS（674 functions, 0 failures）
- G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
- G2         INCOMPLETE（P1 674 个地址；673 / 1675 = 40.1791% call 目标口径（P1 674/674，含非 call_target 0x00490B94），witness_items 774，witnessless=0）
+ P1        675 / 675  = 100%
+ compare   675 / 675  OK
+ G1         PASS（538 definitions / 560 instances）
+ G3         PASS（675 functions, 0 failures）
+ G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 2；parse errors 0；clang-format UNAVAILABLE）
+ G2         INCOMPLETE（P1 675 个地址；674 / 1675 = 40.2388% call 目标口径（P1 675/675，含非 call_target 0x00490B94），witness_items 775，witnessless=0）
  G2+        PASS（51 / 51）
- G5         INCOMPLETE（安全扰动实跑 PASS 674/674；多优化级随机行为 harness 待完成）
- G6         PASS（双独立解码器交叉验证：674 函数 11392 指令、593 vtable 目标 0 分歧）
+ G5         INCOMPLETE（安全扰动实跑 PASS 675/675；多优化级随机行为 harness 部分 205/674）
+ G6         PASS（双独立解码器交叉验证：675 函数 11408 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 298 轮（Batch162，+1 个地址，P1 674 → 675）—— 双输出指针 fsincos 极坐标缩放（0x0047FD20）
+
+| 地址 | 长度 | 关键点 |
+|---|---:|---|
+| `0x0047FD20` | 39 | `mov [ebp-8],edx; mov [ebp-4],ecx; ... fld [ebp+8]; fsincos; fmul [ebp+0xc]; fstp [eax]; fmul [ebp+0xc]; mov eax,[ebp-8]; fstp [eax]; ret 8`；v142 `/MT /O2 /GS- /Oy-`，ZUN_ASM_SINCOSMUL_PTRS |
+
+根因：扫描 1002 个未见证 call 目标的 `d9fb`（fsincos）指令，0x47FD20 是唯一短独立目标（39B，调用方 0x47BC10）；其 16 条指令序列与 TH16 `ZunAsm.h` 的 `ZUN_ASM_SINCOSMUL_PTRS` 宏逐指令同源。
+
+实现：`include/Batch162.hpp` + `src/Batch162.cpp` 的 `PolarDst2::scale`（thiscall，`this` 指向 out_x 作为 float*，第二输出指针为第一个栈参数），使用 `ZUN_ASM_SINCOSMUL_PTRS`。为让该宏可用，`include/ZunAsm185.hpp` 追加第三个 ZUN 宏，`tools/check_style.py` 的 `INLINE_ASM_HEADER_CANONICAL` 同步追加其规范形（附录 C 修正 8，AGENTS.md 已记录）。
+
+回归：P1 675/675；compare 675/675；G1 PASS（538/560/0）；G2 INCOMPLETE（674/1675 = 40.2388% call 目标口径，witness_items 775，witnessless 0）；G3 PASS（675/0）；G4 PASS（files 347，违规 0，inline_asm allowlisted 2，parse errors 0）；G5 扰动 PASS 675/675（files 347，files_probed 173）；G6 PASS（675 函数 11408 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。证据 `evidence/B170-batch162.json`；`ledger/unresolved.md` 第 298 轮。
+
+---
 
 ### 第 291 轮（Batch161，+1 个地址，P1 673 → 674）—— 与 0x00470FD0 逐字节相同的行尾跳过函数（0x0046FAE0）
 

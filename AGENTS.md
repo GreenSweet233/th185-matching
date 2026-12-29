@@ -456,7 +456,7 @@ git config core.hooksPath tools/hooks
 
 ### 2026-12-27 规则/工具修正：G4 `inline_asm` 的唯一窄豁免（附录 C 授权）
 
-- **改了什么**：`tools/check_style.py` 的 `inline_asm` 黑名单只对 `include/ZunAsm185.hpp` 开放唯一豁免；该文件去注释、去 `#pragma once` 与续行符后必须逐字符等于固定的 `ZUN_ASM_SINCOSMUL_XY` / `ZUN_ASM_SINCOSMUL` 两个宏定义，否则仍判 FAIL。其他文件或任何额外 `__asm` 均不受影响。豁免计数以 `inline_asm_allowlisted` 字段输出，保持可审计。
+- **改了什么**：`tools/check_style.py` 的 `inline_asm` 黑名单只对 `include/ZunAsm185.hpp` 开放唯一豁免；该文件去注释、去 `#pragma once` 与续行符后必须逐字符等于固定的 `ZUN_ASM_SINCOSMUL_XY` / `ZUN_ASM_SINCOSMUL` 两个宏定义（2026-12-29 追加第三个 `ZUN_ASM_SINCOSMUL_PTRS`，见修正 8），否则仍判 FAIL。其他文件或任何额外 `__asm` 均不受影响。豁免计数以 `inline_asm_allowlisted` 字段输出，保持可审计。
 - **为什么**：TH185 有 19 个极坐标函数的目标机器码直接含 x87 `fsincos`（`d9 fb`）；MSVC C++ 前端在 v141/v142/v143 与 60 种选项中从不合成该指令（`evidence/P9-fsincos-definitive.json`）。同工作区的 TH16 完成版仓库保留 ZUN 自己的内联汇编宏（`th16/src/ZunAsm.h` 的 `ZUN_ASM_SINCOSMUL`，被 `AnmPrimitives.cpp` / `Enemy.cpp` 等调用），证明原版源码确实使用这段内联 asm，而不是纯 C++。
 - **交叉验证证据（两种独立来源一致）**：
   1. 目标二进制反汇编：17 个二参函数（`ret 8`）+ 2 个三参函数（`ret 0xC`）共享 `fld [ebp+8] / fsincos / fmul ... / fstp` 形状（`evidence/shapes-fsincos-and-cookie.json`）；
@@ -505,3 +505,10 @@ git config core.hooksPath tools/hooks
 - **为什么**：Batch132 新增 `<intrin.h>/<string.h>/<wchar.h>` 后，旧的 `_collect_lits()` 把系统头文件里的 IntegerLiteral 偏移（相对头文件字节）直接应用到 .cpp 字节串，把标识符 `sub_4a903d_132` 破坏成 `sub_4a903d_g5_lit_032`，导致扰动后 `0x004A90B9` COMPILE_ERROR（P1 589/590 FAIL）。
 - **交叉验证**：修正后 `tools/g5_perturb.py` 实跑扰动 P1 590/590 PASS；literal_constexpr 1389→1388（仅去除了那个头文件误收的字面量），local_renames=357、files=267 不变；全量 `tools/check_stability.py` 的扰动项 PASS，G5 仍因「多优化级随机输入 harness」未完成而如实保持 INCOMPLETE。
 - **留档**：`ledger/unresolved.md` 第 256 轮 + `evidence/B135-batch132.json`。
+
+### 2026-12-29 规则/工具修正 8：G4 `inline_asm` 豁免追加 TH16 第三个 ZUN 宏 `ZUN_ASM_SINCOSMUL_PTRS`（附录 C 授权）
+
+- **改了什么**：`include/ZunAsm185.hpp` 追加 TH16 `ZunAsm.h` 中同源的第三个宏 `ZUN_ASM_SINCOSMUL_PTRS(x, y, angle, radius)`（*x=cos(angle)*radius, *y=sin(angle)*radius，两输出走两个 f32* 变量）；`tools/check_style.py` 的 `INLINE_ASM_HEADER_CANONICAL` 同步追加该宏的规范形，仍要求整文件去注释后逐字符一致，其他文件或任何额外 `__asm` 仍 FAIL。
+- **为什么**：扫描未见证 call 目标的 `d9fb`（fsincos）指令发现 0x0047FD20（39B，v142 `/MT /O2 /GS- /Oy-`）的 16 条指令序列与 TH16 `ZunAsm.h` 第 64-74 行的 `ZUN_ASM_SINCOSMUL_PTRS` 宏逐指令同源（`mov eax,x / fld angle / fsincos / fmul radius / fstp [eax] / fmul radius / mov eax,y / fstp [eax]`）。这就是原版 19 个 fsincos 函数之外的第二个宏实例。
+- **交叉验证（两种独立来源一致）**：1) 目标二进制反汇编 0x0047FD20 与 TH16 同源源码宏指令序列逐条一致；2) 本仓库探针：宏加入规范形后该 39B 函数在 v142 `/MT /O2 /GS- /Oy-` 下逐字节 PASS（`evidence/B170-batch162.json`）。全量回归：P1 674→675；G1 538/560/0 PASS；G3 675/0 PASS（0x47FD20 计数：16 instr, 0 loop, 0 branch, ratio 1.12）；G4 347 files, violations 0, inline_asm allowlisted 2, parse errors 0；G6 675 函数 11408 指令 0 分歧；G5 扰动 PASS 675/675。
+- **留档**：`ledger/unresolved.md` 第 298 轮 + `evidence/B170-batch162.json`。

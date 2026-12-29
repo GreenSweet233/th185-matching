@@ -115,6 +115,10 @@ INLINE_ASM_HEADER_CANONICAL = (
     "__asm fstp dword ptr [eax] __asm fmul radius_y __asm fstp dword ptr [eax+4] } "
     "#define ZUN_ASM_SINCOSMUL(dst, angle, radius) "
     "ZUN_ASM_SINCOSMUL_XY(dst, angle, radius, radius)"
+    " #define ZUN_ASM_SINCOSMUL_PTRS(x, y, angle, radius) "
+    "__asm { __asm mov eax, x __asm fld angle __asm fsincos __asm fmul radius "
+    "__asm fstp dword ptr [eax] __asm fmul radius __asm mov eax, y "
+    "__asm fstp dword ptr [eax] }"
 )
 
 

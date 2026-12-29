@@ -1,0 +1,49 @@
+{
+  "_comment": "第 298 轮 Batch162：0x0047FD20（39B，v142 /MT /O2 /GS- /Oy-）双输出指针极坐标缩放（ZUN_ASM_SINCOSMUL_PTRS，fsincos）。该函数与 TH16 ZunAsm.h 的 ZUN_ASM_SINCOSMUL_PTRS 宏逐指令同源；G4 inline_asm 豁免追加第三个宏（附录 C 修正 8）。P1 674→675。",
+  "date": "2026-12-29",
+  "round": 298,
+  "batch": "Batch162",
+  "branch": "main",
+  "result": {
+    "new_addresses": 1,
+    "new_bytes": 39,
+    "p1_before": 674,
+    "p1_after": 675,
+    "p1_total": 675,
+    "binary_coverage_call_targets": "674/1675 = 40.2388%",
+    "compare": "675/675 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x0047FD20",
+      "length": 39,
+      "flags": "/MT /O2 /GS- /Oy-",
+      "compiler": "v142",
+      "function": "PolarDst2::scale",
+      "notes": "16 instr fsincos with two pointer outputs: mov [ebp-8],edx; mov [ebp-4],ecx; mov eax,[ebp-4]; fld [ebp+8]; fsincos; fmul [ebp+0xc]; fstp [eax]; fmul [ebp+0xc]; mov eax,[ebp-8]; fstp [eax]; mov esp,ebp; pop ebp; ret 8. Matches TH16 ZunAsm.h ZUN_ASM_SINCOSMUL_PTRS instruction for instruction."
+    }
+  ],
+  "key_findings": [
+    "Scan of all 1002 unwitnessed call targets for d9fb (fsincos) found 8 targets; 0x0047FD20 is the only short standalone one (39B, caller 0x47BC10).",
+    "TH16 source th16/src/ZunAsm.h has a third macro ZUN_ASM_SINCOSMUL_PTRS (x,y,angle,radius) that expands exactly to the target instruction sequence.",
+    "Probe: with the macro in include/ZunAsm185.hpp canonical form, the 39B function matches byte-for-byte at v142 /MT /O2 /GS- /Oy-; other flags give 36B/41B/38B."
+  ],
+  "tool_fixes": [
+    "include/ZunAsm185.hpp: appended ZUN_ASM_SINCOSMUL_PTRS macro (third ZUN macro, TH16 ZunAsm.h source).",
+    "tools/check_style.py: INLINE_ASM_HEADER_CANONICAL appended the canonical form of ZUN_ASM_SINCOSMUL_PTRS (appendix C correction 8).",
+    "AGENTS.md: recorded appendix C correction 8."
+  ],
+  "gates": {
+    "P1": "PASS 675/675",
+    "G1": "PASS (538 definitions / 560 instances / 0 conflicts)",
+    "G2": "INCOMPLETE (674/1675 = 40.2388% call-target coverage; witness_items 775; witnessless 0; P1 675/675 incl. non-call-target 0x00490B94)",
+    "G3": "PASS (675 functions / 0 failures)",
+    "G4": "PASS (347 files / 0 violations / inline_asm allowlisted 2 / 0 parse errors / clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 675/675; files_probed 173; multi-optimization behavior harness partial 205/674)",
+    "G6": "PASS (675 functions / 11408 instructions / 0 mismatch; 593 unique vtable targets / 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "675/675"
+  },
+  "ledger": "ledger/unresolved.md 第 298 轮"
+}
