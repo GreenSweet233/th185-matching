@@ -20,7 +20,7 @@
  G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 2；parse errors 0；clang-format UNAVAILABLE）
  G2         INCOMPLETE（P1 675 个地址；674 / 1675 = 40.2388% call 目标口径（P1 675/675，含非 call_target 0x00490B94），witness_items 775，witnessless=0）
  G2+        PASS（51 / 51）
- G5         INCOMPLETE（安全扰动实跑 PASS 675/675；多优化级随机行为 harness 部分 205/674）
+ G5         INCOMPLETE（安全扰动实跑 PASS 675/675；多优化级随机行为 harness 部分 263/674）
  G6         PASS（双独立解码器交叉验证：675 函数 11408 指令、593 vtable 目标 0 分歧）
 ```
 

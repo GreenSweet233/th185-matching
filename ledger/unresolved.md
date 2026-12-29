@@ -3785,3 +3785,13 @@ v142/v143 尝试 94-150B：
 - 发现：扫描 1002 个未见证 call 目标的 `d9fb`（fsincos）指令 → 8 个目标，其中 0x0047FD20 是唯一短独立目标（39B，调用方 0x47BC10）；写 `PolarDst2::scale`（thiscall，`this` 作为 float* out_x，首栈参 out_y）。探针验证：宏放入 `include/ZunAsm185.hpp` 规范形后 v142 `/O2 /GS- /Oy-` 得 39B 逐字节相等，/O1 36B、hotpatch 41B/38B 不匹配。
 - 工具修正（附录 C 修正 8，AGENTS.md 已记录）：`include/ZunAsm185.hpp` 追加第三个 ZUN 宏 `ZUN_ASM_SINCOSMUL_PTRS`；`tools/check_style.py` 的 `INLINE_ASM_HEADER_CANONICAL` 同步追加其规范形（仍要求整文件逐字符一致）。G4 inline_asm allowlisted 1→2。
 - 回归：P1 675/675；compare 675/675；G1 PASS（538/560/0）；G2 INCOMPLETE（674/1675 = 40.2388% call 目标口径，witness_items 775，witnessless 0）；G3 PASS（675/0，0x47FD20 ratio 1.12）；G4 PASS（files 347，violations 0，parse errors 0）；G5 扰动 PASS 675/675（files 347，files_probed 173）；G6 PASS（675 函数 11408 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。证据 `evidence/B170-batch162.json`。
+
+---
+
+## 2026-12-29 第 299 轮：G5 行为 harness 对 368 个 LINK_FAIL wrapper 追加 /FORCE:UNRESOLVED 链接（+58 PASS，合计 263/674，G5 仍 INCOMPLETE）
+
+- **方法**：Round 23 的 611 个独立 TU wrapper 中 368 个因缺外部全局/函数定义在 link 阶段失败（LINK_FAIL_Od）。本轮用 `link.exe /nologo /DEBUG /FORCE:UNRESOLVED` 强制链接（未解析 import 由链接器以 0 地址桩填充），三级 /Od /O2 /Os、/MD /fsanitize=address、同一 6 组随机输入、g5_ret_hash 指针溯源哈希口径与 Round 23 相同。脚本 `build/_r26_force_run.py`，结果 `build/_harness_all/_hash_r26_force.json`。
+- **结果**：368 个中 **58 个 PASS**（三级哈希一致且无 ASan 报告）；`RUNFAIL_Od` 306、`RUNFAIL_Os` 3、`RUNFAIL_O2` 1。与既有 205 个 PASS 合并后 **263 / 674 PASS**（`status_breakdown`: PASS 263, MISMATCH 3, RUNFAIL_Od 331, RUNFAIL_Os 3, RUNFAIL_O2 3, COMPILE_FAIL_Od 8；合计 611）。
+- **诚实边界**：强制链接把未解析外部符号解析为 0 地址桩，因此这些 PASS 只能说明「6 组输入下未走到未解析调用，且三级行为一致」，**不是全量行为等价证明**；368 个中 310 个仍 RUNFAIL（多为走到 0 地址桩或随机指针触发访问违例）。G5 保持 INCOMPLETE，未改任何门槛。
+- **证据**：`evidence/G5-behavior-r22.json`（`all3_equal` 263、`coverage` 263/674、新增 `force_unresolved` 字段记录 58 个地址与状态分布）；`dashboard/metrics.json` `_g5_behavior_probe`、`_notes.G5`；`docs/STATUS.md` 第 23 行。
+- **回归**：未改源码/工具链/门槛，P1 675/675 与 G1/G3/G4/G6 不受影响。
