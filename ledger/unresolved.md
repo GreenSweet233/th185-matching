@@ -3728,3 +3728,11 @@ v142/v143 尝试 94-150B：
 根因与验证：对 1002 个未见证 call 目标做「函数体与既有 witness 体前缀/后缀」系统扫描，唯一命中即 `0x0046FAE0` 与 `0x00470FD0` 完全相同。Batch111 的 `skip_line` 源码用 v143 `/MT /O2 /GS- /Oy-` 编译得 74B 逐字节相等（v142 75B 序言/NOP 不同，/O1 55B），与 `COMPILER_OVERRIDES` 中 `0x00470FD0: v143` 同源证据一致（ledger/toolchain-version-conflict-proposal.md）。遵循 §3「函数边界与二进制 1:1」，未把一个 C++ 函数同时映射到两个地址，而是新增独立 `include/Batch161.hpp` + `src/Batch161.cpp` 定义与 `COMPILER_OVERRIDES` 条目。
 
 回归：P1 674/674；compare 674/674；G1 PASS（537 definitions / 559 instances / 0 conflicts）；G2 INCOMPLETE（674/1675 = 40.2985%，witness_items 774，witnessless 0）；G3 PASS（674/0）；G4 PASS（345 files / 0 violations / parse errors 0 / clang-format UNAVAILABLE）；G5 INCOMPLETE（扰动 PASS 674/674，files_probed 172，多优化级行为 harness 未执行）；G6 PASS（674 函数 11392 指令 0 mismatch，593 vtable 目标 0 mismatch）；G2+ 51/51。证据 `evidence/B169-batch161.json`。
+
+---
+
+## 2026-12-29 第 292 轮：1002 个未见证 call 目标的系统聚类与跨编译器探针（无新增 MATCH，P1 保持 674/674）
+
+- 形状聚类：1002 个未见证 call 目标中，仅有 9 组（18 个）目标函数体逐字节相同，全部为较大函数或已知 U7/内联 x87/浮点包装家族；其中 `0x46FB30`/`0x471020`（192B）与 `0x405A90`/`0x405AD0`（128B）两对体相同，已按目标 pushes/NOP 与 SSE 转换顺序逐项探针，仍无单一 C++ 源形可跨 v141/v142/v143 复现（前者 `sub ecx,edx` + 自复制循环，后者 `push esi` 死帧槽 + `movd/cvtdq2ps`）。
+- 跨 v141/v142/v143 探针（全部 NO MATCH，未改工具/源码）：`0x405930`/`0x4176F0`/`0x405AD0`（未用 `push esi`/`push ebx` 死帧槽与 `cvttss2si`/`movd+cvtdq2ps` 顺序）、`0x428050`/`0x440B50`/`0x440800`（`test byte,1` + 双清零顺序）、`0x405930`（`f7813805000000000400` 位测试循环）、`0x49C1F0`/`0x498DD8`（`xor edx,edx; xor eax,eax` + `mov [mem],reg` 初始化需要 v142 逆序 `mov` 与 `8bff` 序言组合）、`0x4AA3C8`（`frndint` 20B，MSVC 三档均生成 SSE `cvttsd2si` 或 `call _ftol` 而非 `fld/frndint/fstp/fld`）、`0x4A8B01`/`0x4A8B12`/`0x4A8B95`（x87 `fnstsw`/`fnclex`/`fnstcw`/`fldcw`，CRT `_statusfp`/`_clearfp` 走库调用且 G4 仅允许 `ZunAsm185.hpp` 内窄豁免）、`0x49CE5D`（11 路 `movzx + jmp [eax*4+table]` + `push 2/pop eax` 共享返回块，v142 按 4 个 case 值直接生成 `mov eax,imm` 而无跳转表）、`0x49BBE4`/`0x49BC25`（成对不同字段偏移的 switch 分派）、`0x492DD0`（`push ebx; push ecx; mov ebx,0x4c8a80` 回调序列）、`0x433FF0`（全局标志位异或）、`0x4AAEE0`（5 参 `__stdcall` 双 `mul` 64 位高字）、`0x4AAF20`/`0x4AAF40`（`0fa5c2` 位扫描 + `d3e0` 移位）、`0x4AB270`（栈探针 `and esp,0xfffff000` + `test [eax],eax` 循环）。
+- 这些负向结果与既有 U7 / 内联 asm / x87 `fninit` 冲突提案一致；拒绝 dummy/pad 或工具口径放宽。P1 674/674 不变，所有已提交门禁结果不变。
