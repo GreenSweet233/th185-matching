@@ -3769,3 +3769,11 @@ v142/v143 尝试 94-150B：
 - **未通过分类（如实记录，不冒充 PASS）**：`LINK_FAIL_Od` 368（缺外部全局/函数定义，需全程序符号桩）、`RUNFAIL_Od` 25 + `RUNFAIL_O2` 2（随机指针/空链表头触发 ASan access-violation 或 memcpy 重叠；确定性非零缓冲区重试证明与初值无关）、`MISMATCH` 20（三级哈希分歧，含 `0x404AA0`/`0x404AB0`/`0x404B10`/`0x407E30`/`0x40A050`/`0x40A090`/`0x40DCA0`/`0x417640`/`0x428320`/`0x429A50`/`0x433870`/`0x433DC0`/`0x433DD0`/`0x433DF0`/`0x46FAE0`/`0x470FD0`/`0x48F6BB`/`0x498E16`/`0x49F117`/`0x4A3633`；其中多数涉及 `__m128`/x87 栈槽与未初始化返回槽，去掉固定 64B 返回哈希越界读后由 92 增至 188）、`COMPILE_FAIL_Od` 8。证据 `evidence/G5-behavior-r22.json`，仪表盘 `_g5_behavior_probe` 同步更新；G5 仍为 INCOMPLETE。
 - **G2 覆盖率口径纠偏**：`0x00490B94` 是独立 5B 尾跳 thunk（Batch159），已收入 P1 字节匹配 674/674，但不在 `check_witness.py` 的 1675 个直接 `call_targets` 中；因此 G2 call-target 覆盖率实为 **673/1675 = 40.1791%**（witness_items 774，witnessless 0），而非此前 README/dashboard/docs/evidence/ledger 误记的 `674/1675 = 40.2985%`。已同步修正 `dashboard/metrics.json`、`docs/STATUS.md`、`README.md`、`evidence/B169-batch161.json` 及本 ledger 第 291 轮回归行，未改任何门槛脚本。
 - 回归：P1 674/674；未改源码/工具链，既有 G1/G3/G4/G6 与 G2+ 保持原结果。
+---
+
+## 2026-12-29 第 297 轮：G5 行为 harness 返回指针哈希口径修正（205/674 PASS，G5 仍 INCOMPLETE）
+
+- **根因定位**：Round 22 的 20 个三级哈希 MISMATCH 中，17 个在 `buffer-only`（只哈希 `g5_buf`、去掉返回对象哈希）后三级完全一致；说明分歧来自 `g5_hash_value(&g5_ret, sizeof(g5_ret))` 读返回对象/返回栈槽（`sizeof(void*)` 对指针返回实为 4，但 `g5_ret` 类型为返回对象时的栈槽或指针目标内容在不同优化级布局不同）。改为对返回指针做**确定性来源哈希** `g5_ret_hash(&g5_ret)`（若指针落在 `g5_buf` 内返回偏移，否则 `0xffffffff`）后，17 个全部三级一致。
+- **回归验证**：对 Round 22 已通过的 188 个 wrapper 用同一口径复测，**188/188 PASS**，无退化；新增 17 个 PASS，合计 **205/674 PASS**。
+- **仍不通过（如实记录）**：`LINK_FAIL_Od` 368（缺外部全局/函数定义）、`RUNFAIL_Od` 25 + `RUNFAIL_O2` 2（随机指针/空链表头触发 ASan access-violation 或 memcpy 重叠）、`MISMATCH` 3（`0x00417640` TreeList::append、`0x00498E16` InitObj117::init、`0x0049F117` set_node117，均因随机指针/空链表穿过未定义输入路径导致三级分歧）、`COMPILE_FAIL_Od` 8。G5 **仍为 INCOMPLETE**，未冒充 PASS。
+- 证据：`evidence/G5-behavior-r22.json`（`all3_equal 205`、`coverage 205/674`、`mismatch_addresses` 3 项）、`dashboard/metrics.json` `_g5_behavior_probe`；脚本 `build/_r23_g5_bufonly.py`、`build/_r23_g5_retptr.py`、`build/_r23_g5_retptr_passes.py`。未改源码/工具链，P1 674/674 不变。

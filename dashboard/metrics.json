@@ -1,6 +1,6 @@
 {
   "_comment": "AGENTS.md §11 仪表盘。人类唯一审查对象。禁止粉饰。",
-  "updated_at": "2026-12-29T14:45:00",
+  "updated_at": "2026-12-29T14:55:00",
   "phase": "bootstrap",
   "gates_implemented": {
     "G1": true,
@@ -28,7 +28,7 @@
     "type_conflicts": "G1 实测值。0 表示当前 95 个 struct 定义全部一致，无冲突",
     "witnessless_elements": "G2 实测值。0 表示当前源码的见证声明全部命中；不表示二进制已被完全解释（见 reverse_coverage）",
     "G6": "2026-12-27 修正：RTTI/.pdata 经实测在目标二进制中不存在 → NOT_APPLICABLE；函数边界与 vtable 槽目标改为 capstone 与 llvm-objdump 双独立解码器交叉验证；源码 50 个字面量全部命中 .rdata。",
-    "G5": "INCOMPLETE（Round 22 / 第296轮）：扰动 PASS 674/674，files_probed 172；多优化级随机输入行为 harness 扩展至 611 个独立 TU wrapper，其中 188 个 ASan /Od /O2 /Os 三级输出哈希一致（188/674），仍非全量，故 G5 保持 INCOMPLETE。",
+    "G5": "INCOMPLETE（Round 22 / 第296轮）：扰动 PASS 674/674，files_probed 172；多优化级随机输入行为 harness 扩展至 611 个独立 TU wrapper，其中 205 个 ASan /Od /O2 /Os 三级输出哈希一致（205/674），仍非全量，故 G5 保持 INCOMPLETE。",
     "byte_match": "P1 口径：674/674 唯一函数地址全部逐字节 MATCH，0 DIFF。",
     "G4": "PASS：violations 0；inline_asm allowlisted 1；parse errors 0；clang-format UNAVAILABLE。",
     "G3": "PASS：674 函数 0 失败（第 291 轮 Batch161 实测）。"
@@ -339,7 +339,7 @@
   "_g5_behavior_probe": {
     "status": "PARTIAL",
     "date": "2026-12-29",
-    "round": 296,
+    "round": 297,
     "tu_dumped": 674,
     "unique_tus": 616,
     "wrappers_generated": 611,
@@ -351,18 +351,18 @@
       "/Os"
     ],
     "asan": true,
-    "all3_equal": 188,
-    "coverage": "188/674",
+    "all3_equal": 205,
+    "coverage": "205/674",
     "status_breakdown": {
       "LINK_FAIL_Od": 368,
-      "PASS": 188,
-      "MISMATCH": 20,
+      "PASS": 205,
+      "MISMATCH": 3,
       "RUNFAIL_Od": 25,
       "RUNFAIL_O2": 2,
       "COMPILE_FAIL_Od": 8
     },
     "evidence": "evidence/G5-behavior-r22.json",
-    "_note": "610 个独立 TU wrapper 编译并运行同组 6 trial 随机输入；因外部符号缺失、无效随机指针/对象触发 ASan 与 20 例三级分歧，仅 188 个三优化级哈希一致(188/674)，非全量 PASS，G5 保持 INCOMPLETE。",
+    "_note": "611 个独立 TU wrapper 编译并运行同组 6 trial 随机输入；Round 23 修正返回指针哈希口径并复测既有 188 个 PASS 无退化，205 个三优化级哈希一致(205/674)，非全量 PASS，G5 保持 INCOMPLETE。",
     "wrappers_tested": 610
   }
 }
