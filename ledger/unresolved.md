@@ -3727,7 +3727,7 @@ v142/v143 尝试 94-150B：
 
 根因与验证：对 1002 个未见证 call 目标做「函数体与既有 witness 体前缀/后缀」系统扫描，唯一命中即 `0x0046FAE0` 与 `0x00470FD0` 完全相同。Batch111 的 `skip_line` 源码用 v143 `/MT /O2 /GS- /Oy-` 编译得 74B 逐字节相等（v142 75B 序言/NOP 不同，/O1 55B），与 `COMPILER_OVERRIDES` 中 `0x00470FD0: v143` 同源证据一致（ledger/toolchain-version-conflict-proposal.md）。遵循 §3「函数边界与二进制 1:1」，未把一个 C++ 函数同时映射到两个地址，而是新增独立 `include/Batch161.hpp` + `src/Batch161.cpp` 定义与 `COMPILER_OVERRIDES` 条目。
 
-回归：P1 674/674；compare 674/674；G1 PASS（537 definitions / 559 instances / 0 conflicts）；G2 INCOMPLETE（674/1675 = 40.2985%，witness_items 774，witnessless 0）；G3 PASS（674/0）；G4 PASS（345 files / 0 violations / parse errors 0 / clang-format UNAVAILABLE）；G5 INCOMPLETE（扰动 PASS 674/674，files_probed 172，多优化级行为 harness 未执行）；G6 PASS（674 函数 11392 指令 0 mismatch，593 vtable 目标 0 mismatch）；G2+ 51/51。证据 `evidence/B169-batch161.json`。
+回归：P1 674/674；compare 674/674；G1 PASS（537 definitions / 559 instances / 0 conflicts）；G2 INCOMPLETE（673/1675 = 40.1791% call 目标口径，P1 674/674 含非 call_target 0x00490B94，witness_items 774，witnessless 0）；G3 PASS（674/0）；G4 PASS（345 files / 0 violations / parse errors 0 / clang-format UNAVAILABLE）；G5 INCOMPLETE（扰动 PASS 674/674，files_probed 172，多优化级行为 harness 未执行）；G6 PASS（674 函数 11392 指令 0 mismatch，593 vtable 目标 0 mismatch）；G2+ 51/51。证据 `evidence/B169-batch161.json`。
 
 ---
 
@@ -3760,3 +3760,12 @@ v142/v143 尝试 94-150B：
 - 尾跳 thunk 全量枚举：扫描 `.text` 全部 45 条 `jmp -> call_target`，其中 0x00490B94 已作独立 5B 尾跳 thunk 收入（Batch159）；剩余 44 条均位于已见证函数体内（或源自 `int3` 后的冷块），不存在可新增的独立 5B `e9 rel32` thunk。该结论与先前的 30 条 `jmp+int3` / 33 条尾部 cc 枚举一致。
 - 共享入口定量分析：1002 个未见证 call 目标中，35 个 `find_function_start != a`（偏移 -1/-3/-6/-7/-9/-12/-20/-32），即它们是同一已实现函数体内部的中部入口/共享 epilogue（含 12/15B `call 0x4A2533`/`0x4A09E3`/`0x4A43CD` 家族、`0x4A92BE`/`0x4AD63E`/`0x4AD7EE`/`0x4ADA7E` 等 `movlpd/pextrw` 数据驱动查表族），按 §3「函数边界与二进制 1:1」不能拆分收入。
 - 其余短目标重验（跨 v141/v142/v143 × 4 flags）：`0x4A99B5`（23B x87 `fild word [esp+6]` + `(raw&0x30000)|0x7f`，MSVC 优化为 7B `dd05`/`d905`，不保留栈中转）、`0x424000`（24B `__stdcall` 4 参转发 + `lea eax,[ebp+0x10]`，v142 生成 28B `push ecx` 或 23B `push 0`）、`0x48F6D3`（14B 条件 `cmp [0x4C8A4C]` + `ret`/冷 `jmp`）。全部 NO MATCH；未改工具/源码，P1 674/674 不变。
+
+---
+
+## 2026-12-29 第 296 轮：G5 多优化级随机输入行为 harness 扩展 + G2 覆盖率口径纠偏（无新增 MATCH，P1 保持 674/674）
+
+- **G5 行为 harness 扩展（仍 INCOMPLETE）**：`check_bytes --dump-tu-dir` 导出 674 个独立 TU 到 `build/_tu_dump_r22`；`build/g5_harness_try.py` 去重得 616 个唯一 TU、生成 611 个类型化随机输入 wrapper（5 个跳过：2 个 ctor/dtor、3 个函数指针参数）。在 MSVC v143 `/MD /fsanitize=address` 下对 610 个 wrapper 分别以 `/Od`、`/O2`、`/Os` 编译并跑同组 6 trial 固定 PRNG 输入，比对输出哈希：**188/674 PASS**（旧原型 51/479 的通过集合全部保留；补跑同形小写名 `004607A0` 后 611 个 wrapper 全覆盖）。
+- **未通过分类（如实记录，不冒充 PASS）**：`LINK_FAIL_Od` 368（缺外部全局/函数定义，需全程序符号桩）、`RUNFAIL_Od` 25 + `RUNFAIL_O2` 2（随机指针/空链表头触发 ASan access-violation 或 memcpy 重叠；确定性非零缓冲区重试证明与初值无关）、`MISMATCH` 20（三级哈希分歧，含 `0x404AA0`/`0x404AB0`/`0x404B10`/`0x407E30`/`0x40A050`/`0x40A090`/`0x40DCA0`/`0x417640`/`0x428320`/`0x429A50`/`0x433870`/`0x433DC0`/`0x433DD0`/`0x433DF0`/`0x46FAE0`/`0x470FD0`/`0x48F6BB`/`0x498E16`/`0x49F117`/`0x4A3633`；其中多数涉及 `__m128`/x87 栈槽与未初始化返回槽，去掉固定 64B 返回哈希越界读后由 92 增至 188）、`COMPILE_FAIL_Od` 8。证据 `evidence/G5-behavior-r22.json`，仪表盘 `_g5_behavior_probe` 同步更新；G5 仍为 INCOMPLETE。
+- **G2 覆盖率口径纠偏**：`0x00490B94` 是独立 5B 尾跳 thunk（Batch159），已收入 P1 字节匹配 674/674，但不在 `check_witness.py` 的 1675 个直接 `call_targets` 中；因此 G2 call-target 覆盖率实为 **673/1675 = 40.1791%**（witness_items 774，witnessless 0），而非此前 README/dashboard/docs/evidence/ledger 误记的 `674/1675 = 40.2985%`。已同步修正 `dashboard/metrics.json`、`docs/STATUS.md`、`README.md`、`evidence/B169-batch161.json` 及本 ledger 第 291 轮回归行，未改任何门槛脚本。
+- 回归：P1 674/674；未改源码/工具链，既有 G1/G3/G4/G6 与 G2+ 保持原结果。

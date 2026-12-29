@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
- > 生成时间：2026-12-29（第 291 轮 Batch161：P1 674/674；G2 674/1675 = 40.30%（call 目标口径）；G1/G3/G4/G6 PASS）
+ > 生成时间：2026-12-29（第 291 轮 Batch161：P1 674/674；G2 673/1675 = 40.1791%（call 目标口径；P1 674/674）；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -10,7 +10,7 @@
 ## 一、一句话现状
 
  **674 个唯一函数地址全部有源码，且 674 个全部通过 P1 逐字节比对（100%）。**
- **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.30%）。**
+ **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 673 / 1675（40.1791%）；P1 字节匹配 674/674。**
 
 ```
  P1        674 / 674  = 100%
@@ -18,7 +18,7 @@
  G1         PASS（537 definitions / 559 instances）
  G3         PASS（674 functions, 0 failures）
  G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 1；parse errors 0；clang-format UNAVAILABLE）
- G2         INCOMPLETE（P1 674 个地址；674 / 1675 = 40.2985% call 目标口径，witness_items 774，witnessless=0）
+ G2         INCOMPLETE（P1 674 个地址；673 / 1675 = 40.1791% call 目标口径（P1 674/674，含非 call_target 0x00490B94），witness_items 774，witnessless=0）
  G2+        PASS（51 / 51）
  G5         INCOMPLETE（安全扰动实跑 PASS 674/674；多优化级随机行为 harness 待完成）
  G6         PASS（双独立解码器交叉验证：674 函数 11392 指令、593 vtable 目标 0 分歧）
@@ -34,7 +34,7 @@
 
 实现：遵循 §3 的 1:1 函数边界，新增 `include/Batch161.hpp` + `src/Batch161.cpp` 的独立 `skip_line_46fae0_161`，并把 `0x0046FAE0: v143` 加入 `COMPILER_OVERRIDES`（与 `0x00470FD0` 同一 v143 证据）。v143 /O2 精确生成 `0f1f8000000000`/`660f1f440000` NOP 对齐与 `push esi; pop esi; mov eax,ecx; ret`，v142 为 75B 不同序言。
 
-回归：P1 674/674；compare 674/674；G1 PASS（537/559/0）；G2 INCOMPLETE（674/1675 = 40.2985% call 目标口径，witness_items 774，witnessless=0）；G3 PASS（674/0）；G4 PASS（files 345，违规 0）；G5 扰动 PASS 674/674（files 345，files_probed 172）；G6 PASS（674 函数 11392 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。证据 `evidence/B169-batch161.json`；`ledger/unresolved.md` 第 291 轮。
+回归：P1 674/674；compare 674/674；G1 PASS（537/559/0）；G2 INCOMPLETE（673/1675 = 40.1791% call 目标口径（P1 674/674，含非 call_target 0x00490B94），witness_items 774，witnessless=0）；G3 PASS（674/0）；G4 PASS（files 345，违规 0）；G5 扰动 PASS 674/674（files 345，files_probed 172）；G6 PASS（674 函数 11392 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。证据 `evidence/B169-batch161.json`；`ledger/unresolved.md` 第 291 轮。
 
 ---
 

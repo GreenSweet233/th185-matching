@@ -10,7 +10,7 @@
     "p1_before": 673,
     "p1_after": 674,
     "p1_total": 674,
-    "binary_coverage_call_targets": "674/1675 = 40.2985%",
+    "binary_coverage_call_targets": "673/1675 = 40.1791% (P1 674/674 incl. non-call-target 0x00490B94)",
     "compare": "674/674 functions match",
     "g2plus": "51/51 PASS"
   },
@@ -30,15 +30,15 @@
     "Kept the 1:1 function boundary rule: added a separate Batch161.cpp/.hpp definition and COMPILER_OVERRIDES entry rather than aliasing two binary addresses to one source function."
   ],
   "tool_fixes": [
-    "tools/check_bytes.py COMPILER_OVERRIDES 增加 0x0046FAE0: v143（与同形 0x00470FD0 一致，依据 ledger/toolchain-version-conflict-proposal.md）。",
+    "tools/check_bytes.py COMPILER_OVERRIDES 增加 0x0046FAE0: v143（与同形 0x00470FD0 一致，依据 ledger/toolchain-version-conflict-proposal.md）"
   ],
   "gates": {
     "P1": "PASS 674/674",
     "G1": "PASS (537 definitions / 559 instances / 0 conflicts)",
-    "G2": "INCOMPLETE (P1 674 addresses; 674/1675 = 0.402985 call-target coverage; witness_items 774; witnessless_elements 0)",
+    "G2": "INCOMPLETE (P1 674 addresses; G2 call-target coverage 673/1675 = 0.401791; witness_items 774; witnessless_elements 0)",
     "G3": "PASS (674 functions / 0 failures)",
     "G4": "PASS (345 files / 0 violations / 0 parse errors / clang-format UNAVAILABLE)",
-    "G5": "INCOMPLETE (perturbation PASS 674/674; files_probed 172; multi-optimization behavior harness not executed)",
+    "G5": "INCOMPLETE (perturbation PASS 674/674; files_probed 172; Round 22 behavior harness 187/674 three-level hash pass, not full coverage)",
     "G6": "PASS (674 functions / 11392 instructions / 0 mismatch; 593 unique vtable targets / 0 mismatch)",
     "G2plus": "PASS 51/51",
     "compare": "674/674"
