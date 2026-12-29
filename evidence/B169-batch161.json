@@ -1,0 +1,47 @@
+{
+  "_comment": "第 291 轮 Batch161：0x0046FAE0（74B）与已匹配 0x00470FD0 逐字节相同的行尾跳过函数，v143 /MT /O2 /GS- /Oy- 精确复现（P1 673→674）。",
+  "date": "2026-12-29",
+  "round": 291,
+  "batch": "Batch161",
+  "branch": "main",
+  "result": {
+    "new_addresses": 1,
+    "new_bytes": 74,
+    "p1_before": 673,
+    "p1_after": 674,
+    "p1_total": 674,
+    "binary_coverage_call_targets": "674/1675 = 40.2985%",
+    "compare": "674/674 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    {
+      "va": "0x0046FAE0",
+      "length": 74,
+      "flags": "/MT /O2 /GS- /Oy-",
+      "compiler": "v143",
+      "function": "skip_line_46fae0_161",
+      "notes": "Byte-identical to 0x00470FD0 (Batch111 skip_line): extent 0x46fae0..0x46fb2a, find_function_start=0x46fae0. Two loops skip non-CRLF then CRLF, both bounded by *remaining; v143 /O2 yields exact 0f1f8000000000 / 660f1f440000 NOP padding and push esi; pop esi; mov eax,ecx; ret."
+    }
+  ],
+  "key_findings": [
+    "Systematic scan for unwitnessed bodies that prefix/suffix witnessed bodies found exactly one case: 0x0046FAE0 (74B) is byte-identical to 0x00470FD0 (74B).",
+    "The Batch111 skip_line source compiled with v143 /MT /O2 /GS- /Oy- matches 0x0046FAE0 byte-for-byte; v142 emits 75B with different prologue/NOPs and /O1 emits 55B.",
+    "Kept the 1:1 function boundary rule: added a separate Batch161.cpp/.hpp definition and COMPILER_OVERRIDES entry rather than aliasing two binary addresses to one source function."
+  ],
+  "tool_fixes": [
+    "tools/check_bytes.py COMPILER_OVERRIDES 增加 0x0046FAE0: v143（与同形 0x00470FD0 一致，依据 ledger/toolchain-version-conflict-proposal.md）。",
+  ],
+  "gates": {
+    "P1": "PASS 674/674",
+    "G1": "PASS (537 definitions / 559 instances / 0 conflicts)",
+    "G2": "INCOMPLETE (P1 674 addresses; 674/1675 = 0.402985 call-target coverage; witness_items 774; witnessless_elements 0)",
+    "G3": "PASS (674 functions / 0 failures)",
+    "G4": "PASS (345 files / 0 violations / 0 parse errors / clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 674/674; files_probed 172; multi-optimization behavior harness not executed)",
+    "G6": "PASS (674 functions / 11392 instructions / 0 mismatch; 593 unique vtable targets / 0 mismatch)",
+    "G2plus": "PASS 51/51",
+    "compare": "674/674"
+  },
+  "ledger": "ledger/unresolved.md 第 291 轮"
+}

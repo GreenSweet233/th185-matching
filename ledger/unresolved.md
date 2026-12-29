@@ -3716,3 +3716,15 @@ v142/v143 尝试 94-150B：
 - 回归：P1 672/672；compare 672/672；G1 PASS（536/558/0）；G2 INCOMPLETE（P1 672 地址；671/1675 = 40.0597% call 目标口径，witness_items 772，witnessless=0）；G3 PASS（672/0）；G4 PASS（files 341，违规 0）；G5 扰动 PASS 672/672（files 341，files_probed 170）；G6 PASS（672 函数 11351 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
 - 证据：`evidence/B167-batch159.json`。
 - 同轮未收入（NO MATCH）：0x00490B8B（14B extent = 9B getter + 5B 独立 thunk，不合一）、0x004342D0/0x00440090/0x004400C0/0x004400E0（18B 带帧尾跳，U7 push ecx 帧家族）、0x00492580/0x00492DC0/0x004AB1B0（异常上下文/尾跳变体）、其余 24 个 `jmp+int3` 尾部候选与 33 个尾部 cc 候选。
+
+---
+
+## 2026-12-29 第 291 轮：Batch161 新增 0x0046FAE0（P1 673→674）
+
+| 地址 | 长度 | 编译器/flags | 源码（inferred） | 二进制理由 |
+|---|---:|---|---|---|
+| `0x0046FAE0` | 74 | v143 `/MT /O2 /GS- /Oy-` | `skip_line_46fae0_161` | 与已匹配的 `0x00470FD0`（Batch111 `skip_line`）74B 逐字节相同；`find_function_start=0x46fae0`，extent `0x46fae0..0x46fb2a`，无共享入口/重叠。 |
+
+根因与验证：对 1002 个未见证 call 目标做「函数体与既有 witness 体前缀/后缀」系统扫描，唯一命中即 `0x0046FAE0` 与 `0x00470FD0` 完全相同。Batch111 的 `skip_line` 源码用 v143 `/MT /O2 /GS- /Oy-` 编译得 74B 逐字节相等（v142 75B 序言/NOP 不同，/O1 55B），与 `COMPILER_OVERRIDES` 中 `0x00470FD0: v143` 同源证据一致（ledger/toolchain-version-conflict-proposal.md）。遵循 §3「函数边界与二进制 1:1」，未把一个 C++ 函数同时映射到两个地址，而是新增独立 `include/Batch161.hpp` + `src/Batch161.cpp` 定义与 `COMPILER_OVERRIDES` 条目。
+
+回归：P1 674/674；compare 674/674；G1 PASS（537 definitions / 559 instances / 0 conflicts）；G2 INCOMPLETE（674/1675 = 40.2985%，witness_items 774，witnessless 0）；G3 PASS（674/0）；G4 PASS（345 files / 0 violations / parse errors 0 / clang-format UNAVAILABLE）；G5 INCOMPLETE（扰动 PASS 674/674，files_probed 172，多优化级行为 harness 未执行）；G6 PASS（674 函数 11392 指令 0 mismatch，593 vtable 目标 0 mismatch）；G2+ 51/51。证据 `evidence/B169-batch161.json`。
