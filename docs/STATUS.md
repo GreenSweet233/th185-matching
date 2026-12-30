@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
- > 生成时间：2026-12-30（第 312 轮 Batch175：P1 996/996；G2 674/1675 = 40.2388%（call 目标口径；P1 996/996 含 321 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
+ > 生成时间：2026-12-30（第 313 轮 Batch176：P1 997/997；G2 674/1675 = 40.2388%（call 目标口径；P1 997/997 含 322 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,30 @@
 
 ## 一、一句话现状
 
- **996 个唯一函数地址全部有源码，且 996 个全部通过 P1 逐字节比对（100%）。**
- **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 996/996。**
+ **997 个唯一函数地址全部有源码，且 997 个全部通过 P1 逐字节比对（100%）。**
+ **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 997/997。**
 
 ```
- P1        996 / 996  = 100%
- compare   996 / 996  OK
- G1         PASS（589 definitions / 611 instances）
- G3         PASS（996 functions, 0 failures）
+ P1        997 / 997  = 100%
+ compare   997 / 997  OK
+ G1         PASS（590 definitions / 612 instances）
+ G3         PASS（997 functions, 0 failures）
  G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 2；parse errors 0；clang-format UNAVAILABLE）
- G2         INCOMPLETE（P1 977 个地址；674 / 1675 = 40.2388% call 目标口径（P1 977/977，含非 call_target 0x00490B94、Batch163-168 共 297 个与 Batch169 的 5 个 vtable 槽目标），witness_items 1096，witnessless=0）
+ G2         INCOMPLETE（P1 977 个地址；674 / 1675 = 40.2388% call 目标口径（P1 977/977，含非 call_target 0x00490B94、Batch163-168 共 297 个与 Batch169 的 5 个 vtable 槽目标），witness_items 1097，witnessless=0）
  G2+        PASS（51 / 51）
- G5         INCOMPLETE（安全扰动实跑 PASS 996/996；多优化级随机行为 harness 部分 263/674）
- G6         PASS（双独立解码器交叉验证：996 函数 13132 指令、593 vtable 目标 0 分歧）
+ G5         INCOMPLETE（安全扰动实跑 PASS 997/997；多优化级随机行为 harness 部分 263/674）
+ G6         PASS（双独立解码器交叉验证：997 函数 13156 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 313 轮（Batch176，+1 个地址，P1 996 → 997）—— 1 个 vtable 槽目标（tick 门控）
+
+| 地址 | 长度 | 含义 / 源码 |
+|---|---:|---|
+| `0x0040A330` | 98 | `if (g_4d7b0c!=0 && (flags&2)) { g_4d10c8=7; if (g_4d10bc>=7) g_4d10c0=0; g_4d10bc++; if (g_4d10bc>7) { g_4d10bc=7; g_4d10c0=0; } g_4d10c4++; flags&=~2; } return 0;`（直接全局访问形式） |
+
+回归：P1 997/997；compare 997/997；G1 PASS（590/612/0）；G2 INCOMPLETE（674/1675，witness_items 1097，witnessless 0）；G3 PASS（997/0）；G4 PASS（375 files，violations 0，parse errors 0）；G5 扰动 PASS 997/997（files_probed 187）；G6 PASS（997 函数 13156 指令 0 分歧）；G2+ 51/51。
+
+---
 
 ### 第 312 轮（Batch175，+2 个地址，P1 994 → 996）—— 2 个 vtable 槽目标（析构尾部清零）
 
