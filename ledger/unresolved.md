@@ -3851,3 +3851,12 @@ v142/v143 尝试 94-150B：
 - **实现**：`include/Batch167.hpp` + `src/Batch167.cpp`；`tools/check_bytes.py` FLAG_OVERRIDES 追加 0x00410580/0x00410B30/0x004110D0 的 `/MT /O1 /GS- /Oy-`。
 - **回归**：P1 965/965；compare 965/965；G1 PASS（564/586/0）；G2 INCOMPLETE（674/1675，witness_items 1065，witnessless 0）；G3 PASS（965/0）；G4 PASS（357 files，violations 0，parse errors 0）；G5 扰动 PASS 965/965（files_probed 178）；G6 PASS（965 函数 12676 指令 0 分歧）；G2+ 51/51。证据 `evidence/B175-batch167.json`。
 - **同轮未收入（NO MATCH）**：0x0040EE20、0x0040D090 以外的剩余 190 个 safe vtable 槽目标保持 unmatched。
+
+---
+
+## 2026-12-30 第 305 轮：Batch168 —— 7 个 vtable 槽目标 MATCH（P1 965→972）
+
+- **发现**：0x0044D7E0（链表 rewiring，typed Node 字段）、0x0040D750（4 个 float 常量写 0x4d7c3c+0x48288）、0x004128E0/0x00414E40（条件计数）、0x0040BBF0/0x0040CB20/0x0040CC60（`call_40b430` 1/2 次调用）逐字节命中，共 7 地址 300 字节。
+- **实现**：`include/Batch168.hpp` + `src/Batch168.cpp`，全部默认 v142 flags。
+- **回归**：P1 972/972；compare 972/972；G1 PASS（570/592/0）；G2 INCOMPLETE（674/1675，witness_items 1072，witnessless 0）；G3 PASS（972/0）；G4 PASS（359 files，violations 0，parse errors 0）；G5 扰动 PASS 972/972（files_probed 179）；G6 PASS（972 函数 12766 指令 0 分歧）；G2+ 51/51。证据 `evidence/B176-batch168.json`。
+- **同轮未收入（NO MATCH）**：0x0040A2D0 族 76B 构造器（vptr 直接写 imm vs MSVC 先 `mov eax,[g]`）、0x0040E890（add eax,-0x32 编码为 `83 e8 32` 而非 `83 c0 ce`）、0x0040CAE0/0x0040CC20（缺对齐帧 `83e4f8`）、0x004120B0（缺 54B 形态的寄存器调度）、0x0040A330 等仍 unmatched。

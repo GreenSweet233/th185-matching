@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
- > 生成时间：2026-12-30（第 304 轮 Batch167：P1 965/965；G2 674/1675 = 40.2388%（call 目标口径；P1 965/965 含 290 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
+ > 生成时间：2026-12-30（第 305 轮 Batch168：P1 972/972；G2 674/1675 = 40.2388%（call 目标口径；P1 972/972 含 297 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,36 @@
 
 ## 一、一句话现状
 
- **965 个唯一函数地址全部有源码，且 965 个全部通过 P1 逐字节比对（100%）。**
- **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 965/965。**
+ **972 个唯一函数地址全部有源码，且 972 个全部通过 P1 逐字节比对（100%）。**
+ **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 972/972。**
 
 ```
- P1        965 / 965  = 100%
- compare   965 / 965  OK
- G1         PASS（564 definitions / 586 instances）
- G3         PASS（965 functions, 0 failures）
+ P1        972 / 972  = 100%
+ compare   972 / 972  OK
+ G1         PASS（570 definitions / 592 instances）
+ G3         PASS（972 functions, 0 failures）
  G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 2；parse errors 0；clang-format UNAVAILABLE）
- G2         INCOMPLETE（P1 965 个地址；674 / 1675 = 40.2388% call 目标口径（P1 965/965，含非 call_target 0x00490B94、Batch163 的 217 个、Batch164 的 22 个、Batch165 的 16 个、Batch166 的 7 个与 Batch167 的 28 个 vtable 槽目标），witness_items 1065，witnessless=0）
+ G2         INCOMPLETE（P1 972 个地址；674 / 1675 = 40.2388% call 目标口径（P1 972/972，含非 call_target 0x00490B94、Batch163-167 共 290 个与 Batch168 的 7 个 vtable 槽目标），witness_items 1072，witnessless=0）
  G2+        PASS（51 / 51）
- G5         INCOMPLETE（安全扰动实跑 PASS 965/965；多优化级随机行为 harness 部分 263/674）
- G6         PASS（双独立解码器交叉验证：965 函数 12676 指令、593 vtable 目标 0 分歧）
+ G5         INCOMPLETE（安全扰动实跑 PASS 972/972；多优化级随机行为 harness 部分 263/674）
+ G6         PASS（双独立解码器交叉验证：972 函数 12766 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 305 轮（Batch168，+7 个地址，P1 965 → 972）—— 7 个 vtable 槽目标
+
+| 地址 | 长度 | 含义 / 源码 |
+|---|---:|---|
+| `0x0044D7E0` | 25 | `VtSlot168A::rewire`：`p4->prev = p8; if (p8) p8->next = p4;` |
+| `0x0040D750` | 48 | `VtSlot168C::set_4f`：`[0x4d7c3c]`+0x48288/8c/90/94 写 10/30/110/110 |
+| `0x004128E0` | 40 | `VtSlot168D::m1`：`g_4d7afc>=0xc8 && f58<0x64` 时计数++ |
+| `0x00414E40` | 54 | `VtSlot168D::m2`：flags bit1 加 0x64 清位；`g_4d7af8>=0x14 && f58<0x64` 递减 |
+| `0x0040BBF0` | 43 | `VtSlot168E::m(a,b)`：n=8/9+4（`[0x4d7c3c+0x47fcc]` 非 0），`call_40b430(f58,a,b,n)` |
+| `0x0040CB20` | 45 | `VtSlot168B::two_calls`：两次 `call_40b430`（0x18/0x19）写 f58/f5c |
+| `0x0040CC60` | 45 | `VtSlot168B::two_calls2`：两次 `call_40b430`（0x1a/0x1b）写 f58/f5c |
+
+回归：P1 972/972；compare 972/972；G1 PASS（570/592/0）；G2 INCOMPLETE（674/1675，witness_items 1072，witnessless 0）；G3 PASS（972/0）；G4 PASS（359 files，violations 0，parse errors 0）；G5 扰动 PASS 972/972（files_probed 179）；G6 PASS（972 函数 12766 指令 0 分歧）；G2+ 51/51。
+
+---
 
 ### 第 304 轮（Batch167，+28 个地址，P1 937 → 965）—— 28 个 vtable 槽目标（v142 /O1 与 /O2）
 

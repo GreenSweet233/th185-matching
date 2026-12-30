@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-30",
+  "round": 305,
+  "batch": "Batch168",
+  "result": {
+    "new_addresses": 7,
+    "new_bytes": 300,
+    "p1_before": 965,
+    "p1_after": 972,
+    "p1_total": 972,
+    "binary_coverage_call_targets": "674/1675 = 40.2388%",
+    "compare": "972/972 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "flags": "all v142 /MT /O2 /GS- /Oy-",
+  "gates": {
+    "G1": "PASS (570/592/0)",
+    "G2": "INCOMPLETE (674/1675, witness_items 1072, witnessless 0)",
+    "G3": "PASS (972/0)",
+    "G4": "PASS (359 files, 0 violations, parse errors 0)",
+    "G5": "INCOMPLETE (perturbation PASS 972/972, files_probed 179; behavior harness 263/674)",
+    "G6": "PASS (972 functions / 12766 instructions / 0 mismatches, 593 vtable targets 0 mismatch)",
+    "G2+": "PASS (51/51)"
+  }
+}
