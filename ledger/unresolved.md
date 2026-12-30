@@ -3894,3 +3894,12 @@ v142/v143 尝试 94-150B：
 - **实现**：`include/Batch172.hpp` + `src/Batch172.cpp`；`tools/check_bytes.py` COMPILER_OVERRIDES 追加 0x004120B0 → v143。
 - **同轮排查**：76B 构造器族（0x0040A2D0 等 38 个）为编译器生成的 scalar deleting destructor `??_G`，v142/v143 生成寄存器分配为 esi（`8b4e10...8941...`），目标用 edx/ecx；试过 volatile、barrier、多种体序/优化级别仍差寄存器分配，保留 unmatched。
 - **回归**：P1 991/991；compare 991/991；G1 PASS（585/607/0）；G2 INCOMPLETE（674/1675，witness_items 1091，witnessless 0）；G3 PASS（991/0）；G4 PASS（367 files，violations 0，parse errors 0）；G5 扰动 PASS 991/991（files_probed 183）；G6 PASS（991 函数 13073 指令 0 分歧）；G2+ 51/51。证据 `evidence/B180-batch172.json`。
+
+---
+
+## 2026-12-30 第 310 轮：Batch173 —— 0x00491F25 vtable 槽目标 MATCH（P1 991→992）
+
+- **发现**：0x00491F25（45B，与 0x004736B0/0x00473720 同形析构）在 /MT /O1 /GS- /Oy- 下以 cdecl callee（pop ecx）逐字节命中。
+- **实现**：`include/Batch173.hpp` + `src/Batch173.cpp`；`tools/check_bytes.py` FLAG_OVERRIDES 追加 0x00491F25 → `/MT /O1 /GS- /Oy-`。
+- **回归**：P1 992/992；compare 992/992；G1 PASS（586/608/0）；G2 INCOMPLETE（674/1675，witness_items 1092，witnessless 0）；G3 PASS（992/0）；G4 PASS（369 files，violations 0，parse errors 0）；G5 扰动 PASS 992/992（files_probed 184）；G6 PASS（992 函数 13093 指令 0 分歧）；G2+ 51/51。证据 `evidence/B181-batch173.json`。
+- **同轮排查**：0x0040E890（`add eax,-0x32` 应为 `83 c0 ce`，MSVC 在全部 v141/v142/v143 + 优化级别下生成 `83 e8 32`）仍 unmatched。
