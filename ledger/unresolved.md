@@ -3833,3 +3833,12 @@ v142/v143 尝试 94-150B：
 - **实现**：`include/Batch165.hpp` + `src/Batch165.cpp`（`VtSlot165A`..`VtSlot165F`），全部默认 v142 flags，无工具/FLAG_OVERRIDES 变更。
 - **回归**：P1 930/930；compare 930/930；G1 PASS（552/574/0）；G2 INCOMPLETE（674/1675，witness_items 1030，witnessless 0）；G3 PASS（930/0）；G4 PASS（353 files，violations 0，parse errors 0）；G5 扰动 PASS 930/930（files_probed 176）；G6 PASS（930 函数 12292 指令 0 分歧）；G2+ 51/51。证据 `evidence/B173-batch165.json`。
 - **同轮未收入（NO MATCH）**：0x004115A0（13B 位域移位打包，v142 生成 8b4958/8bc1 形式）；0x0040AC30/0x0040EC00（38B，调用后 f5c/f58/f60 三字段清零与 MSVC /O1 顺序不符）；0x00458700（27B，`test b,==0` 生成 74 而非目标 75）；0x0044D7E0/0x0044DE00/0x00471A90 等形状不匹配；0x0040A330/0x0040A420（98/147B 计数器）仍 NO MATCH。
+
+---
+
+## 2026-12-30 第 303 轮：Batch166 —— 7 个 vtable 槽目标 MATCH（P1 930→937）
+
+- **发现**：对剩余 207 个 safe vtable 槽目标逐形状探针（v142 `/MT /O2 /GS- /Oy-`），7 个地址命中：0x0040E880 / 0x004115A0 / 0x004737C0 / 0x00471AB0 / 0x00471A90 / 0x00437880 / 0x00433950，共 97 字节。
+- **实现**：`include/Batch166.hpp` + `src/Batch166.cpp`，全部默认 v142 flags，无工具/FLAG_OVERRIDES 变更。
+- **回归**：P1 937/937；compare 937/937；G1 PASS（557/579/0）；G2 INCOMPLETE（674/1675，witness_items 1037，witnessless 0）；G3 PASS（937/0）；G4 PASS（355 files，violations 0，parse errors 0）；G5 扰动 PASS 937/937（files_probed 177）；G6 PASS（937 函数 12330 指令 0 分歧）；G2+ 51/51。证据 `evidence/B174-batch166.json`。
+- **同轮未收入（NO MATCH）**：0x0040AC30/0x0040EC00（38B，调用后字段清零顺序与 MSVC /O1 不符、/O2 顺序也不同）；0x0044DE00（25B bool XOR 未得目标指令）；0x00458700（27B `test b==0` 得 74 而非 75）；0x0044D7E0、0x004719E0、0x004128E0、0x0040EE20 等形状不匹配。
