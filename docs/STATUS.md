@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
- > 生成时间：2026-12-30（第 314 轮 Batch177：P1 1001/1001；G2 674/1675 = 40.2388%（call 目标口径；P1 1001/1001 含 326 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
+ > 生成时间：2026-12-30（第 315 轮 Batch178：P1 1003/1003；G2 674/1675 = 40.2388%（call 目标口径；P1 1003/1003 含 328 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,31 @@
 
 ## 一、一句话现状
 
- **1001 个唯一函数地址全部有源码，且 1001 个全部通过 P1 逐字节比对（100%）。**
- **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 1001/1001。**
+ **1003 个唯一函数地址全部有源码，且 1003 个全部通过 P1 逐字节比对（100%）。**
+ **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 1003/1003。**
 
 ```
- P1        1001 / 1001  = 100%
- compare   1001 / 1001  OK
- G1         PASS（592 definitions / 614 instances）
- G3         PASS（1001 functions, 0 failures）
+ P1        1003 / 1003  = 100%
+ compare   1003 / 1003  OK
+ G1         PASS（594 definitions / 616 instances）
+ G3         PASS（1003 functions, 0 failures）
  G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 2；parse errors 0；clang-format UNAVAILABLE）
- G2         INCOMPLETE（P1 977 个地址；674 / 1675 = 40.2388% call 目标口径（P1 977/977，含非 call_target 0x00490B94、Batch163-168 共 297 个与 Batch169 的 5 个 vtable 槽目标），witness_items 1101，witnessless=0）
+ G2         INCOMPLETE（P1 977 个地址；674 / 1675 = 40.2388% call 目标口径（P1 977/977，含非 call_target 0x00490B94、Batch163-168 共 297 个与 Batch169 的 5 个 vtable 槽目标），witness_items 1103，witnessless=0）
  G2+        PASS（51 / 51）
- G5         INCOMPLETE（安全扰动实跑 PASS 1001/1001；多优化级随机行为 harness 部分 263/674）
- G6         PASS（双独立解码器交叉验证：1001 函数 13259 指令、593 vtable 目标 0 分歧）
+ G5         INCOMPLETE（安全扰动实跑 PASS 1003/1003；多优化级随机行为 harness 部分 263/674）
+ G6         PASS（双独立解码器交叉验证：1003 函数 13317 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 315 轮（Batch178，+2 个地址，P1 1001 → 1003）—— 2 个 vtable 槽目标
+
+| 地址 | 长度 | 含义 / 源码 |
+|---|---:|---|
+| `0x00454E10` | 98 | v142；链表清理 `while(e){ next=*(void**)e; call_48f711(e,0x3c); e=next; }` + `f1814`/`f1810` 两次 `call_49337f` 并清零 |
+| `0x0040D9C0` | 82 | v142；`g_4d7c3c->0x48240` 索引 `v>>8` 与 `lo*0x5c`，`e[lo*0x5c+0x21]==7` 且 `call_402800(&0x4d7aa8)&7==0` → 写 `p->0xf8=0x40da70` |
+
+回归：P1 1003/1003；compare 1003/1003；G1 PASS（594/616/0）；G2 INCOMPLETE（674/1675，witness_items 1103，witnessless 0）；G3 PASS（1003/0）；G4 PASS（379 files，violations 0，parse errors 0）；G5 扰动 PASS 1003/1003（files_probed 189）；G6 PASS（1003 函数 13317 指令 0 分歧）；G2+ 51/51。
+
+---
 
 ### 第 314 轮（Batch177，+4 个地址，P1 997 → 1001）—— 4 个 vtable 槽目标
 

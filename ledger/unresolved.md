@@ -3934,3 +3934,11 @@ v142/v143 尝试 94-150B：
 - **发现**：0x0040AE70（106B，v142）、0x00412C10（115B，v142）、0x00412460（87B，v143）、0x00414570（87B，v143）。两个 87B 重置尾部形需要 v143 + `__stdcall` call_48a650 + `int* p=&f58` 指针数组清零写法，才同时命中 v143 的 cl 测试形与清零顺序。
 - **回归**：P1 1001/1001；compare 1001/1001；G1 PASS（592/614/0）；G2 INCOMPLETE（674/1675，witness_items 1101，witnessless 0）；G3 PASS（1001/0）；G4 PASS（377 files，violations 0，parse errors 0）；G5 扰动 PASS 1001/1001（files_probed 188）；G6 PASS（1001 函数 13259 指令 0 分歧）；G2+ 51/51。证据 `evidence/B185-batch177.json`。
 - **同轮排查**：0x004113D0（73B）只差 push ecx vs push esi（调用实参寄存器）；0x00412D00（81B）虚拟调用序列差 2B（call [eax+0x18] vs mov eax,[eax];call [eax+0x18]）；129B 复合族 v143 + stdcall 仍 128B（block2 用 al）；均保留 unmatched。
+
+---
+
+## 2026-12-30 第 315 轮：Batch178 —— 2 个 vtable 槽目标 MATCH（P1 1001→1003）
+
+- **发现**：0x00454E10（98B，v142，链表 purge）与 0x0040D9C0（82B，v142，0x48240 表索引 + call_402800 门）。
+- **回归**：P1 1003/1003；compare 1003/1003；G1 PASS（594/616/0）；G2 INCOMPLETE（674/1675，witness_items 1103，witnessless 0）；G3 PASS（1003/0）；G4 PASS（379 files，violations 0，parse errors 0）；G5 扰动 PASS 1003/1003（files_probed 189）；G6 PASS（1003 函数 13317 指令 0 分歧）；G2+ 51/51。证据 `evidence/B186-batch178.json`。
+- **同轮排查**：148B 构造器族（`__EHa`+`/GS` 可得 143→但 148 差 5B；结构上 `0x4add20` 为 C++ EH 处理器靶）；136B 0x004145D0 在 v143 下 135B（block1 用 ecx、block2 用 eax，目标两个都用 ecx）；97B 0x00413D60 缺 `and esp,-8` 帧；76B 族 edx 顺序仍未复现；均保留 unmatched。
