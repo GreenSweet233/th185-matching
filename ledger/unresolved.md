@@ -3869,3 +3869,11 @@ v142/v143 尝试 94-150B：
 - **实现**：`include/Batch169.hpp` + `src/Batch169.cpp`；`tools/check_bytes.py` COMPILER_OVERRIDES 追加 0x00411390/0x00412EF0/0x00413720/0x00413A30 → v143。
 - **回归**：P1 977/977；compare 977/977；G1 PASS（572/594/0）；G2 INCOMPLETE（674/1675，witness_items 1077，witnessless 0）；G3 PASS（977/0）；G4 PASS（361 files，violations 0，parse errors 0）；G5 扰动 PASS 977/977（files_probed 180）；G6 PASS（977 函数 12839 指令 0 分歧）；G2+ 51/51。证据 `evidence/B177-batch169.json`。
 - **同轮未收入（NO MATCH）**：0x0040A2D0 族 76B 构造器（v141/v142/v143 均先 `mov eax,[g]` 再写 vptr）、0x0040E890（add 编码 `83 e8 32` vs 目标 `83 c0 ce`）、0x0040CAE0/0x0040CC20（缺对齐帧）、0x0040A900、0x00411550 等仍 unmatched。
+
+---
+
+## 2026-12-30 第 307 轮：Batch170 —— 10 个 vtable 槽目标 MATCH（P1 977→987）
+
+- **发现**：析构/标量删除析构族：0x0044D9B0 / 0x00433B10 / 0x0044E510 / 0x004717E0 / 0x0044E4D0 / 0x0044E550 / 0x0044DC80 / 0x0044E4D0 等，以及 0x004736B0/0x00473720（cdecl `call_490e91`）、0x0040C260（call_40b1f0 初始化）；共 10 地址 517 字节。
+- **实现**：`include/Batch170.hpp` + `src/Batch170.cpp`，全部默认 v142 flags。过程中 0x004717E0 局部变量名 `v` 被 G5 扰动器重命名为 `g5_v` 与字段 `vptr` 冲突，改为 `cur` 后 G5 987/987 通过。
+- **回归**：P1 987/987；compare 987/987；G1 PASS（583/605/0）；G2 INCOMPLETE（674/1675，witness_items 1087，witnessless 0）；G3 PASS（987/0）；G4 PASS（363 files，violations 0，parse errors 0）；G5 扰动 PASS 987/987（files_probed 181）；G6 PASS（987 函数 13022 指令 0 分歧）；G2+ 51/51。证据 `evidence/B178-batch170.json`。

@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
- > 生成时间：2026-12-30（第 306 轮 Batch169：P1 977/977；G2 674/1675 = 40.2388%（call 目标口径；P1 977/977 含 302 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
+ > 生成时间：2026-12-30（第 307 轮 Batch170：P1 987/987；G2 674/1675 = 40.2388%（call 目标口径；P1 987/987 含 312 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,38 @@
 
 ## 一、一句话现状
 
- **977 个唯一函数地址全部有源码，且 977 个全部通过 P1 逐字节比对（100%）。**
- **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 977/977。**
+ **987 个唯一函数地址全部有源码，且 987 个全部通过 P1 逐字节比对（100%）。**
+ **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 987/987。**
 
 ```
- P1        977 / 977  = 100%
- compare   977 / 977  OK
- G1         PASS（572 definitions / 594 instances）
- G3         PASS（977 functions, 0 failures）
+ P1        987 / 987  = 100%
+ compare   987 / 987  OK
+ G1         PASS（583 definitions / 605 instances）
+ G3         PASS（987 functions, 0 failures）
  G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 2；parse errors 0；clang-format UNAVAILABLE）
- G2         INCOMPLETE（P1 977 个地址；674 / 1675 = 40.2388% call 目标口径（P1 977/977，含非 call_target 0x00490B94、Batch163-168 共 297 个与 Batch169 的 5 个 vtable 槽目标），witness_items 1077，witnessless=0）
+ G2         INCOMPLETE（P1 977 个地址；674 / 1675 = 40.2388% call 目标口径（P1 977/977，含非 call_target 0x00490B94、Batch163-168 共 297 个与 Batch169 的 5 个 vtable 槽目标），witness_items 1087，witnessless=0）
  G2+        PASS（51 / 51）
- G5         INCOMPLETE（安全扰动实跑 PASS 977/977；多优化级随机行为 harness 部分 263/674）
- G6         PASS（双独立解码器交叉验证：977 函数 12839 指令、593 vtable 目标 0 分歧）
+ G5         INCOMPLETE（安全扰动实跑 PASS 987/987；多优化级随机行为 harness 部分 263/674）
+ G6         PASS（双独立解码器交叉验证：987 函数 13022 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 307 轮（Batch170，+10 个地址，P1 977 → 987）—— 10 个 vtable 槽目标（析构/删除析构族 + 初始化）
+
+| 地址 | 长度 | 含义 / 源码 |
+|---|---:|---|
+| `0x0044D9B0` | 39 | `VtSlot170A::destroy`：vptr=0x4b930c；flag&1 时 `opdel(this,0x798)` |
+| `0x00433B10` | 44 | `VtSlot170B::destroy`：vptr=0x4b8f64；fastcall `call_433980(this)`；`opdel(this,0x122c)` |
+| `0x0044E510` | 50 | `VtSlot170C::destroy`：`inner.destroy()`（+0xbf4，this=Inner），vptr=0x4b930c；`opdel(this,0x2204)` |
+| `0x004717E0` | 71 | `VtSlot170D::destroy`：vptr=0x4bb194；field_4!=-1 时 g_4af08c(v) 并清 -1/0；vptr=0x4bb1bc；`opdel(this,0xc)` |
+| `0x004736B0` / `0x00473720` | 48 | `VtSlot170E::destroy`：vptr=0x4af890；cdecl `call_490e91(this+4)`；`opdel(this,0xc)` |
+| `0x0044DC80` | 72 | `VtSlot170F::destroy`：三个 Inner(+0x1810/+0x1204/+0xbf8) 逆序析构；vptr=0x4b930c；`opdel(this,0x1e1c)` |
+| `0x0044E550` | 61 | `VtSlot170G::destroy`：两个 Inner 逆序析构；vptr=0x4b930c；`opdel(this,0x1854)` |
+| `0x0044E4D0` | 61 | `VtSlot170H::destroy`：两个 Inner(+0x1228/+0xc1c) 逆序析构；vptr=0x4b930c；`opdel(this,0x1834)` |
+| `0x0040C260` | 45 | `VtSlot170I::init`：`field_58=call_40b1f0(0,0x1c,0,0x1c,0x10)`；`+0xf8=0x40c480`；`+0xe8|=2` |
+
+回归：P1 987/987；compare 987/987；G1 PASS（583/605/0）；G2 INCOMPLETE（674/1675，witness_items 1087，witnessless 0）；G3 PASS（987/0）；G4 PASS（363 files，violations 0，parse errors 0）；G5 扰动 PASS 987/987（files_probed 181；发现局部名 `v` 与字段 `vptr` 扰动冲突并改名 `cur`）；G6 PASS（987 函数 13022 指令 0 分歧）；G2+ 51/51。
+
+---
 
 ### 第 306 轮（Batch169，+5 个地址，P1 972 → 977）—— 5 个 vtable 槽目标（v143 组 + v142 包装）
 
