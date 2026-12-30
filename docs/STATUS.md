@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
- > 生成时间：2026-12-30（第 301 轮 Batch164：P1 914/914；G2 674/1675 = 40.2388%（call 目标口径；P1 914/914 含 239 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
+ > 生成时间：2026-12-30（第 302 轮 Batch165：P1 930/930；G2 674/1675 = 40.2388%（call 目标口径；P1 930/930 含 255 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,47 @@
 
 ## 一、一句话现状
 
- **914 个唯一函数地址全部有源码，且 914 个全部通过 P1 逐字节比对（100%）。**
- **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 914/914。**
+ **930 个唯一函数地址全部有源码，且 930 个全部通过 P1 逐字节比对（100%）。**
+ **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 930/930。**
 
 ```
- P1        914 / 914  = 100%
- compare   914 / 914  OK
- G1         PASS（546 definitions / 568 instances）
- G3         PASS（914 functions, 0 failures）
+ P1        930 / 930  = 100%
+ compare   930 / 930  OK
+ G1         PASS（552 definitions / 574 instances）
+ G3         PASS（930 functions, 0 failures）
  G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 2；parse errors 0；clang-format UNAVAILABLE）
- G2         INCOMPLETE（P1 914 个地址；674 / 1675 = 40.2388% call 目标口径（P1 914/914，含非 call_target 0x00490B94、Batch163 的 217 个与 Batch164 的 22 个 vtable 槽目标），witness_items 1014，witnessless=0）
+ G2         INCOMPLETE（P1 930 个地址；674 / 1675 = 40.2388% call 目标口径（P1 930/930，含非 call_target 0x00490B94、Batch163 的 217 个、Batch164 的 22 个与 Batch165 的 16 个 vtable 槽目标），witness_items 1030，witnessless=0）
  G2+        PASS（51 / 51）
- G5         INCOMPLETE（安全扰动实跑 PASS 914/914；多优化级随机行为 harness 部分 263/674）
- G6         PASS（双独立解码器交叉验证：914 函数 12214 指令、593 vtable 目标 0 分歧）
+ G5         INCOMPLETE（安全扰动实跑 PASS 930/930；多优化级随机行为 harness 部分 263/674）
+ G6         PASS（双独立解码器交叉验证：930 函数 12292 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 302 轮（Batch165，+16 个地址，P1 914 → 930）—— 16 个 vtable 槽目标（16 组形状）
+
+| 地址 | 长度 | 含义 / 源码 |
+|---|---:|---|
+| `0x004178E0` | 4 | `VtSlot165A::get_38` 返回 `[ecx+0x38]` |
+| `0x004294C0` | 6 | `VtSlot165B::get_one` 返回 1 |
+| `0x004178F0` | 10 | `VtSlot165C::bit5` 取 flags 位 5 |
+| `0x00414E10` | 12 | `VtSlot165C::set_bit1_clear_58` |
+| `0x004132A0` | 15 | `VtSlot165C::clear_bit1_set_global` 写 `[0x4d9a40]=0` |
+| `0x00412AB0` | 23 | `clear_bit1_set_1038` 写 `[0x4d1038]=7` |
+| `0x00412B60` | 23 | `clear_bit1_set_1038_zero` 写 0 |
+| `0x004136A0` | 23 | `clear_bit1_set_10b0` 写 `[0x4d10b0]=2` |
+| `0x0040E7C0` | 43 | `add_190_funds` 上限 `0x190`（cmov 形式） |
+| `0x00414D00` | 33 | `__stdcall add_100_funds` 上限 100 |
+| `0x0040E860` | 22 | 全局指针非空时 `[ptr+0x164]=1` |
+| `0x0040E720` | 28 | flags 位 1 非零时 `[ptr+0x7c557c]=1` 并清位 |
+| `0x0040E940` | 22 | 全局指针非空时 `[ptr+0x7c5574]=1` |
+| `0x0044D780` | 3 | `__stdcall` 1 参空体（`ret 8`） |
+| `0x0044D7A0` | 3 | `__stdcall` 2 参空体（`ret 4`） |
+| `0x0044D810` | 5 | `__stdcall` 4 参返回 0（`ret 0x14`） |
+
+发现：对剩余 230 个 safe vtable 槽目标继续逐形状探针（v142 `/MT /O2 /GS- /Oy-`），16 个地址逐字节命中（275 字节）；0x004115A0（13B，位域打包）、0x0040AC30（38B，调用后按序清零）等未命中，保留 unmatched。
+
+实现：`include/Batch165.hpp` + `src/Batch165.cpp`（`VtSlot165A`..`VtSlot165F`），全部默认 v142 flags，无 FLAG_OVERRIDES 变更。回归：P1 930/930；compare 930/930；G1 PASS（552/574/0）；G2 INCOMPLETE（674/1675，witness_items 1030，witnessless 0）；G3 PASS（930/0）；G4 PASS（353 files，violations 0，parse errors 0）；G5 扰动 PASS 930/930（files_probed 176）；G6 PASS（930 函数 12292 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。
+
+---
 
 ### 第 301 轮（Batch164，+22 个地址，P1 892 → 914）—— 22 个 vtable 槽目标（6 组形状）
 

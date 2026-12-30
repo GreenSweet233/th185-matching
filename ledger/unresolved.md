@@ -3824,3 +3824,12 @@ v142/v143 尝试 94-150B：
 - **实现**：`include/Batch164.hpp` + `src/Batch164.cpp`；17 个 0x0040B570 族地址各自独立的 `VtSlot164E` 方法（保持 1:1 函数边界，避免多 witness 指向同一函数体）；18 个地址在 `tools/check_bytes.py` 的 `FLAG_OVERRIDES` 按二进制证据登记 `/O1` 或 `/hotpatch /arch:IA32`，默认 v142 行为不变。
 - **回归**：P1 914/914；compare 914/914；G1 PASS（546/568/0）；G2 INCOMPLETE（674/1675 = 40.2388% call 目标口径，witness_items 1014，witnessless 0）；G3 PASS（914/0）；G4 PASS（351 files，violations 0，inline_asm allowlisted 2，parse errors 0）；G5 扰动 PASS 914/914（files_probed 175，多优化级行为 harness 仍 263/674，未含新 22 地址）；G6 PASS（914 函数 12214 指令 0 分歧，593 vtable 目标 0 分歧）；G2+ 51/51。证据 `evidence/B172-batch164.json`。
 - **同轮未收入（NO MATCH）**：0x0040B550 族（15 个，v142 `/O1` 26B / `/O2` 27B，目标 25B 且含 `xor eax,eax` 与 `push esi` 顺序无法由单一源形复现，跨 v141/v142/v143 同形）；0x0040A2D0 / 0x0040A230 / 0x0040A280 / 0x0040B590（76–148B 构造器，目标 `mov [esi],imm32` 直接写 vptr 而 MSVC 三档均先 `mov eax,[g]` 再 `mov [esi],eax`）；0x0040A330（98B，需要 `mov edx,[0x4d10bc]` + `cmovge` 而 v142 用 `xor esi,esi` 或 `cmovg`）；0x0040A420（147B）/ 0x00412E30 组外变体。拒绝 dummy/pad 或工具口径放宽。
+
+---
+
+## 2026-12-30 第 302 轮：Batch165 —— 16 个 vtable 槽目标 MATCH（P1 914→930）
+
+- **发现**：对剩余 230 个 safe vtable 槽目标逐形状探针（v142 `/MT /O2 /GS- /Oy-`），16 个地址命中：0x004178E0 / 0x004294C0 / 0x004178F0 / 0x00414E10 / 0x004132A0 / 0x00412AB0 / 0x00412B60 / 0x004136A0 / 0x0040E7C0 / 0x00414D00 / 0x0040E860 / 0x0040E720 / 0x0040E940 / 0x0044D780 / 0x0044D7A0 / 0x0044D810，共 275 字节。
+- **实现**：`include/Batch165.hpp` + `src/Batch165.cpp`（`VtSlot165A`..`VtSlot165F`），全部默认 v142 flags，无工具/FLAG_OVERRIDES 变更。
+- **回归**：P1 930/930；compare 930/930；G1 PASS（552/574/0）；G2 INCOMPLETE（674/1675，witness_items 1030，witnessless 0）；G3 PASS（930/0）；G4 PASS（353 files，violations 0，parse errors 0）；G5 扰动 PASS 930/930（files_probed 176）；G6 PASS（930 函数 12292 指令 0 分歧）；G2+ 51/51。证据 `evidence/B173-batch165.json`。
+- **同轮未收入（NO MATCH）**：0x004115A0（13B 位域移位打包，v142 生成 8b4958/8bc1 形式）；0x0040AC30/0x0040EC00（38B，调用后 f5c/f58/f60 三字段清零与 MSVC /O1 顺序不符）；0x00458700（27B，`test b,==0` 生成 74 而非目标 75）；0x0044D7E0/0x0044DE00/0x00471A90 等形状不匹配；0x0040A330/0x0040A420（98/147B 计数器）仍 NO MATCH。

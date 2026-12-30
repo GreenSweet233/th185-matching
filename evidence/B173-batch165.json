@@ -1,0 +1,53 @@
+{
+  "_comment": "第 302 轮 Batch165：16 个 vtable 槽目标（16 组形状）逐字节 MATCH，P1 914→930；G2 call_target 覆盖不变 674/1675。",
+  "date": "2026-12-30",
+  "round": 302,
+  "batch": "Batch165",
+  "branch": "main",
+  "result": {
+    "new_addresses": 16,
+    "new_bytes": 275,
+    "p1_before": 914,
+    "p1_after": 930,
+    "p1_total": 930,
+    "binary_coverage_call_targets": "674/1675 = 40.2388%",
+    "compare": "930/930 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "addresses": [
+    "0x004178E0",
+    "0x004294C0",
+    "0x004178F0",
+    "0x00414E10",
+    "0x004132A0",
+    "0x00412AB0",
+    "0x00412B60",
+    "0x004136A0",
+    "0x0040E7C0",
+    "0x00414D00",
+    "0x0040E860",
+    "0x0040E720",
+    "0x0040E940",
+    "0x0044D780",
+    "0x0044D7A0",
+    "0x0044D810"
+  ],
+  "flags": "all v142 /MT /O2 /GS- /Oy-",
+  "gates": {
+    "G1": "PASS (552/574/0)",
+    "G2": "INCOMPLETE (674/1675, witness_items 1030, witnessless 0)",
+    "G3": "PASS (930/0)",
+    "G4": "PASS (353 files, 0 violations, parse errors 0)",
+    "G5": "INCOMPLETE (perturbation PASS 930/930, files_probed 176; behavior harness 263/674)",
+    "G6": "PASS (930 functions / 12292 instructions / 0 mismatches, 593 vtable targets 0 mismatch)",
+    "G2+": "PASS (51/51)"
+  },
+  "probes": [
+    "build/_r32_probe_slots4.py",
+    "build/_r32_probe_12ab0.py",
+    "build/_r32_probe_e720.py",
+    "build/_r32_probe_e720h.py",
+    "build/_r32_probe_more.py",
+    "build/_r32_probe_std5.py"
+  ]
+}
