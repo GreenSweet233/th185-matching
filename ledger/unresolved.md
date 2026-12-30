@@ -3942,3 +3942,11 @@ v142/v143 尝试 94-150B：
 - **发现**：0x00454E10（98B，v142，链表 purge）与 0x0040D9C0（82B，v142，0x48240 表索引 + call_402800 门）。
 - **回归**：P1 1003/1003；compare 1003/1003；G1 PASS（594/616/0）；G2 INCOMPLETE（674/1675，witness_items 1103，witnessless 0）；G3 PASS（1003/0）；G4 PASS（379 files，violations 0，parse errors 0）；G5 扰动 PASS 1003/1003（files_probed 189）；G6 PASS（1003 函数 13317 指令 0 分歧）；G2+ 51/51。证据 `evidence/B186-batch178.json`。
 - **同轮排查**：148B 构造器族（`__EHa`+`/GS` 可得 143→但 148 差 5B；结构上 `0x4add20` 为 C++ EH 处理器靶）；136B 0x004145D0 在 v143 下 135B（block1 用 ecx、block2 用 eax，目标两个都用 ecx）；97B 0x00413D60 缺 `and esp,-8` 帧；76B 族 edx 顺序仍未复现；均保留 unmatched。
+
+---
+
+## 2026-12-31 第 316 轮：Batch179 —— 1 个 vtable 槽目标 MATCH（P1 1003→1004）
+
+- **发现**：0x00471B00（122B，v142）为虚函数分派函数，需把 f08/f10/f14/f18 声明为真正的 `virtual` 成员（`bool f18`），`a = f10()` 写回参数槽，才命中 `ff5014`/`ff5210`/`ff5218` 内存间接调用序列。
+- **回归**：P1 1004/1004；compare 1004/1004；G1 PASS（595/617/0）；G2 INCOMPLETE（674/1675，witness_items 1104，witnessless 0）；G3 PASS（1004/0）；G4 PASS（381 files，violations 0，parse errors 0）；G5 扰动 PASS 1004/1004（files_probed 190）；G6 PASS（1004 函数 13375 指令 0 分歧）；G2+ 51/51。证据 `evidence/B187-batch179.json`。
+- **同轮排查**：84B SSE 族（0x0044D9F0 等 4 个）v142/v143/v141 皆为 esi/edi 版本（90B，目标 84B 用 edx/ecx）；130B/127B 累加器族 esi/edi 互换无法翻转；88B 0x0040AC60 需 edx 但得 ecx；151B 0x00413190 150B（缺 `f38=0` store 与 vectorcall push）；152B 0x00413760 150B；均保留 unmatched。
