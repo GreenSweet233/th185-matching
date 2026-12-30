@@ -705,6 +705,25 @@ def main():
         "0x00490B94": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
         # ★ Batch160：1 个新匹配（ret 后 cc 剔除后的状态计数器递减守卫）
         "0x00492290": "/MT /O2 /GS- /Oy-",
+        # ★ Batch164：vtable 槽目标按地址白名单复现原版编译选项
+        "0x0040AB40": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32",
+        "0x0040B570": "/MT /O1 /GS- /Oy-",
+        "0x0040B680": "/MT /O1 /GS- /Oy-",
+        "0x0040B790": "/MT /O1 /GS- /Oy-",
+        "0x0040B8A0": "/MT /O1 /GS- /Oy-",
+        "0x0040B9B0": "/MT /O1 /GS- /Oy-",
+        "0x0040BAC0": "/MT /O1 /GS- /Oy-",
+        "0x0040BD10": "/MT /O1 /GS- /Oy-",
+        "0x0040BE20": "/MT /O1 /GS- /Oy-",
+        "0x0040BF30": "/MT /O1 /GS- /Oy-",
+        "0x0040C050": "/MT /O1 /GS- /Oy-",
+        "0x0040C170": "/MT /O1 /GS- /Oy-",
+        "0x0040C8E0": "/MT /O1 /GS- /Oy-",
+        "0x0040C9F0": "/MT /O1 /GS- /Oy-",
+        "0x0040CD80": "/MT /O1 /GS- /Oy-",
+        "0x0040CE90": "/MT /O1 /GS- /Oy-",
+        "0x0040CFA0": "/MT /O1 /GS- /Oy-",
+        "0x0040D0B0": "/MT /O1 /GS- /Oy-",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：

@@ -1,0 +1,91 @@
+{
+  "_comment": "第 301 轮 Batch164：22 个 vtable 槽目标（6 组形状）逐字节 MATCH，P1 892→914；G2 call_target 覆盖不变 674/1675。",
+  "date": "2026-12-30",
+  "round": 301,
+  "batch": "Batch164",
+  "branch": "main",
+  "result": {
+    "new_addresses": 22,
+    "new_bytes": 707,
+    "p1_before": 892,
+    "p1_after": 914,
+    "p1_total": 914,
+    "binary_coverage_call_targets": "674/1675 = 40.2388%",
+    "compare": "914/914 functions match",
+    "g2plus": "51/51 PASS"
+  },
+  "shapes": [
+    {
+      "bytes": "f6415402740b830588104d000f836154fd33c0c3",
+      "addresses": [
+        "0x0040A550"
+      ],
+      "function": "VtSlot164A::adjust_4d1088",
+      "flags": "/MT /O2 /GS- /Oy-"
+    },
+    {
+      "bytes": "f64154027420a178104d008b157c104d003bc27d0d83c0643bc20f4fc2a378104d00836154fd33c0c3",
+      "addresses": [
+        "0x0040AAB0"
+      ],
+      "function": "VtSlot164B::bump_funds",
+      "flags": "/MT /O2 /GS- /Oy-"
+    },
+    {
+      "bytes": "8b153c7c4d0085d2741ef7829c800400800100008b4154740983c82089415433c0c383e0df89415433c0c3",
+      "addresses": [
+        "0x0040AB40"
+      ],
+      "function": "VtSlot164C::update_flag20",
+      "flags": "/MT /O2 /GS- /Oy- /hotpatch /arch:IA32"
+    },
+    {
+      "bytes": "8bd1f6425402744e...836254fd33c0c3",
+      "addresses": [
+        "0x00412E30",
+        "0x00414D50"
+      ],
+      "function": "VtSlot164D::bump_counter",
+      "flags": "/MT /O2 /GS- /Oy-"
+    },
+    {
+      "bytes": "558bec6aXXff750cff7508ff7158e8...33c05dc20800",
+      "addresses": [
+        "0x0040B570",
+        "0x0040B680",
+        "0x0040B790",
+        "0x0040B8A0",
+        "0x0040B9B0",
+        "0x0040BAC0",
+        "0x0040BD10",
+        "0x0040BE20",
+        "0x0040BF30",
+        "0x0040C050",
+        "0x0040C170",
+        "0x0040C8E0",
+        "0x0040C9F0",
+        "0x0040CD80",
+        "0x0040CE90",
+        "0x0040CFA0",
+        "0x0040D0B0"
+      ],
+      "function": "VtSlot164E::dispatch_*",
+      "flags": "/MT /O1 /GS- /Oy-"
+    }
+  ],
+  "gates": {
+    "G1": "PASS (546/568/0)",
+    "G2": "INCOMPLETE (674/1675, witness_items 1014, witnessless 0)",
+    "G3": "PASS (914/0)",
+    "G4": "PASS (351 files, 0 violations, inline_asm allowlisted 2, parse errors 0, clang-format UNAVAILABLE)",
+    "G5": "INCOMPLETE (perturbation PASS 914/914, files_probed 175; behavior harness 263/674)",
+    "G6": "PASS (914 functions / 12214 instructions / 0 mismatches, 593 vtable targets 0 mismatch)",
+    "G2+": "PASS (51/51)"
+  },
+  "probes": [
+    "build/_r30_verify4.py",
+    "build/_r30_probe7f.py",
+    "build/_r31_verify_b570fam.py",
+    "build/_r31_verify_final.py"
+  ]
+}

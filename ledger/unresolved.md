@@ -3815,3 +3815,12 @@ v142/v143 尝试 94-150B：
 - **G2 口径**：这 217 个地址是 vtable 槽目标，不在 `check_witness.py` 的 1675 个直接 `call_targets` 里，所以 G2 call_target 覆盖**不变**（674/1675 = 40.2388%）；P1 由 675/675 升到 892/892；witness_items 775→992。
 - **G3 细节**：初版 `zero_retN_163` 带参数名与空格致 token/指令比 5.0–9.0 超限（13 个 stdcall 地址 FAIL），改为无参数名紧凑写法（`int __stdcall zero_ret4_163(int){return 0;}`）后 ratio=3.0–4.0，G3 由 FAIL 转 PASS（892 函数 0 失败）。字节不变（P1 重跑仍 892/892）。
 - **回归**：P1 892/892；compare 892/892；G1 PASS（541 definitions / 563 instances / 0 conflicts）；G2 INCOMPLETE（674/1675 = 40.2388% call 目标口径，witness_items 992，witnessless 0）；G3 PASS（892/0）；G4 PASS（349 files，violations 0，inline_asm allowlisted 2，parse errors 0）；G5 扰动 PASS 892/892（files 349，files_probed 174；多优化级 behavior harness 仍 263/674，未含新 217 地址）；G6 PASS（892 函数 11967 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。证据 `evidence/B171-batch163.json`。
+
+---
+
+## 2026-12-30 第 301 轮：Batch164 —— 22 个 vtable 槽目标 MATCH（P1 892→914）
+
+- **发现**：对 Batch163 后剩余 252 个 safe vtable 槽目标逐形状探针与 reloc-mask 聚类，命中 6 组共 22 个地址（0x0040A550 / 0x0040AAB0 / 0x0040AB40 / 0x00412E30+0x00414D50 / 0x0040B570 族 17 个），共 706 字节。
+- **实现**：`include/Batch164.hpp` + `src/Batch164.cpp`；17 个 0x0040B570 族地址各自独立的 `VtSlot164E` 方法（保持 1:1 函数边界，避免多 witness 指向同一函数体）；18 个地址在 `tools/check_bytes.py` 的 `FLAG_OVERRIDES` 按二进制证据登记 `/O1` 或 `/hotpatch /arch:IA32`，默认 v142 行为不变。
+- **回归**：P1 914/914；compare 914/914；G1 PASS（546/568/0）；G2 INCOMPLETE（674/1675 = 40.2388% call 目标口径，witness_items 1014，witnessless 0）；G3 PASS（914/0）；G4 PASS（351 files，violations 0，inline_asm allowlisted 2，parse errors 0）；G5 扰动 PASS 914/914（files_probed 175，多优化级行为 harness 仍 263/674，未含新 22 地址）；G6 PASS（914 函数 12214 指令 0 分歧，593 vtable 目标 0 分歧）；G2+ 51/51。证据 `evidence/B172-batch164.json`。
+- **同轮未收入（NO MATCH）**：0x0040B550 族（15 个，v142 `/O1` 26B / `/O2` 27B，目标 25B 且含 `xor eax,eax` 与 `push esi` 顺序无法由单一源形复现，跨 v141/v142/v143 同形）；0x0040A2D0 / 0x0040A230 / 0x0040A280 / 0x0040B590（76–148B 构造器，目标 `mov [esi],imm32` 直接写 vptr 而 MSVC 三档均先 `mov eax,[g]` 再 `mov [esi],eax`）；0x0040A330（98B，需要 `mov edx,[0x4d10bc]` + `cmovge` 而 v142 用 `xor esi,esi` 或 `cmovg`）；0x0040A420（147B）/ 0x00412E30 组外变体。拒绝 dummy/pad 或工具口径放宽。

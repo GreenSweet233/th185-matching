@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
- > 生成时间：2026-12-29（第 300 轮 Batch163：P1 892/892；G2 674/1675 = 40.2388%（call 目标口径；P1 892/892 含 217 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
+ > 生成时间：2026-12-30（第 301 轮 Batch164：P1 914/914；G2 674/1675 = 40.2388%（call 目标口径；P1 914/914 含 239 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,34 @@
 
 ## 一、一句话现状
 
- **892 个唯一函数地址全部有源码，且 892 个全部通过 P1 逐字节比对（100%）。**
- **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 892/892。**
+ **914 个唯一函数地址全部有源码，且 914 个全部通过 P1 逐字节比对（100%）。**
+ **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 914/914。**
 
 ```
- P1        892 / 892  = 100%
- compare   892 / 892  OK
- G1         PASS（541 definitions / 563 instances）
- G3         PASS（892 functions, 0 failures）
+ P1        914 / 914  = 100%
+ compare   914 / 914  OK
+ G1         PASS（546 definitions / 568 instances）
+ G3         PASS（914 functions, 0 failures）
  G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 2；parse errors 0；clang-format UNAVAILABLE）
- G2         INCOMPLETE（P1 892 个地址；674 / 1675 = 40.2388% call 目标口径（P1 892/892，含非 call_target 0x00490B94 与 Batch163 的 217 个 vtable 槽目标），witness_items 992，witnessless=0）
+ G2         INCOMPLETE（P1 914 个地址；674 / 1675 = 40.2388% call 目标口径（P1 914/914，含非 call_target 0x00490B94、Batch163 的 217 个与 Batch164 的 22 个 vtable 槽目标），witness_items 1014，witnessless=0）
  G2+        PASS（51 / 51）
- G5         INCOMPLETE（安全扰动实跑 PASS 892/892；多优化级随机行为 harness 部分 263/674）
- G6         PASS（双独立解码器交叉验证：892 函数 11967 指令、593 vtable 目标 0 分歧）
+ G5         INCOMPLETE（安全扰动实跑 PASS 914/914；多优化级随机行为 harness 部分 263/674）
+ G6         PASS（双独立解码器交叉验证：914 函数 12214 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 301 轮（Batch164，+22 个地址，P1 892 → 914）—— 22 个 vtable 槽目标（6 组形状）
+
+| 形状 | 地址数 | 含义 / 源码 | 编译选项 |
+|---|---:|---|---|
+| `f6415402740b830588104d000f836154fd33c0c3` | 1 | `0x0040A550` 全局计数 `+0xf` 后清标志 2 | v142 `/MT /O2 /GS- /Oy-` |
+| `f64154027420a178104d008b157c104d003bc27d0d83c0643bc20f4fc2a378104d00836154fd33c0c3` | 1 | `0x0040AAB0` 弹货 (+100, cap 到上限) | v142 `/MT /O2 /GS- /Oy-`，volatile 全局 |
+| `8b153c7c4d0085d2741ef7829c800400800100008b4154740983c82089415433c0c383e0df89415433c0c3` | 1 | `0x0040AB40` 由 `[0x4d7c3c]` 的 `+0x4809c & 0x180` 置/清标志 0x20 | v142 `/MT /O2 /GS- /Oy- /hotpatch /arch:IA32` |
+| `8bd1f6425402744e...836254fd33c0c3` | 2 | `0x00412E30`/`0x00414D50` 计数器循环与全局递增 | v142 `/MT /O2 /GS- /Oy-`，volatile `g_4d10c0` |
+| `558bec6aNNff750cff7508ff7158e8...33c05dc20800` | 17 | `0x0040B570` 族 `__stdcall` 4 参分派（常量 0xa..0x21） | v142 `/MT /O1 /GS- /Oy-` |
+
+发现：对剩余 252 个 safe vtable 槽目标做逐形状探针与 reloc-mask 聚类，17 个 `0x0040B570` 族分派和 5 个独立短函数共 22 个地址逐字节命中；其余 0x0040B550 族（15 个）、0x0040A2D0/0x0040B590 构造器与 0x0040A330/0x0040A420 计数器变体在 v141/v142/v143 下 NO MATCH，保留 unmatched。
+
+实现：`include/Batch164.hpp` + `src/Batch164.cpp`（5 个结构 `VtSlot164A`..`VtSlot164E`，每个 0x0040B570 族地址独立的 `VtSlot164E` 方法以保持 1:1 函数边界），18 个地址在 `tools/check_bytes.py` 的 `FLAG_OVERRIDES` 按二进制证据登记 `/O1` 或 `/hotpatch /arch:IA32`（默认 v142 行为不变）。G2 call_target 覆盖不变（674/1675），P1 914/914；G5 扰动 914/914。
 
 ### 第 300 轮（Batch163，+217 个地址，P1 675 → 892）—— 217 个 vtable 槽目标（13 种独立短形状）
 
