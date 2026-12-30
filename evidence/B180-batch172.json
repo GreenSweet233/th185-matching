@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-30",
+  "round": 309,
+  "batch": "Batch172",
+  "result": {
+    "new_addresses": 1,
+    "new_bytes": 54,
+    "p1_before": 990,
+    "p1_after": 991,
+    "p1_total": 991
+  },
+  "flags": "v143 /MT /O2 /GS- /Oy-",
+  "gates": {
+    "G1": "PASS (585/607/0)",
+    "G2": "INCOMPLETE (674/1675, witness_items 1091, witnessless 0)",
+    "G3": "PASS (991/0)",
+    "G4": "PASS (367 files, 0 violations)",
+    "G5": "INCOMPLETE (perturbation PASS 991/991, files_probed 183; behavior harness 263/674)",
+    "G6": "PASS (991 functions / 13073 instructions / 0 mismatches)",
+    "G2+": "PASS (51/51)"
+  }
+}

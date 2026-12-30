@@ -1,6 +1,6 @@
 {
   "_comment": "AGENTS.md §11 仪表盘。人类唯一审查对象。禁止粉饰。",
-  "updated_at": "2026-12-30T21:25:00",
+  "updated_at": "2026-12-30T21:40:00",
   "phase": "bootstrap",
   "gates_implemented": {
     "G1": true,
@@ -21,46 +21,46 @@
     "matched": 674,
     "total": 1675,
     "ratio": 0.402388,
-    "_definition": "G2 call_target 覆盖：674/1675；P1 字节匹配 990/990（含非 call_target 的 0x00490B94 独立尾跳 thunk、Batch163-169 共 290、Batch170 的 10 个与 Batch171 的 3 个 vtable 槽目标，后者不是直接 call 目标）"
+    "_definition": "G2 call_target 覆盖：674/1675；P1 字节匹配 991/991（含非 call_target 的 0x00490B94 独立尾跳 thunk、Batch163-171 共 303、Batch172 的 1 个 vtable 槽目标，后者不是直接 call 目标）"
   },
   "_null_means": "null = 该指标尚未测得（对应门槛脚本未实现）。禁止填 0 冒充「无问题」。",
   "_notes": {
     "type_conflicts": "G1 实测值。0 表示当前 95 个 struct 定义全部一致，无冲突",
     "witnessless_elements": "G2 实测值。0 表示当前源码的见证声明全部命中；不表示二进制已被完全解释（见 reverse_coverage）",
     "G6": "2026-12-27 修正：RTTI/.pdata 经实测在目标二进制中不存在 → NOT_APPLICABLE；函数边界与 vtable 槽目标改为 capstone 与 llvm-objdump 双独立解码器交叉验证；源码 50 个字面量全部命中 .rdata。",
-    "G5": "INCOMPLETE（第308轮 Batch171）：扰动 PASS 990/990，files_probed 182；多优化级随机输入行为 harness 611 个独立 TU wrapper（round 299 的 674-TU dump 口径），其中 263 个 ASan /Od /O2 /Os 三级输出哈希一致（263/674），含 /FORCE:UNRESOLVED 新增 58；仍非全量，故 G5 保持 INCOMPLETE。Batch163-171 的新地址尚未纳入 harness。",
-    "byte_match": "P1 口径：990/990 唯一函数地址全部逐字节 MATCH，0 DIFF。",
+    "G5": "INCOMPLETE（第309轮 Batch172）：扰动 PASS 991/991，files_probed 183；多优化级随机输入行为 harness 611 个独立 TU wrapper（round 299 的 674-TU dump 口径），其中 263 个 ASan /Od /O2 /Os 三级输出哈希一致（263/674），含 /FORCE:UNRESOLVED 新增 58；仍非全量，故 G5 保持 INCOMPLETE。Batch163-172 的新地址尚未纳入 harness。",
+    "byte_match": "P1 口径：991/991 唯一函数地址全部逐字节 MATCH，0 DIFF。",
     "G4": "PASS：violations 0；inline_asm allowlisted 2；parse errors 0；clang-format UNAVAILABLE。",
-    "G3": "PASS：990 函数 0 失败（第 308 轮 Batch171 实测）。"
+    "G3": "PASS：991 函数 0 失败（第 309 轮 Batch172 实测）。"
   },
   "_g1_last_run": {
     "failures": 0,
-    "definitions_checked": 584
+    "definitions_checked": 585
   },
   "_g2_last_run": {
     "status": "INCOMPLETE",
     "instruction_count": 203941,
     "binary_call_targets": 1675,
-    "witness_items": 1090,
+    "witness_items": 1091,
     "function_coverage": 0.402388,
     "matched_functions": 674,
-    "p1_matched_functions": 990,
+    "p1_matched_functions": 991,
     "p1_non_call_target": [
       "0x00490B94"
     ],
     "witnessless": 0,
     "p1_non_call_target_batch163": 217,
-    "p1_non_call_target_note": "P1 990 = G2 matched 674 + 1 non-call-target thunk 0x00490B94 + 290 Batch163-169 + 10 Batch170 + 3 Batch171 vtable slot targets (not direct call targets)"
+    "p1_non_call_target_note": "P1 991 = G2 matched 674 + 1 non-call-target thunk 0x00490B94 + 290 Batch163-169 + 10 Batch170 + 3 Batch171 + 1 Batch172 vtable slot targets (not direct call targets)"
   },
   "_g4_last_run": {
     "status": "PASS",
-    "files_checked": 365,
+    "files_checked": 367,
     "violations": 0,
     "clang_format_available": false
   },
   "_g3_last_run": {
     "status": "PASS",
-    "functions": 990,
+    "functions": 991,
     "failures": 0
   },
   "_g6_last_run": {
@@ -68,12 +68,12 @@
     "vtables": 117,
     "unsupported_count": 0,
     "not_applicable_count": 3,
-    "functions": 990,
-    "instructions": 13061
+    "functions": 991,
+    "instructions": 13073
   },
   "_g5_last_run": {
     "status": "INCOMPLETE",
-    "files_probed": 182,
+    "files_probed": 183,
     "not_executed": 1,
     "blockers": 0
   },
@@ -86,8 +86,8 @@
   },
   "byte_match": {
     "status": "PASS",
-    "matched": 990,
-    "verified": 990,
+    "matched": 991,
+    "verified": 991,
     "_note": "只覆盖能单独编译验证的函数；其余仍只有静态门槛"
   },
   "batch4": {
@@ -550,5 +550,16 @@
     "before": {"targets": 987, "matched": 987},
     "after": {"targets": 990, "matched": 990},
     "_note": "3 个 vtable 槽目标：0x004286D0/0x00428980 删除析构（call_428700 后 opdel 0xa8，38B）；0x0040EE20 __stdcall 阈值检查返回 1（call_40ec30 + call_463650，41B）。全部 v142 /MT /O2 /GS- /Oy-。"
+  }
+  ,
+  "batch172": {
+    "_date": "2026-12-30",
+    "added": 1,
+    "added_passed": 1,
+    "added_failed": 0,
+    "files": ["src/Batch172.cpp", "include/Batch172.hpp", "tools/check_bytes.py"],
+    "before": {"targets": 990, "matched": 990},
+    "after": {"targets": 991, "matched": 991},
+    "_note": "1 个 vtable 槽目标 0x004120B0（54B 部分重置：清 flags 位 1、条件置 f44/f38/f40、f38/f3c/f34 清零，void 返回）；v143 /MT /O2 /GS- /Oy- 命中（COMPILER_OVERRIDES 追加 v143）。"
   }
 }

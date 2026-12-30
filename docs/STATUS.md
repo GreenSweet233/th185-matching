@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
- > 生成时间：2026-12-30（第 308 轮 Batch171：P1 990/990；G2 674/1675 = 40.2388%（call 目标口径；P1 990/990 含 315 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
+ > 生成时间：2026-12-30（第 309 轮 Batch172：P1 991/991；G2 674/1675 = 40.2388%（call 目标口径；P1 991/991 含 316 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,30 @@
 
 ## 一、一句话现状
 
- **990 个唯一函数地址全部有源码，且 990 个全部通过 P1 逐字节比对（100%）。**
- **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 990/990。**
+ **991 个唯一函数地址全部有源码，且 991 个全部通过 P1 逐字节比对（100%）。**
+ **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 991/991。**
 
 ```
- P1        990 / 990  = 100%
- compare   990 / 990  OK
- G1         PASS（584 definitions / 606 instances）
- G3         PASS（990 functions, 0 failures）
+ P1        991 / 991  = 100%
+ compare   991 / 991  OK
+ G1         PASS（585 definitions / 607 instances）
+ G3         PASS（991 functions, 0 failures）
  G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 2；parse errors 0；clang-format UNAVAILABLE）
- G2         INCOMPLETE（P1 977 个地址；674 / 1675 = 40.2388% call 目标口径（P1 977/977，含非 call_target 0x00490B94、Batch163-168 共 297 个与 Batch169 的 5 个 vtable 槽目标），witness_items 1090，witnessless=0）
+ G2         INCOMPLETE（P1 977 个地址；674 / 1675 = 40.2388% call 目标口径（P1 977/977，含非 call_target 0x00490B94、Batch163-168 共 297 个与 Batch169 的 5 个 vtable 槽目标），witness_items 1091，witnessless=0）
  G2+        PASS（51 / 51）
- G5         INCOMPLETE（安全扰动实跑 PASS 990/990；多优化级随机行为 harness 部分 263/674）
- G6         PASS（双独立解码器交叉验证：990 函数 13061 指令、593 vtable 目标 0 分歧）
+ G5         INCOMPLETE（安全扰动实跑 PASS 991/991；多优化级随机行为 harness 部分 263/674）
+ G6         PASS（双独立解码器交叉验证：991 函数 13073 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 309 轮（Batch172，+1 个地址，P1 990 → 991）—— 1 个 vtable 槽目标（v143 部分重置）
+
+| 地址 | 长度 | 含义 / 源码 |
+|---|---:|---|
+| `0x004120B0` | 54 | `VtSlot172A::reset_partial`：清 flags 位 1；f44 位 0 未置时 f44|=1、f38=0、f40=0；f38/f3c/f34=0xffffffff；void 返回 |
+
+回归：P1 991/991；compare 991/991；G1 PASS（585/607/0）；G2 INCOMPLETE（674/1675，witness_items 1091，witnessless 0）；G3 PASS（991/0）；G4 PASS（367 files，violations 0，parse errors 0）；G5 扰动 PASS 991/991（files_probed 183）；G6 PASS（991 函数 13073 指令 0 分歧）；G2+ 51/51。
+
+---
 
 ### 第 308 轮（Batch171，+3 个地址，P1 987 → 990）—— 3 个 vtable 槽目标
 

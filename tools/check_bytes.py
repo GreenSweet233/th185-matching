@@ -757,6 +757,8 @@ def main():
         "0x00412EF0": "v143",
         "0x00413720": "v143",
         "0x00413A30": "v143",
+        # Batch172：0x004120B0 54B 重置函数仅在 v143 /MT /O2 /GS- /Oy- 下逐字节命中（void 返回）
+        "0x004120B0": "v143",
     }
 
     def _func_name_after(lines, marker_idx, fn_hint=None):

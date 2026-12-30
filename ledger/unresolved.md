@@ -3885,3 +3885,12 @@ v142/v143 尝试 94-150B：
 - **发现**：0x004286D0/0x00428980 删除析构（`call_428700` 后 `opdel(this,0xa8)`）、0x0040EE20 `__stdcall` 阈值检查（`g_4d1074>=0x12c` 时两调用返回 1）。
 - **实现**：`include/Batch171.hpp` + `src/Batch171.cpp`。
 - **回归**：P1 990/990；compare 990/990；G1 PASS（584/606/0）；G2 INCOMPLETE（674/1675，witness_items 1090，witnessless 0）；G3 PASS（990/0）；G4 PASS（365 files，violations 0，parse errors 0）；G5 扰动 PASS 990/990（files_probed 182）；G6 PASS（990 函数 13061 指令 0 分歧）；G2+ 51/51。证据 `evidence/B179-batch171.json`。
+
+---
+
+## 2026-12-30 第 309 轮：Batch172 —— 0x004120B0 vtable 槽目标 MATCH（P1 990→991）
+
+- **发现**：0x004120B0（54B，部分重置 `flags &= ~2; if (!(f44&1)) {...}; f38=0; f3c=0; f34=-1;`）在 v143 /MT /O2 /GS- /Oy- 下以 void 返回形式逐字节命中；v142 只能生成 55B（多 `xor eax,eax`），v143 该形态 54B 精确一致。
+- **实现**：`include/Batch172.hpp` + `src/Batch172.cpp`；`tools/check_bytes.py` COMPILER_OVERRIDES 追加 0x004120B0 → v143。
+- **同轮排查**：76B 构造器族（0x0040A2D0 等 38 个）为编译器生成的 scalar deleting destructor `??_G`，v142/v143 生成寄存器分配为 esi（`8b4e10...8941...`），目标用 edx/ecx；试过 volatile、barrier、多种体序/优化级别仍差寄存器分配，保留 unmatched。
+- **回归**：P1 991/991；compare 991/991；G1 PASS（585/607/0）；G2 INCOMPLETE（674/1675，witness_items 1091，witnessless 0）；G3 PASS（991/0）；G4 PASS（367 files，violations 0，parse errors 0）；G5 扰动 PASS 991/991（files_probed 183）；G6 PASS（991 函数 13073 指令 0 分歧）；G2+ 51/51。证据 `evidence/B180-batch172.json`。
