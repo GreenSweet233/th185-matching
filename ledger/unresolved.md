@@ -3877,3 +3877,11 @@ v142/v143 尝试 94-150B：
 - **发现**：析构/标量删除析构族：0x0044D9B0 / 0x00433B10 / 0x0044E510 / 0x004717E0 / 0x0044E4D0 / 0x0044E550 / 0x0044DC80 / 0x0044E4D0 等，以及 0x004736B0/0x00473720（cdecl `call_490e91`）、0x0040C260（call_40b1f0 初始化）；共 10 地址 517 字节。
 - **实现**：`include/Batch170.hpp` + `src/Batch170.cpp`，全部默认 v142 flags。过程中 0x004717E0 局部变量名 `v` 被 G5 扰动器重命名为 `g5_v` 与字段 `vptr` 冲突，改为 `cur` 后 G5 987/987 通过。
 - **回归**：P1 987/987；compare 987/987；G1 PASS（583/605/0）；G2 INCOMPLETE（674/1675，witness_items 1087，witnessless 0）；G3 PASS（987/0）；G4 PASS（363 files，violations 0，parse errors 0）；G5 扰动 PASS 987/987（files_probed 181）；G6 PASS（987 函数 13022 指令 0 分歧）；G2+ 51/51。证据 `evidence/B178-batch170.json`。
+
+---
+
+## 2026-12-30 第 308 轮：Batch171 —— 3 个 vtable 槽目标 MATCH（P1 987→990）
+
+- **发现**：0x004286D0/0x00428980 删除析构（`call_428700` 后 `opdel(this,0xa8)`）、0x0040EE20 `__stdcall` 阈值检查（`g_4d1074>=0x12c` 时两调用返回 1）。
+- **实现**：`include/Batch171.hpp` + `src/Batch171.cpp`。
+- **回归**：P1 990/990；compare 990/990；G1 PASS（584/606/0）；G2 INCOMPLETE（674/1675，witness_items 1090，witnessless 0）；G3 PASS（990/0）；G4 PASS（365 files，violations 0，parse errors 0）；G5 扰动 PASS 990/990（files_probed 182）；G6 PASS（990 函数 13061 指令 0 分歧）；G2+ 51/51。证据 `evidence/B179-batch171.json`。

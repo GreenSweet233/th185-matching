@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
- > 生成时间：2026-12-30（第 307 轮 Batch170：P1 987/987；G2 674/1675 = 40.2388%（call 目标口径；P1 987/987 含 312 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
+ > 生成时间：2026-12-30（第 308 轮 Batch171：P1 990/990；G2 674/1675 = 40.2388%（call 目标口径；P1 990/990 含 315 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,31 @@
 
 ## 一、一句话现状
 
- **987 个唯一函数地址全部有源码，且 987 个全部通过 P1 逐字节比对（100%）。**
- **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 987/987。**
+ **990 个唯一函数地址全部有源码，且 990 个全部通过 P1 逐字节比对（100%）。**
+ **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 990/990。**
 
 ```
- P1        987 / 987  = 100%
- compare   987 / 987  OK
- G1         PASS（583 definitions / 605 instances）
- G3         PASS（987 functions, 0 failures）
+ P1        990 / 990  = 100%
+ compare   990 / 990  OK
+ G1         PASS（584 definitions / 606 instances）
+ G3         PASS（990 functions, 0 failures）
  G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 2；parse errors 0；clang-format UNAVAILABLE）
- G2         INCOMPLETE（P1 977 个地址；674 / 1675 = 40.2388% call 目标口径（P1 977/977，含非 call_target 0x00490B94、Batch163-168 共 297 个与 Batch169 的 5 个 vtable 槽目标），witness_items 1087，witnessless=0）
+ G2         INCOMPLETE（P1 977 个地址；674 / 1675 = 40.2388% call 目标口径（P1 977/977，含非 call_target 0x00490B94、Batch163-168 共 297 个与 Batch169 的 5 个 vtable 槽目标），witness_items 1090，witnessless=0）
  G2+        PASS（51 / 51）
- G5         INCOMPLETE（安全扰动实跑 PASS 987/987；多优化级随机行为 harness 部分 263/674）
- G6         PASS（双独立解码器交叉验证：987 函数 13022 指令、593 vtable 目标 0 分歧）
+ G5         INCOMPLETE（安全扰动实跑 PASS 990/990；多优化级随机行为 harness 部分 263/674）
+ G6         PASS（双独立解码器交叉验证：990 函数 13061 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 308 轮（Batch171，+3 个地址，P1 987 → 990）—— 3 个 vtable 槽目标
+
+| 地址 | 长度 | 含义 / 源码 |
+|---|---:|---|
+| `0x004286D0` / `0x00428980` | 38 | `VtSlot171A::destroy`：`call_428700(this)`（fastcall）后 flag&1 时 `opdel(this,0xa8)` |
+| `0x0040EE20` | 41 | `__stdcall` 阈值检查：`g_4d1074>=0x12c` 时 `call_40ec30(); call_463650(g_4d7c3c); return 1;` 否则 0 |
+
+回归：P1 990/990；compare 990/990；G1 PASS（584/606/0）；G2 INCOMPLETE（674/1675，witness_items 1090，witnessless 0）；G3 PASS（990/0）；G4 PASS（365 files，violations 0，parse errors 0）；G5 扰动 PASS 990/990（files_probed 182）；G6 PASS（990 函数 13061 指令 0 分歧）；G2+ 51/51。
+
+---
 
 ### 第 307 轮（Batch170，+10 个地址，P1 977 → 987）—— 10 个 vtable 槽目标（析构/删除析构族 + 初始化）
 
