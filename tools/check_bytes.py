@@ -724,6 +724,10 @@ def main():
         "0x0040CE90": "/MT /O1 /GS- /Oy-",
         "0x0040CFA0": "/MT /O1 /GS- /Oy-",
         "0x0040D0B0": "/MT /O1 /GS- /Oy-",
+        # ★ Batch167：0x00410580 族 3 个槽目标原版是 /O1 形态（volatile 字段 + __stdcall callee）
+        "0x00410580": "/MT /O1 /GS- /Oy-",
+        "0x00410B30": "/MT /O1 /GS- /Oy-",
+        "0x004110D0": "/MT /O1 /GS- /Oy-",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：

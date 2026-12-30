@@ -1,6 +1,6 @@
 {
   "_comment": "AGENTS.md §11 仪表盘。人类唯一审查对象。禁止粉饰。",
-  "updated_at": "2026-12-30T19:40:00",
+  "updated_at": "2026-12-30T20:10:00",
   "phase": "bootstrap",
   "gates_implemented": {
     "G1": true,
@@ -21,46 +21,46 @@
     "matched": 674,
     "total": 1675,
     "ratio": 0.402388,
-    "_definition": "G2 call_target 覆盖：674/1675；P1 字节匹配 937/937（含非 call_target 的 0x00490B94 独立尾跳 thunk、Batch163 的 217 个、Batch164 的 22 个、Batch165 的 16 个与 Batch166 的 7 个 vtable 槽目标，后者不是直接 call 目标）"
+    "_definition": "G2 call_target 覆盖：674/1675；P1 字节匹配 965/965（含非 call_target 的 0x00490B94 独立尾跳 thunk、Batch163 的 217 个、Batch164 的 22 个、Batch165 的 16 个、Batch166 的 7 个与 Batch167 的 28 个 vtable 槽目标，后者不是直接 call 目标）"
   },
   "_null_means": "null = 该指标尚未测得（对应门槛脚本未实现）。禁止填 0 冒充「无问题」。",
   "_notes": {
     "type_conflicts": "G1 实测值。0 表示当前 95 个 struct 定义全部一致，无冲突",
     "witnessless_elements": "G2 实测值。0 表示当前源码的见证声明全部命中；不表示二进制已被完全解释（见 reverse_coverage）",
     "G6": "2026-12-27 修正：RTTI/.pdata 经实测在目标二进制中不存在 → NOT_APPLICABLE；函数边界与 vtable 槽目标改为 capstone 与 llvm-objdump 双独立解码器交叉验证；源码 50 个字面量全部命中 .rdata。",
-    "G5": "INCOMPLETE（第303轮 Batch166）：扰动 PASS 937/937，files_probed 177；多优化级随机输入行为 harness 611 个独立 TU wrapper（round 299 的 674-TU dump 口径），其中 263 个 ASan /Od /O2 /Os 三级输出哈希一致（263/674），含 /FORCE:UNRESOLVED 新增 58；仍非全量，故 G5 保持 INCOMPLETE。Batch163/164/165/166 的新地址尚未纳入 harness。",
-    "byte_match": "P1 口径：937/937 唯一函数地址全部逐字节 MATCH，0 DIFF。",
+    "G5": "INCOMPLETE（第304轮 Batch167）：扰动 PASS 965/965，files_probed 178；多优化级随机输入行为 harness 611 个独立 TU wrapper（round 299 的 674-TU dump 口径），其中 263 个 ASan /Od /O2 /Os 三级输出哈希一致（263/674），含 /FORCE:UNRESOLVED 新增 58；仍非全量，故 G5 保持 INCOMPLETE。Batch163/164/165/166/167 的新地址尚未纳入 harness。",
+    "byte_match": "P1 口径：965/965 唯一函数地址全部逐字节 MATCH，0 DIFF。",
     "G4": "PASS：violations 0；inline_asm allowlisted 2；parse errors 0；clang-format UNAVAILABLE。",
-    "G3": "PASS：937 函数 0 失败（第 303 轮 Batch166 实测）。"
+    "G3": "PASS：965 函数 0 失败（第 304 轮 Batch167 实测）。"
   },
   "_g1_last_run": {
     "failures": 0,
-    "definitions_checked": 557
+    "definitions_checked": 564
   },
   "_g2_last_run": {
     "status": "INCOMPLETE",
     "instruction_count": 203941,
     "binary_call_targets": 1675,
-    "witness_items": 1037,
+    "witness_items": 1065,
     "function_coverage": 0.402388,
     "matched_functions": 674,
-    "p1_matched_functions": 937,
+    "p1_matched_functions": 965,
     "p1_non_call_target": [
       "0x00490B94"
     ],
     "witnessless": 0,
     "p1_non_call_target_batch163": 217,
-    "p1_non_call_target_note": "P1 937 = G2 matched 674 + 1 non-call-target thunk 0x00490B94 + 217 Batch163 + 22 Batch164 + 16 Batch165 + 7 Batch166 vtable slot targets (not direct call targets)"
+    "p1_non_call_target_note": "P1 965 = G2 matched 674 + 1 non-call-target thunk 0x00490B94 + 217 Batch163 + 22 Batch164 + 16 Batch165 + 7 Batch166 + 28 Batch167 vtable slot targets (not direct call targets)"
   },
   "_g4_last_run": {
     "status": "PASS",
-    "files_checked": 355,
+    "files_checked": 357,
     "violations": 0,
     "clang_format_available": false
   },
   "_g3_last_run": {
     "status": "PASS",
-    "functions": 937,
+    "functions": 965,
     "failures": 0
   },
   "_g6_last_run": {
@@ -68,12 +68,12 @@
     "vtables": 117,
     "unsupported_count": 0,
     "not_applicable_count": 3,
-    "functions": 937,
-    "instructions": 12330
+    "functions": 965,
+    "instructions": 12676
   },
   "_g5_last_run": {
     "status": "INCOMPLETE",
-    "files_probed": 177,
+    "files_probed": 178,
     "not_executed": 1,
     "blockers": 0
   },
@@ -86,8 +86,8 @@
   },
   "byte_match": {
     "status": "PASS",
-    "matched": 937,
-    "verified": 937,
+    "matched": 965,
+    "verified": 965,
     "_note": "只覆盖能单独编译验证的函数；其余仍只有静态门槛"
   },
   "batch4": {
@@ -466,5 +466,26 @@
       "matched": 937
     },
     "_note": "7 个独立 vtable 槽目标（非直接 call 目标），7 组形状，全部 v142 /MT /O2 /GS- /Oy-：0x0040E880 写 [ecx+0x58]=全局、0x004115A0 位域拼接 (f58<<16)|word38、0x004737C0 字段为空则取默认 0x4bb228、0x00471AB0/0x00471A90 函数指针分派、0x00437880 this+0x1230 尾跳、0x00433950 __stdcall 返回 float 0。G2 call_target 覆盖不变（674/1675）。"
+  }
+  ,
+  "batch167": {
+    "_date": "2026-12-30",
+    "added": 28,
+    "added_passed": 28,
+    "added_failed": 0,
+    "files": [
+      "src/Batch167.cpp",
+      "include/Batch167.hpp",
+      "tools/check_bytes.py"
+    ],
+    "before": {
+      "targets": 937,
+      "matched": 937
+    },
+    "after": {
+      "targets": 965,
+      "matched": 965
+    },
+    "_note": "28 个独立 vtable 槽目标（非直接 call 目标）：0x0040B550 族 16 个（5 参 __stdcall 分派，/MT /O2）、0x00410580 族 3 个（/O1，volatile 字段 + __stdcall callee，已登记 FLAG_OVERRIDES）、0x004719E0 释放、0x00471AD0 调用后返回 true、0x00471B80 构造 vptr、0x0040D7F0 全局置位，以及 0x0040C020/0x0040C140/0x0040D1A0/0x004132B0/0x0040BBB0 五个大字段初始化分派。G2 call_target 覆盖不变（674/1675）。"
   }
 }

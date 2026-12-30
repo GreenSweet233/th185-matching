@@ -3842,3 +3842,12 @@ v142/v143 尝试 94-150B：
 - **实现**：`include/Batch166.hpp` + `src/Batch166.cpp`，全部默认 v142 flags，无工具/FLAG_OVERRIDES 变更。
 - **回归**：P1 937/937；compare 937/937；G1 PASS（557/579/0）；G2 INCOMPLETE（674/1675，witness_items 1037，witnessless 0）；G3 PASS（937/0）；G4 PASS（355 files，violations 0，parse errors 0）；G5 扰动 PASS 937/937（files_probed 177）；G6 PASS（937 函数 12330 指令 0 分歧）；G2+ 51/51。证据 `evidence/B174-batch166.json`。
 - **同轮未收入（NO MATCH）**：0x0040AC30/0x0040EC00（38B，调用后字段清零顺序与 MSVC /O1 不符、/O2 顺序也不同）；0x0044DE00（25B bool XOR 未得目标指令）；0x00458700（27B `test b==0` 得 74 而非 75）；0x0044D7E0、0x004719E0、0x004128E0、0x0040EE20 等形状不匹配。
+
+---
+
+## 2026-12-30 第 304 轮：Batch167 —— 28 个 vtable 槽目标 MATCH（P1 937→965）
+
+- **发现**：0x0040B550 族 16 个改为 5 参 `__stdcall` 后全部命中；0x00410580 族 3 个在 /O1 + volatile 字段 + `__stdcall` callee 下命中；0x004719E0/0x00471AD0/0x00471B80/0x0040D7F0 四个及 0x0040C020/0x0040C140/0x0040D1A0/0x004132B0/0x0040BBB0 五个大字段初始化分派命中；共 28 地址 502 字节。
+- **实现**：`include/Batch167.hpp` + `src/Batch167.cpp`；`tools/check_bytes.py` FLAG_OVERRIDES 追加 0x00410580/0x00410B30/0x004110D0 的 `/MT /O1 /GS- /Oy-`。
+- **回归**：P1 965/965；compare 965/965；G1 PASS（564/586/0）；G2 INCOMPLETE（674/1675，witness_items 1065，witnessless 0）；G3 PASS（965/0）；G4 PASS（357 files，violations 0，parse errors 0）；G5 扰动 PASS 965/965（files_probed 178）；G6 PASS（965 函数 12676 指令 0 分歧）；G2+ 51/51。证据 `evidence/B175-batch167.json`。
+- **同轮未收入（NO MATCH）**：0x0040EE20、0x0040D090 以外的剩余 190 个 safe vtable 槽目标保持 unmatched。

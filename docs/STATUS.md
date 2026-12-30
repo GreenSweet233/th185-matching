@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
- > 生成时间：2026-12-30（第 303 轮 Batch166：P1 937/937；G2 674/1675 = 40.2388%（call 目标口径；P1 937/937 含 262 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
+ > 生成时间：2026-12-30（第 304 轮 Batch167：P1 965/965；G2 674/1675 = 40.2388%（call 目标口径；P1 965/965 含 290 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,36 @@
 
 ## 一、一句话现状
 
- **937 个唯一函数地址全部有源码，且 937 个全部通过 P1 逐字节比对（100%）。**
- **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 937/937。**
+ **965 个唯一函数地址全部有源码，且 965 个全部通过 P1 逐字节比对（100%）。**
+ **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 965/965。**
 
 ```
- P1        937 / 937  = 100%
- compare   937 / 937  OK
- G1         PASS（557 definitions / 579 instances）
- G3         PASS（937 functions, 0 failures）
+ P1        965 / 965  = 100%
+ compare   965 / 965  OK
+ G1         PASS（564 definitions / 586 instances）
+ G3         PASS（965 functions, 0 failures）
  G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 2；parse errors 0；clang-format UNAVAILABLE）
- G2         INCOMPLETE（P1 937 个地址；674 / 1675 = 40.2388% call 目标口径（P1 937/937，含非 call_target 0x00490B94、Batch163 的 217 个、Batch164 的 22 个、Batch165 的 16 个与 Batch166 的 7 个 vtable 槽目标），witness_items 1037，witnessless=0）
+ G2         INCOMPLETE（P1 965 个地址；674 / 1675 = 40.2388% call 目标口径（P1 965/965，含非 call_target 0x00490B94、Batch163 的 217 个、Batch164 的 22 个、Batch165 的 16 个、Batch166 的 7 个与 Batch167 的 28 个 vtable 槽目标），witness_items 1065，witnessless=0）
  G2+        PASS（51 / 51）
- G5         INCOMPLETE（安全扰动实跑 PASS 937/937；多优化级随机行为 harness 部分 263/674）
- G6         PASS（双独立解码器交叉验证：937 函数 12330 指令、593 vtable 目标 0 分歧）
+ G5         INCOMPLETE（安全扰动实跑 PASS 965/965；多优化级随机行为 harness 部分 263/674）
+ G6         PASS（双独立解码器交叉验证：965 函数 12676 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 304 轮（Batch167，+28 个地址，P1 937 → 965）—— 28 个 vtable 槽目标（v142 /O1 与 /O2）
+
+| 组 | 地址 | 含义 |
+|---|---|---|
+| A（16） | 0x0040B550 等 16 个 | `field_58 = call_40b1f0_167(0, B, 0, B, A)`，5 参 `__stdcall` 分派；常量 A=0x30/0x18/0x20/0x10/0x20×2/0x20/0x1c/0x14/0x24/0x3c/0x1e/0x18/0x30/0x16/0x280，B=2/6/7/0xe/0x12/0x14/0x44/0x49/0x4e/0x50/0x4b |
+| B（3，/O1） | 0x00410580 / 0x00410B30 / 0x004110D0 | `field_58=0; call_48a650(field_1c); field_1c=0`，volatile 字段 + `__stdcall` callee，新增 FLAG_OVERRIDES 三项 |
+| C | 0x004719E0 | 字段 != -1 时 `g_4af08c(field_4)` 并清 -1/0 |
+| D | 0x00471AD0 | 字段 == -1 返回 false；否则 `g_4af0a4(field_4, a, 0, b)` 返回 true（bool） |
+| E | 0x00471B80 | `vptr = 0x4bb1bc`；`a&1` 时 cdecl `call_48f711(this,4)`；返回 this |
+| F | 0x0040D7F0 | `*(float*)(g_4d7c3c+0x48298)=224.0f`；`g_4d7b08` 非空时 `*(int*)(+0x29c)|=0x4000` |
+| G（5） | 0x0040C020 / 0x0040C140 / 0x0040D1A0 / 0x004132B0 / 0x0040BBB0 | 大字段初始化：5 参 call_40b1f0 后写 `+0xf8`/`+0xe8|=2` 或 `+0xe0=2`（BBB0 另写 `+0xb8=0,+0xbc=0x41a00000`） |
+
+实现：`include/Batch167.hpp` + `src/Batch167.cpp`；`tools/check_bytes.py` FLAG_OVERRIDES 追加 0x00410580/0x00410B30/0x004110D0 的 `/MT /O1 /GS- /Oy-`（默认 v142 不变）。回归：P1 965/965；compare 965/965；G1 PASS（564/586/0）；G2 INCOMPLETE（674/1675，witness_items 1065，witnessless 0）；G3 PASS（965/0）；G4 PASS（357 files，violations 0，parse errors 0）；G5 扰动 PASS 965/965（files_probed 178）；G6 PASS（965 函数 12676 指令 0 分歧）；G2+ 51/51。
+
+---
 
 ### 第 303 轮（Batch166，+7 个地址，P1 930 → 937）—— 7 个 vtable 槽目标（7 组形状）
 
