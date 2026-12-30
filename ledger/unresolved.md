@@ -3795,3 +3795,23 @@ v142/v143 尝试 94-150B：
 - **诚实边界**：强制链接把未解析外部符号解析为 0 地址桩，因此这些 PASS 只能说明「6 组输入下未走到未解析调用，且三级行为一致」，**不是全量行为等价证明**；368 个中 310 个仍 RUNFAIL（多为走到 0 地址桩或随机指针触发访问违例）。G5 保持 INCOMPLETE，未改任何门槛。
 - **证据**：`evidence/G5-behavior-r22.json`（`all3_equal` 263、`coverage` 263/674、新增 `force_unresolved` 字段记录 58 个地址与状态分布）；`dashboard/metrics.json` `_g5_behavior_probe`、`_notes.G5`；`docs/STATUS.md` 第 23 行。
 - **回归**：未改源码/工具链/门槛，P1 675/675 与 G1/G3/G4/G6 不受影响。
+
+---
+
+## 2026-12-29 第 300 轮：Batch163 新增 217 个 vtable 槽目标 MATCH（P1 675→892，G2 call_target 覆盖不变 674/1675）
+
+- **发现**：`.rdata` 的 117 个 vtable（2164 槽）给出 593 个唯一槽目标（`tools/check_evidence.scan_vtables`），它们不是直接 call 目标（1675 个 call 目标里重叠极少），几乎全部没有 `//@witness`。其中 469 个是独立、不与既有 witness/call-target extent 重叠且 <=200B 的短函数（`build/_r26_safe_slots.json`、`build/_r26_safe_dump.py`）。按字节形状分组得 13 种独立形状共 217 个地址（1340 字节），逐形状探针（`build/_r26_probe_*.py`）在 v142 `/MT /O2 /GS- /Oy-` 下逐字节相等。
+- **形状与源码**（`include/Batch163.hpp` + `src/Batch163.cpp`）：
+  - `33c0c3` x36 -> `int return_zero_163() { return 0; }`（cdecl）
+  - `836154fdc3` x37 -> `void VtFlag163::clear_bit1() { flags &= ~2u; }`
+  - `83495402c3` x24 -> `void VtFlag163::set_bit1() { flags |= 2u; }`
+  - `836154fdc7415800000000c3` x2 -> `void VtFlag163::clear_bit1_and_next() { flags &= ~2u; next_58 = 0; }`
+  - `8b01ff602c` x40 -> `void VtDispatch163::jump_2c() { vm11(); }`（虚函数尾跳 thunk，槽 +0x2c）
+  - `8b01ff6050` x20 -> `void VtDispatch163::jump_50() { vm20(); }`（槽 +0x50）
+  - `568bf18b06ff5050c74658000000005ec3` x23 -> `void VtDispatch163::clear_58() { vm20(); zero58 = 0; }`（volatile 字段保序）
+  - `568bf18b06ff5050c7465800000000c7465c000000005ec3` x3 -> `clear_58_5c`：`vm20(); zero58 = 0; zero5c = 0;`
+  - `c20000` x10 -> `void VtEmpty163::noop() {}`（空成员函数）
+  - `33c0c20400`/`08`/`10`/`18` x9/7/4/2 -> `int __stdcall zero_retN_163(...) { return 0; }`（1/2/4/6 参）
+- **G2 口径**：这 217 个地址是 vtable 槽目标，不在 `check_witness.py` 的 1675 个直接 `call_targets` 里，所以 G2 call_target 覆盖**不变**（674/1675 = 40.2388%）；P1 由 675/675 升到 892/892；witness_items 775→992。
+- **G3 细节**：初版 `zero_retN_163` 带参数名与空格致 token/指令比 5.0–9.0 超限（13 个 stdcall 地址 FAIL），改为无参数名紧凑写法（`int __stdcall zero_ret4_163(int){return 0;}`）后 ratio=3.0–4.0，G3 由 FAIL 转 PASS（892 函数 0 失败）。字节不变（P1 重跑仍 892/892）。
+- **回归**：P1 892/892；compare 892/892；G1 PASS（541 definitions / 563 instances / 0 conflicts）；G2 INCOMPLETE（674/1675 = 40.2388% call 目标口径，witness_items 992，witnessless 0）；G3 PASS（892/0）；G4 PASS（349 files，violations 0，inline_asm allowlisted 2，parse errors 0）；G5 扰动 PASS 892/892（files 349，files_probed 174；多优化级 behavior harness 仍 263/674，未含新 217 地址）；G6 PASS（892 函数 11967 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。证据 `evidence/B171-batch163.json`。

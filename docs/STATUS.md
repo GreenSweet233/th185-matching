@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
- > 生成时间：2026-12-29（第 298 轮 Batch162：P1 675/675；G2 674/1675 = 40.2388%（call 目标口径；P1 675/675）；G1/G3/G4/G6 PASS）
+ > 生成时间：2026-12-29（第 300 轮 Batch163：P1 892/892；G2 674/1675 = 40.2388%（call 目标口径；P1 892/892 含 217 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,43 @@
 
 ## 一、一句话现状
 
- **675 个唯一函数地址全部有源码，且 675 个全部通过 P1 逐字节比对（100%）。**
- **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 675/675。**
+ **892 个唯一函数地址全部有源码，且 892 个全部通过 P1 逐字节比对（100%）。**
+ **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 892/892。**
 
 ```
- P1        675 / 675  = 100%
- compare   675 / 675  OK
- G1         PASS（538 definitions / 560 instances）
- G3         PASS（675 functions, 0 failures）
+ P1        892 / 892  = 100%
+ compare   892 / 892  OK
+ G1         PASS（541 definitions / 563 instances）
+ G3         PASS（892 functions, 0 failures）
  G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 2；parse errors 0；clang-format UNAVAILABLE）
- G2         INCOMPLETE（P1 675 个地址；674 / 1675 = 40.2388% call 目标口径（P1 675/675，含非 call_target 0x00490B94），witness_items 775，witnessless=0）
+ G2         INCOMPLETE（P1 892 个地址；674 / 1675 = 40.2388% call 目标口径（P1 892/892，含非 call_target 0x00490B94 与 Batch163 的 217 个 vtable 槽目标），witness_items 992，witnessless=0）
  G2+        PASS（51 / 51）
- G5         INCOMPLETE（安全扰动实跑 PASS 675/675；多优化级随机行为 harness 部分 263/674）
- G6         PASS（双独立解码器交叉验证：675 函数 11408 指令、593 vtable 目标 0 分歧）
+ G5         INCOMPLETE（安全扰动实跑 PASS 892/892；多优化级随机行为 harness 部分 263/674）
+ G6         PASS（双独立解码器交叉验证：892 函数 11967 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 300 轮（Batch163，+217 个地址，P1 675 → 892）—— 217 个 vtable 槽目标（13 种独立短形状）
+
+| 形状（字节） | 个数 | 含义 / 源码 |
+|---|---:|---|
+| `33c0c3` | 36 | `int return_zero_163() { return 0; }` |
+| `836154fdc3` | 37 | `void VtFlag163::clear_bit1() { flags &= ~2u; }` |
+| `83495402c3` | 24 | `void VtFlag163::set_bit1() { flags |= 2u; }` |
+| `836154fdc7415800000000c3` | 2 | `clear_bit1_and_next`：`flags &= ~2u; next_58 = 0;` |
+| `8b01ff602c` | 40 | 虚函数尾跳 thunk（槽 +0x2c）：`mov eax,[ecx]; jmp [eax+0x2c]` |
+| `8b01ff6050` | 20 | 虚函数尾跳 thunk（槽 +0x50） |
+| `568bf18b06ff5050c74658000000005ec3` | 23 | `vm20(); zero58 = 0;`（volatile 字段保序） |
+| `568bf18b06ff5050c7465800000000c7465c000000005ec3` | 3 | `vm20(); zero58 = 0; zero5c = 0;` |
+| `c20000` | 10 | 空成员函数 `VtEmpty163::noop()` |
+| `33c0c20400` / `08` / `10` / `18` | 9/7/4/2 | `__stdcall` 返回 0（1/2/4/6 参） |
+
+发现：`.rdata` 的 117 个 vtable（2164 槽）给出 593 个唯一槽目标（`tools/check_evidence.scan_vtables`），它们不是直接 call 目标（1675 个 call 目标里只有极少数一致），所以几乎全部未被 `//@witness` 覆盖；其中 469 个是独立、不与既有 witness/call-target extent 重叠且 ≤200B 的短函数。按字节形状分组后 13 种独立形状共 217 个地址（1340 字节）逐形状探针 v142 `/MT /O2 /GS- /Oy-` 得字节相等。
+
+实现：`include/Batch163.hpp` + `src/Batch163.cpp`，三个结构 `VtDispatch163`（21 个虚函数 → vtable 槽 +0x2c=vm11、+0x50=vm20）、`VtFlag163`（`unknown_0[0x54]` + `flags`）、`VtEmpty163`，13 组 `//@witness func=0x…+0x… kind=…` 多地址声明共享同一实现。G2 call_target 覆盖不变（674/1675），因为这些地址不是直接 call 目标；P1 892/892。
+
+回归：P1 892/892；compare 892/892；G1 PASS（541/563/0）；G2 INCOMPLETE（674/1675 = 40.2388% call 目标口径，witness_items 992，witnessless 0）；G3 PASS（892/0）；G4 PASS（files 349，违规 0，inline_asm allowlisted 2，parse errors 0）；G5 扰动 PASS 892/892（files 349，files_probed 174；多优化级 behavior harness 仍为 263/674，未含新 217 地址）；G6 PASS（892 函数 11967 指令 0 分歧，593 vtable 0 分歧）；G2+ 51/51。证据 `evidence/B171-batch163.json`；`ledger/unresolved.md` 第 300 轮。
+
+---
 
 ### 第 298 轮（Batch162，+1 个地址，P1 674 → 675）—— 双输出指针 fsincos 极坐标缩放（0x0047FD20）
 
