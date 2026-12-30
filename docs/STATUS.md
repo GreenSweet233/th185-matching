@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
- > 生成时间：2026-12-30（第 313 轮 Batch176：P1 997/997；G2 674/1675 = 40.2388%（call 目标口径；P1 997/997 含 322 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
+ > 生成时间：2026-12-30（第 314 轮 Batch177：P1 1001/1001；G2 674/1675 = 40.2388%（call 目标口径；P1 1001/1001 含 326 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,33 @@
 
 ## 一、一句话现状
 
- **997 个唯一函数地址全部有源码，且 997 个全部通过 P1 逐字节比对（100%）。**
- **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 997/997。**
+ **1001 个唯一函数地址全部有源码，且 1001 个全部通过 P1 逐字节比对（100%）。**
+ **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 1001/1001。**
 
 ```
- P1        997 / 997  = 100%
- compare   997 / 997  OK
- G1         PASS（590 definitions / 612 instances）
- G3         PASS（997 functions, 0 failures）
+ P1        1001 / 1001  = 100%
+ compare   1001 / 1001  OK
+ G1         PASS（592 definitions / 614 instances）
+ G3         PASS（1001 functions, 0 failures）
  G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 2；parse errors 0；clang-format UNAVAILABLE）
- G2         INCOMPLETE（P1 977 个地址；674 / 1675 = 40.2388% call 目标口径（P1 977/977，含非 call_target 0x00490B94、Batch163-168 共 297 个与 Batch169 的 5 个 vtable 槽目标），witness_items 1097，witnessless=0）
+ G2         INCOMPLETE（P1 977 个地址；674 / 1675 = 40.2388% call 目标口径（P1 977/977，含非 call_target 0x00490B94、Batch163-168 共 297 个与 Batch169 的 5 个 vtable 槽目标），witness_items 1101，witnessless=0）
  G2+        PASS（51 / 51）
- G5         INCOMPLETE（安全扰动实跑 PASS 997/997；多优化级随机行为 harness 部分 263/674）
- G6         PASS（双独立解码器交叉验证：997 函数 13156 指令、593 vtable 目标 0 分歧）
+ G5         INCOMPLETE（安全扰动实跑 PASS 1001/1001；多优化级随机行为 harness 部分 263/674）
+ G6         PASS（双独立解码器交叉验证：1001 函数 13259 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 314 轮（Batch177，+4 个地址，P1 997 → 1001）—— 4 个 vtable 槽目标
+
+| 地址 | 长度 | 含义 / 源码 |
+|---|---:|---|
+| `0x0040AE70` | 106 | v142；`[g_4d7c3c+0x47fac]` 为 2 或 4、`g_4d10bc>0`、参数 == 0、`call_417790(0x21)`、`g_4d1074<0x12c` → 调 `40acc0(this)`、`463650(g_4d7c3c)`、`g_4d10bc--`、返回 1 |
+| `0x00412C10` | 115 | v142；`flags&2` 时 `g_4d106c*3` 累加到 `g_4d1070/g_4d1074`，经 `g_4d7b08->0x90` 调虚表 `g_4b5cf8[k]` 等 |
+| `0x00412460` | 87 | v143；`flags&=~2`、`__stdcall call_48a650(f5c)` + `int* p=&f58` 数组清零 `p[1]=0;p[0]=0;p[2]=0`、block2 `f44` bit1 分支 |
+| `0x00414570` | 87 | v143；同形（`f30/f24/f2c/f20...` 块 + `call_48a650(f1c)` + `f74=0`） |
+
+回归：P1 1001/1001；compare 1001/1001；G1 PASS（592/614/0）；G2 INCOMPLETE（674/1675，witness_items 1101，witnessless 0）；G3 PASS（1001/0）；G4 PASS（377 files，violations 0，parse errors 0）；G5 扰动 PASS 1001/1001（files_probed 188）；G6 PASS（1001 函数 13259 指令 0 分歧）；G2+ 51/51。
+
+---
 
 ### 第 313 轮（Batch176，+1 个地址，P1 996 → 997）—— 1 个 vtable 槽目标（tick 门控）
 

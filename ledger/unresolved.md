@@ -3926,3 +3926,11 @@ v142/v143 尝试 94-150B：
 - **发现**：0x0040A330（98B）为 tick 门控逻辑，直接全局访问形式（先 if(g_4d7b0c!=0 && (flags&2))，再顺序 g_4d10c8=7 / if(g_4d10bc>=7) g_4d10c0=0 / g_4d10bc++ / if(g_4d10bc>7){...} / g_4d10c4++ / flags&=~2）在 v142 /MT /O2 /GS- /Oy- 下逐字节命中（局部变量缓存形式会改变寄存器分配与分支字节）。
 - **回归**：P1 997/997；compare 997/997；G1 PASS（590/612/0）；G2 INCOMPLETE（674/1675，witness_items 1097，witnessless 0）；G3 PASS（997/0）；G4 PASS（375 files，violations 0，parse errors 0）；G5 扰动 PASS 997/997（files_probed 187）；G6 PASS（997 函数 13156 指令 0 分歧）；G2+ 51/51。证据 `evidence/B184-batch176.json`。
 - **同轮排查**：130B 累加器族（0x0040A600 等 8 个）与目标 130B 指令序列几乎完全一致，但 this/计数器寄存器分配为 esi/edi 互换（v141/v142/v143/flags 扫描均不变）；90B 0x0040AB70 变量 v 用 eax 而非 edx；129B 复合重置族 v143 为 131B（block2 用 al 测试而非 cl）；76B ??_G 族 v143 顺序为 load→store。均保留 unmatched。
+
+---
+
+## 2026-12-30 第 314 轮：Batch177 —— 4 个 vtable 槽目标 MATCH（P1 997→1001）
+
+- **发现**：0x0040AE70（106B，v142）、0x00412C10（115B，v142）、0x00412460（87B，v143）、0x00414570（87B，v143）。两个 87B 重置尾部形需要 v143 + `__stdcall` call_48a650 + `int* p=&f58` 指针数组清零写法，才同时命中 v143 的 cl 测试形与清零顺序。
+- **回归**：P1 1001/1001；compare 1001/1001；G1 PASS（592/614/0）；G2 INCOMPLETE（674/1675，witness_items 1101，witnessless 0）；G3 PASS（1001/0）；G4 PASS（377 files，violations 0，parse errors 0）；G5 扰动 PASS 1001/1001（files_probed 188）；G6 PASS（1001 函数 13259 指令 0 分歧）；G2+ 51/51。证据 `evidence/B185-batch177.json`。
+- **同轮排查**：0x004113D0（73B）只差 push ecx vs push esi（调用实参寄存器）；0x00412D00（81B）虚拟调用序列差 2B（call [eax+0x18] vs mov eax,[eax];call [eax+0x18]）；129B 复合族 v143 + stdcall 仍 128B（block2 用 al）；均保留 unmatched。
