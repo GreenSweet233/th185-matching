@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
- > 生成时间：2026-12-30（第 310 轮 Batch173：P1 992/992；G2 674/1675 = 40.2388%（call 目标口径；P1 992/992 含 317 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
+ > 生成时间：2026-12-30（第 311 轮 Batch174：P1 994/994；G2 674/1675 = 40.2388%（call 目标口径；P1 994/994 含 319 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,31 @@
 
 ## 一、一句话现状
 
- **992 个唯一函数地址全部有源码，且 992 个全部通过 P1 逐字节比对（100%）。**
- **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 992/992。**
+ **994 个唯一函数地址全部有源码，且 994 个全部通过 P1 逐字节比对（100%）。**
+ **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 994/994。**
 
 ```
- P1        992 / 992  = 100%
- compare   992 / 992  OK
- G1         PASS（586 definitions / 608 instances）
- G3         PASS（992 functions, 0 failures）
+ P1        994 / 994  = 100%
+ compare   994 / 994  OK
+ G1         PASS（588 definitions / 610 instances）
+ G3         PASS（994 functions, 0 failures）
  G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 2；parse errors 0；clang-format UNAVAILABLE）
- G2         INCOMPLETE（P1 977 个地址；674 / 1675 = 40.2388% call 目标口径（P1 977/977，含非 call_target 0x00490B94、Batch163-168 共 297 个与 Batch169 的 5 个 vtable 槽目标），witness_items 1092，witnessless=0）
+ G2         INCOMPLETE（P1 977 个地址；674 / 1675 = 40.2388% call 目标口径（P1 977/977，含非 call_target 0x00490B94、Batch163-168 共 297 个与 Batch169 的 5 个 vtable 槽目标），witness_items 1094，witnessless=0）
  G2+        PASS（51 / 51）
- G5         INCOMPLETE（安全扰动实跑 PASS 992/992；多优化级随机行为 harness 部分 263/674）
- G6         PASS（双独立解码器交叉验证：992 函数 13093 指令、593 vtable 目标 0 分歧）
+ G5         INCOMPLETE（安全扰动实跑 PASS 994/994；多优化级随机行为 harness 部分 263/674）
+ G6         PASS（双独立解码器交叉验证：994 函数 13112 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 311 轮（Batch174，+2 个地址，P1 992 → 994）—— 2 个 vtable 槽目标
+
+| 地址 | 长度 | 含义 / 源码 |
+|---|---:|---|
+| `0x0044DE00` | 25 | `field ^= (field ^ a) & 1u`（与 `f=(f&~1)|(a&1)` 语义等价但生成 `div`/`xchg` 形状匹配） |
+| `0x00458700` | 27 | `if (b == 0) { field_0c &= ~4u; field_0c |= 2u; } return 0;`（分支方向与 `if(b) return 0` 形状不同） |
+
+回归：P1 994/994；compare 994/994；G1 PASS（588/610/0）；G2 INCOMPLETE（674/1675，witness_items 1094，witnessless 0）；G3 PASS（994/0）；G4 PASS（371 files，violations 0，parse errors 0）；G5 扰动 PASS 994/994（files_probed 185）；G6 PASS（994 函数 13112 指令 0 分歧）；G2+ 51/51。
+
+---
 
 ### 第 310 轮（Batch173，+1 个地址，P1 991 → 992）—— 1 个 vtable 槽目标（/O1 析构）
 

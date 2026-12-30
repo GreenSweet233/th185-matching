@@ -3903,3 +3903,11 @@ v142/v143 尝试 94-150B：
 - **实现**：`include/Batch173.hpp` + `src/Batch173.cpp`；`tools/check_bytes.py` FLAG_OVERRIDES 追加 0x00491F25 → `/MT /O1 /GS- /Oy-`。
 - **回归**：P1 992/992；compare 992/992；G1 PASS（586/608/0）；G2 INCOMPLETE（674/1675，witness_items 1092，witnessless 0）；G3 PASS（992/0）；G4 PASS（369 files，violations 0，parse errors 0）；G5 扰动 PASS 992/992（files_probed 184）；G6 PASS（992 函数 13093 指令 0 分歧）；G2+ 51/51。证据 `evidence/B181-batch173.json`。
 - **同轮排查**：0x0040E890（`add eax,-0x32` 应为 `83 c0 ce`，MSVC 在全部 v141/v142/v143 + 优化级别下生成 `83 e8 32`）仍 unmatched。
+
+---
+
+## 2026-12-30 第 311 轮：Batch174 —— 2 个 vtable 槽目标 MATCH（P1 992→994）
+
+- **发现**：0x0044DE00（`field ^= (field ^ a) & 1u`，25B）与 0x00458700（`if (b==0) { field_0c &= ~4u; field_0c |= 2u; } return 0;`，27B）在 v142 /MT /O2 /GS- /Oy- 下逐字节命中。
+- **回归**：P1 994/994；compare 994/994；G1 PASS（588/610/0）；G2 INCOMPLETE（674/1675，witness_items 1094，witnessless 0）；G3 PASS（994/0）；G4 PASS（371 files，violations 0，parse errors 0）；G5 扰动 PASS 994/994（files_probed 185）；G6 PASS（994 函数 13112 指令 0 分歧）；G2+ 51/51。证据 `evidence/B182-batch174.json`。
+- **同轮排查**：76B 构造器族（`??_G` scalar deleting destructor）在 v142/v143 + 39 种 flags 组合下仍为 esi 寄存器分配（目标 edx）；209B/129B 复合重置族在 v143 下少 1-4B（调用位置无关）；0x0040A900/0x0040CAE0/0x0040E890 仍 unmatched。
