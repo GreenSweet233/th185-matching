@@ -3860,3 +3860,12 @@ v142/v143 尝试 94-150B：
 - **实现**：`include/Batch168.hpp` + `src/Batch168.cpp`，全部默认 v142 flags。
 - **回归**：P1 972/972；compare 972/972；G1 PASS（570/592/0）；G2 INCOMPLETE（674/1675，witness_items 1072，witnessless 0）；G3 PASS（972/0）；G4 PASS（359 files，violations 0，parse errors 0）；G5 扰动 PASS 972/972（files_probed 179）；G6 PASS（972 函数 12766 指令 0 分歧）；G2+ 51/51。证据 `evidence/B176-batch168.json`。
 - **同轮未收入（NO MATCH）**：0x0040A2D0 族 76B 构造器（vptr 直接写 imm vs MSVC 先 `mov eax,[g]`）、0x0040E890（add eax,-0x32 编码为 `83 e8 32` 而非 `83 c0 ce`）、0x0040CAE0/0x0040CC20（缺对齐帧 `83e4f8`）、0x004120B0（缺 54B 形态的寄存器调度）、0x0040A330 等仍 unmatched。
+
+---
+
+## 2026-12-30 第 306 轮：Batch169 —— 5 个 vtable 槽目标 MATCH（P1 972→977）
+
+- **发现**：0x00411390 族 4 个相同 61B 重置函数在 v143 /MT /O2 /GS- /Oy- 下逐字节命中（v142 生成 55B 不同寄存器分配）；0x00471A10 58B 函数指针包装（`f8==0x80000000` 时调 `[0x4af090]` 返回 out）在 v142 /MT /O2 /GS- /Oy- 下命中；共 5 地址 302 字节。
+- **实现**：`include/Batch169.hpp` + `src/Batch169.cpp`；`tools/check_bytes.py` COMPILER_OVERRIDES 追加 0x00411390/0x00412EF0/0x00413720/0x00413A30 → v143。
+- **回归**：P1 977/977；compare 977/977；G1 PASS（572/594/0）；G2 INCOMPLETE（674/1675，witness_items 1077，witnessless 0）；G3 PASS（977/0）；G4 PASS（361 files，violations 0，parse errors 0）；G5 扰动 PASS 977/977（files_probed 180）；G6 PASS（977 函数 12839 指令 0 分歧）；G2+ 51/51。证据 `evidence/B177-batch169.json`。
+- **同轮未收入（NO MATCH）**：0x0040A2D0 族 76B 构造器（v141/v142/v143 均先 `mov eax,[g]` 再写 vptr）、0x0040E890（add 编码 `83 e8 32` vs 目标 `83 c0 ce`）、0x0040CAE0/0x0040CC20（缺对齐帧）、0x0040A900、0x00411550 等仍 unmatched。
