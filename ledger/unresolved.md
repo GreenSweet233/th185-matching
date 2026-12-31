@@ -3985,3 +3985,12 @@ v142/v143 尝试 94-150B：
 - **136B 0x004145D0**：v143 block1 用 ecx、block2 用 eax，目标两个都用 ecx；block1/block2 指针别名等变体均仍 135B。
 - **x87 helper（0x4a8b95 / 0x4a8b01）**：`/hotpatch` 得 12B/14B 但 x87 走寄存器而非目标栈槽。
 - **结论**：本轮无新 MATCH，P1/所有 gates 不变（1005/1005，G1-G6 同 Batch180）。
+
+---
+
+## 2026-12-31 第 320 轮：无新 MATCH（P1 保持 1005/1005）—— 未匹配 call 目标聚类
+
+- 对 966 个未匹配 call 目标按重定位掩码归一化字节签名聚类，得到 940 个簇：最大簇为 9×12B EH 冷片段（`8b4510 ff30 e8... 59 c3`，已记为非独立 C 函数）；4×121B（`0x4962d8` 等）与 3×129B（`0x49d25c` / `0x4a34c3` / `0x4a6a52`）为同形错误路径。
+- 129B 簇 `0x49d25c` 语义已重建：`count==0` 早退；`arg==0` 时取 `call_49f104()` 写错误码 0x16；否则 `src && off>=count` → `call_492e00(arg,src,count)`；`call_491360(arg,off,0)` 后按 `src`/`off<count` 写 0x16 或 0x22。目标以 `8bff mov edi,edi`（hotpatch）+ `push 0x16; pop esi` 形式生成 129B；v142 `/O1 /hotpatch` 同源代码 124B（差 `6a16 5e` vs `be16000000` 及尾跳转），`/O2 /hotpatch` 159B。
+- 121B 簇 `0x4962d8` 含 `/GS` cookie + 0x310 栈缓冲 + `call_4964bc` / `call_4979e7` 两段 ComplexError 构造，待单独拆形。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1005/1005，G1-G6 同 Batch180）。
