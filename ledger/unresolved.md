@@ -3973,3 +3973,15 @@ v142/v143 尝试 94-150B：
 - **x87 转换 helper（0x4a8b95 / 0x4a8b01）**：`/arch:IA32` 12B，`/arch:IA32 /hotpatch` 14B 但 `dd4508 5d e9` 而非目标 `dd7dfc...`（x87 走栈槽）。
 - **其他**：0x004342D0（18B 尾调用, 得 14B 无 `push ebp` 帧）、0x00440090/0x004400C0/0x004400E0（17B 无帧）、0x00434180/0x004411D0（17/23B 无 `push ecx` 帧）、0x00471A50（64B 头已配但 extent 89B 含 0x00471A90）、0x0040A900（需 `div ecx` 常数 0x32）。
 - **结论**：本轮无新 MATCH，P1/所有 gates 不变（1005/1005，G1-G6 同 Batch180）。
+
+---
+
+## 2026-12-31 第 319 轮：无新 MATCH（P1 保持 1005/1005）—— 近失配补充
+
+- **84B SSE 族（0x0044D9F0 等 4 个）**：static noinline helper 方案在 v141/v142/v143 得 84B，但 `addss` 操作数次序仍相反；20+ 变体均不变。
+- **0x0040E890 60B**：`add eax,-0x32`（`83c0ce`）不能由 C 源自然生成；用 `__declspec(naked)` + `_emit` 能精确复现 60B，但属于手写机器码转写，按项目规则（禁止 dummy/pad/机器码复制）不作为源码匹配提交。
+- **0x00473790 62B**：前 48B 析构体字节精确命中（v142），但 `function_extent` 把紧邻的 `0x004737C0`（14B，已是 Batch166 的 `VtSlot166C::get_or_default`）吞进 62B，无法单独在 P1 匹配。
+- **0x00424000 24B**：目标 `lea eax,[ebp+0x10]; push eax; push ecx; push [ebp+0xc]; mov ecx,[ebp+8]; call 0x404be0; add esp,0xc`；尝试多种 thiscall/stdcall 与 callee 声明均差 `lea` 基址与压栈顺序。
+- **136B 0x004145D0**：v143 block1 用 ecx、block2 用 eax，目标两个都用 ecx；block1/block2 指针别名等变体均仍 135B。
+- **x87 helper（0x4a8b95 / 0x4a8b01）**：`/hotpatch` 得 12B/14B 但 x87 走寄存器而非目标栈槽。
+- **结论**：本轮无新 MATCH，P1/所有 gates 不变（1005/1005，G1-G6 同 Batch180）。
