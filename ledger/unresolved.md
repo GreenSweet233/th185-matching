@@ -4012,3 +4012,14 @@ v142/v143 尝试 94-150B：
   1) TU 内匿名 namespace 的 `float* __fastcall sincos_4587b0_181(float*,float,float)` helper 让 this 落 edx（用 /Ob1 flag 保持 helper 非内联，不触碰 G4 黑名单 `__declspec(noinline)`）；
   2) `volatile float* vb = b; vb[0] += f54; b[1] += f58; b[2] += f5c;` 让首条 addss 的源/目标操作数次序变成目标要求 `addss xmm0,[ecx]`（其余两条保持 b[i]）。
 - **回归**：P1 1009/1009；compare 1009/1009；G1 PASS（598/620/0）；G2 INCOMPLETE（674/1675，witness_items 1109，witnessless 0）；G3 PASS（1009/0）；G4 PASS（385 files，violations 0，parse errors 0）；G5 扰动 PASS 1009/1009（files_probed 192）；G6 PASS（1009 函数 13513 指令 0 分歧）；G2+ 51/51。证据 `evidence/B189-batch181.json`。
+
+---
+
+## 2026-12-31 第 323 轮：无新 MATCH（P1 保持 1009/1009）—— /Ob1 与 volatile 定向再探
+
+- 沿用 Batch181 的两项技巧（`volatile` 定向单条指令操作数次序 + `/Ob1` 保持 helper 非内联）再探其余近失配：
+  - **0x0040D890 178B**：+/Ob1 与多种 `volatile float*` / 分支写法均仍 169B，目标 178B 缺 `c7470800000000` 立即数零存 + tail `movss xmm0,[ebx+0xc] / mulss xmm0,xmm1` 次序。
+  - **129B 复合重置族（9 个）**：v143 `/Ob1` 仍 131B；block2 局部 volatile 写法增至 138B，未得到目标 `8b4e44 f6c101`（ecx 路径）。
+  - **136B 0x004145D0**：v143 `/Ob1` 仍 135B，block2 寄存器 eax vs ecx 不变。
+  - **76B `??_G` 族（57 个）**：v143 `/Ob1` + volatile vptr 仍 76B，load/store 次序与 barrier 的 1B nop 差异不变。
+- **结论**：本轮无新 MATCH，P1/所有 gates 不变（1009/1009，G1-G6 同 Batch181）。
