@@ -3994,3 +3994,12 @@ v142/v143 尝试 94-150B：
 - 129B 簇 `0x49d25c` 语义已重建：`count==0` 早退；`arg==0` 时取 `call_49f104()` 写错误码 0x16；否则 `src && off>=count` → `call_492e00(arg,src,count)`；`call_491360(arg,off,0)` 后按 `src`/`off<count` 写 0x16 或 0x22。目标以 `8bff mov edi,edi`（hotpatch）+ `push 0x16; pop esi` 形式生成 129B；v142 `/O1 /hotpatch` 同源代码 124B（差 `6a16 5e` vs `be16000000` 及尾跳转），`/O2 /hotpatch` 159B。
 - 121B 簇 `0x4962d8` 含 `/GS` cookie + 0x310 栈缓冲 + `call_4964bc` / `call_4979e7` 两段 ComplexError 构造，待单独拆形。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1005/1005，G1-G6 同 Batch180）。
+
+---
+
+## 2026-12-31 第 321 轮：无新 MATCH（P1 保持 1005/1005）—— 最后几项调度差异
+
+- **76B `??_G` 族（57 个槽目标，0x0040A2D0 代表）**：v143 + `void* volatile vptr` 产生 76B，与目标的唯一差异是两条指令顺序：`8b5610 c70698894b00`（load→store）vs 目标 `c70698894b00 8b5610`（store→load）。v143 12 组 flags 扫描、三种 barrier intrinsic（均 77B 多 1 个 `90`）、局部别名均无变化。
+- **84B SSE 族（4 个）**：static noinline `float* __fastcall` helper 方案在 v141/v142/v143 都得到 84B，只差尾部 `addss xmm0,[edx+0x54]` vs 目标 `addss xmm0,[ecx]` 的第一操作数次序；额外尝试了 16 种写法（fastcall 成员、预加载常量、inline asm 尝试），均无法改变 MSVC 的 SSE 操作数调度。
+- **0x004113D0 73B**：push ecx vs push esi 调用参数寄存器差异未变。
+- **结论**：本轮无新 MATCH，P1/所有 gates 不变（1005/1005，G1-G6 同 Batch180）。
