@@ -1,6 +1,6 @@
 {
   "_comment": "AGENTS.md §11 仪表盘。人类唯一审查对象。禁止粉饰。",
-  "updated_at": "2026-12-31T08:30:00",
+  "updated_at": "2026-12-31T11:00:00",
   "phase": "bootstrap",
   "gates_implemented": {
     "G1": true,
@@ -21,46 +21,46 @@
     "matched": 674,
     "total": 1675,
     "ratio": 0.402388,
-    "_definition": "G2 call_target 覆盖：674/1675；P1 字节匹配 1005/1005（含非 call_target 的 0x00490B94 独立尾跳 thunk、Batch163-174 共 307、Batch175 的 2 个、Batch176 的 1 个、Batch177 的 4 个、Batch178 的 2 个、Batch179 的 1 个、Batch180 的 1 个 vtable 槽目标，后者不是直接 call 目标）"
+    "_definition": "G2 call_target 覆盖：674/1675；P1 字节匹配 1009/1009（含非 call_target 的 0x00490B94 独立尾跳 thunk、Batch163-174 共 307、Batch175 的 2 个、Batch176 的 1 个、Batch177 的 4 个、Batch178 的 2 个、Batch179 的 1 个、Batch180 的 1 个、Batch181 的 4 个 vtable 槽目标，后者不是直接 call 目标）"
   },
   "_null_means": "null = 该指标尚未测得（对应门槛脚本未实现）。禁止填 0 冒充「无问题」。",
   "_notes": {
     "type_conflicts": "G1 实测值。0 表示当前 95 个 struct 定义全部一致，无冲突",
     "witnessless_elements": "G2 实测值。0 表示当前源码的见证声明全部命中；不表示二进制已被完全解释（见 reverse_coverage）",
     "G6": "2026-12-27 修正：RTTI/.pdata 经实测在目标二进制中不存在 → NOT_APPLICABLE；函数边界与 vtable 槽目标改为 capstone 与 llvm-objdump 双独立解码器交叉验证；源码 50 个字面量全部命中 .rdata。",
-    "G5": "INCOMPLETE（第317轮 Batch180）：扰动 PASS 1005/1005，files_probed 191；多优化级随机输入行为 harness 611 个独立 TU wrapper（round 299 的 674-TU dump 口径），其中 263 个 ASan /Od /O2 /Os 三级输出哈希一致（263/674），含 /FORCE:UNRESOLVED 新增 58；仍非全量，故 G5 保持 INCOMPLETE。Batch163-180 的新地址尚未纳入 harness。",
-    "byte_match": "P1 口径：1005/1005 唯一函数地址全部逐字节 MATCH，0 DIFF。",
+    "G5": "INCOMPLETE（第318轮 Batch181）：扰动 PASS 1009/1009，files_probed 192；多优化级随机输入行为 harness 611 个独立 TU wrapper（round 299 的 674-TU dump 口径），其中 263 个 ASan /Od /O2 /Os 三级输出哈希一致（263/674），含 /FORCE:UNRESOLVED 新增 58；仍非全量，故 G5 保持 INCOMPLETE。Batch163-181 的新地址尚未纳入 harness。",
+    "byte_match": "P1 口径：1009/1009 唯一函数地址全部逐字节 MATCH，0 DIFF。",
     "G4": "PASS：violations 0；inline_asm allowlisted 2；parse errors 0；clang-format UNAVAILABLE。",
-    "G3": "PASS：1005 函数 0 失败（第 317 轮 Batch180 实测）。"
+    "G3": "PASS：1009 函数 0 失败（第 318 轮 Batch181 实测）。"
   },
   "_g1_last_run": {
     "failures": 0,
-    "definitions_checked": 597
+    "definitions_checked": 598
   },
   "_g2_last_run": {
     "status": "INCOMPLETE",
     "instruction_count": 203941,
     "binary_call_targets": 1675,
-    "witness_items": 1105,
+    "witness_items": 1109,
     "function_coverage": 0.402388,
     "matched_functions": 674,
-    "p1_matched_functions": 1005,
+    "p1_matched_functions": 1009,
     "p1_non_call_target": [
       "0x00490B94"
     ],
     "witnessless": 0,
     "p1_non_call_target_batch163": 217,
-    "p1_non_call_target_note": "P1 1005 = G2 matched 674 + 1 non-call-target thunk 0x00490B94 + 290 Batch163-169 + 10 Batch170 + 3 Batch171 + 1 Batch172 + 1 Batch173 + 2 Batch174 + 2 Batch175 + 1 Batch176 + 4 Batch177 + 2 Batch178 + 1 Batch179 + 1 Batch180 vtable slot targets (not direct call targets)"
+    "p1_non_call_target_note": "P1 1009 = G2 matched 674 + 1 non-call-target thunk 0x00490B94 + 290 Batch163-169 + 10 Batch170 + 3 Batch171 + 1 Batch172 + 1 Batch173 + 2 Batch174 + 2 Batch175 + 1 Batch176 + 4 Batch177 + 2 Batch178 + 1 Batch179 + 1 Batch180 + 4 Batch181 vtable slot targets (not direct call targets)"
   },
   "_g4_last_run": {
     "status": "PASS",
-    "files_checked": 383,
+    "files_checked": 385,
     "violations": 0,
     "clang_format_available": false
   },
   "_g3_last_run": {
     "status": "PASS",
-    "functions": 1005,
+    "functions": 1009,
     "failures": 0
   },
   "_g6_last_run": {
@@ -68,12 +68,12 @@
     "vtables": 117,
     "unsupported_count": 0,
     "not_applicable_count": 3,
-    "functions": 1005,
-    "instructions": 13429
+    "functions": 1009,
+    "instructions": 13513
   },
   "_g5_last_run": {
     "status": "INCOMPLETE",
-    "files_probed": 191,
+    "files_probed": 192,
     "not_executed": 1,
     "blockers": 0
   },
@@ -86,8 +86,8 @@
   },
   "byte_match": {
     "status": "PASS",
-    "matched": 1005,
-    "verified": 1005,
+    "matched": 1009,
+    "verified": 1009,
     "_note": "只覆盖能单独编译验证的函数；其余仍只有静态门槛"
   },
   "batch4": {
@@ -649,5 +649,16 @@
     "before": {"targets": 1004, "matched": 1004},
     "after": {"targets": 1005, "matched": 1005},
     "_note": "1 个 vtable 槽目标：0x0040B0E0（187B）— volatile g_4d10a0 计数器（+0x32 钳位 999/0/%100==99→+1）+ Mgr180::find(thiscall) + call_417940 取 r、写 [ebx+0x4b4]=(float)r/100 + call_48a540。"
+  }
+  ,
+  "batch181": {
+    "_date": "2026-12-31",
+    "added": 4,
+    "added_passed": 4,
+    "added_failed": 0,
+    "files": ["src/Batch181.cpp", "include/Batch181.hpp"],
+    "before": {"targets": 1005, "matched": 1005},
+    "after": {"targets": 1009, "matched": 1009},
+    "_note": "4 个 vtable 槽目标：0x0044D9F0 / 0x0044DCD0 / 0x0044DD40 / 0x0044DDA0（84B SSE 族）。关键是 TU 内匿名 namespace 的 float* __fastcall helper + /Ob1 flag（把 helper 保持 out-of-line，令 this 落 edx），并用 volatile float* vb=b 只对 vb[0] 的加法定向复现 addss xmm0,[ecx] 的操作数次序。"
   }
 }

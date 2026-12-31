@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
- > 生成时间：2026-12-31（第 317 轮 Batch180：P1 1005/1005；G2 674/1675 = 40.2388%（call 目标口径；P1 1005/1005 含 330 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
+ > 生成时间：2026-12-31（第 322 轮 Batch181：P1 1009/1009；G2 674/1675 = 40.2388%（call 目标口径；P1 1009/1009 含 334 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,30 @@
 
 ## 一、一句话现状
 
- **1005 个唯一函数地址全部有源码，且 1005 个全部通过 P1 逐字节比对（100%）。**
- **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 1005/1005。**
+ **1009 个唯一函数地址全部有源码，且 1009 个全部通过 P1 逐字节比对（100%）。**
+ **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 1009/1009。**
 
 ```
- P1        1005 / 1005  = 100%
- compare   1005 / 1005  OK
- G1         PASS（597 definitions / 619 instances）
- G3         PASS（1005 functions, 0 failures）
+ P1        1009 / 1009  = 100%
+ compare   1009 / 1009  OK
+ G1         PASS（598 definitions / 620 instances）
+ G3         PASS（1009 functions, 0 failures）
  G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 2；parse errors 0；clang-format UNAVAILABLE）
- G2         INCOMPLETE（P1 977 个地址；674 / 1675 = 40.2388% call 目标口径（P1 977/977，含非 call_target 0x00490B94、Batch163-168 共 297 个与 Batch169 的 5 个 vtable 槽目标），witness_items 1105，witnessless=0）
+ G2         INCOMPLETE（P1 977 个地址；674 / 1675 = 40.2388% call 目标口径（P1 977/977，含非 call_target 0x00490B94、Batch163-168 共 297 个与 Batch169 的 5 个 vtable 槽目标），witness_items 1109，witnessless=0）
  G2+        PASS（51 / 51）
- G5         INCOMPLETE（安全扰动实跑 PASS 1005/1005；多优化级随机行为 harness 部分 263/674）
- G6         PASS（双独立解码器交叉验证：1005 函数 13429 指令、593 vtable 目标 0 分歧）
+ G5         INCOMPLETE（安全扰动实跑 PASS 1009/1009；多优化级随机行为 harness 部分 263/674）
+ G6         PASS（双独立解码器交叉验证：1009 函数 13513 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 322 轮（Batch181，+4 个地址，P1 1005 → 1009）—— 4 个 vtable 槽目标（84B SSE 族）
+
+| 地址 | 长度 | 含义 / 源码 |
+|---|---:|---|
+| `0x0044D9F0` / `0x0044DCD0` / `0x0044DD40` / `0x0044DDA0` | 84 | v142 `/MT /O2 /GS- /Oy- /Ob1`；`sincos(b, f6c, a)` 由 TU 内匿名 namespace 的 `float* __fastcall` helper 提供；`volatile float* vb = b; vb[0] += f54; b[1] += f58; b[2] += f5c;` |
+
+回归：P1 1009/1009；compare 1009/1009；G1 PASS（598/620/0）；G2 INCOMPLETE（674/1675，witness_items 1109，witnessless 0）；G3 PASS（1009/0）；G4 PASS（385 files，violations 0，parse errors 0）；G5 扰动 PASS 1009/1009（files_probed 192）；G6 PASS（1009 函数 13513 指令 0 分歧）；G2+ 51/51。
+
+---
 
 ### 第 317 轮（Batch180，+1 个地址，P1 1004 → 1005）—— 1 个 vtable 槽目标
 

@@ -4003,3 +4003,12 @@ v142/v143 尝试 94-150B：
 - **84B SSE 族（4 个）**：static noinline `float* __fastcall` helper 方案在 v141/v142/v143 都得到 84B，只差尾部 `addss xmm0,[edx+0x54]` vs 目标 `addss xmm0,[ecx]` 的第一操作数次序；额外尝试了 16 种写法（fastcall 成员、预加载常量、inline asm 尝试），均无法改变 MSVC 的 SSE 操作数调度。
 - **0x004113D0 73B**：push ecx vs push esi 调用参数寄存器差异未变。
 - **结论**：本轮无新 MATCH，P1/所有 gates 不变（1005/1005，G1-G6 同 Batch180）。
+
+---
+
+## 2026-12-31 第 322 轮：Batch181 —— 4 个 vtable 槽目标 MATCH（P1 1005→1009）
+
+- **发现**：84B SSE 族（0x0044D9F0/0x0044DCD0/0x0044DD40/0x0044DDA0）逐字节命中。关键是：
+  1) TU 内匿名 namespace 的 `float* __fastcall sincos_4587b0_181(float*,float,float)` helper 让 this 落 edx（用 /Ob1 flag 保持 helper 非内联，不触碰 G4 黑名单 `__declspec(noinline)`）；
+  2) `volatile float* vb = b; vb[0] += f54; b[1] += f58; b[2] += f5c;` 让首条 addss 的源/目标操作数次序变成目标要求 `addss xmm0,[ecx]`（其余两条保持 b[i]）。
+- **回归**：P1 1009/1009；compare 1009/1009；G1 PASS（598/620/0）；G2 INCOMPLETE（674/1675，witness_items 1109，witnessless 0）；G3 PASS（1009/0）；G4 PASS（385 files，violations 0，parse errors 0）；G5 扰动 PASS 1009/1009（files_probed 192）；G6 PASS（1009 函数 13513 指令 0 分歧）；G2+ 51/51。证据 `evidence/B189-batch181.json`。

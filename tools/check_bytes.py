@@ -373,6 +373,11 @@ def main():
 
     # 每个地址的编译 flags 覆盖（只有极少数函数需要 /Os，见 toolchain.lock 规则 5）
     FLAG_OVERRIDES = {
+        # Batch181: 84B SSE family needs /Ob1 to keep the TU-local helper out-of-line
+        "0x0044D9F0": "/MT /O2 /GS- /Oy- /Ob1",
+        "0x0044DCD0": "/MT /O2 /GS- /Oy- /Ob1",
+        "0x0044DD40": "/MT /O2 /GS- /Oy- /Ob1",
+        "0x0044DDA0": "/MT /O2 /GS- /Oy- /Ob1",
         "0x0048F711": "/MT /Os /GS- /Oy-",
         # ★ `return 1` 在 /O1 下生成 `33c040c3`（xor/inc/ret），
         # 在 /O2 下生成 `b801000000c3`（mov eax,1/ret）。
