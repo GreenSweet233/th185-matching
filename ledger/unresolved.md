@@ -3950,3 +3950,11 @@ v142/v143 尝试 94-150B：
 - **发现**：0x00471B00（122B，v142）为虚函数分派函数，需把 f08/f10/f14/f18 声明为真正的 `virtual` 成员（`bool f18`），`a = f10()` 写回参数槽，才命中 `ff5014`/`ff5210`/`ff5218` 内存间接调用序列。
 - **回归**：P1 1004/1004；compare 1004/1004；G1 PASS（595/617/0）；G2 INCOMPLETE（674/1675，witness_items 1104，witnessless 0）；G3 PASS（1004/0）；G4 PASS（381 files，violations 0，parse errors 0）；G5 扰动 PASS 1004/1004（files_probed 190）；G6 PASS（1004 函数 13375 指令 0 分歧）；G2+ 51/51。证据 `evidence/B187-batch179.json`。
 - **同轮排查**：84B SSE 族（0x0044D9F0 等 4 个）v142/v143/v141 皆为 esi/edi 版本（90B，目标 84B 用 edx/ecx）；130B/127B 累加器族 esi/edi 互换无法翻转；88B 0x0040AC60 需 edx 但得 ecx；151B 0x00413190 150B（缺 `f38=0` store 与 vectorcall push）；152B 0x00413760 150B；均保留 unmatched。
+
+---
+
+## 2026-12-31 第 317 轮：Batch180 —— 1 个 vtable 槽目标 MATCH（P1 1004→1005）
+
+- **发现**：0x0040B0E0（187B，v142）为计数器+升级动作（volatile g_4d10a0, Mgr180::find thiscall, call_417940, call_48a540）。关键：全局必须 `volatile` 才能得到目标的 3 个 `c705` 写回 + 跳转布局（非 volatile 时 MSVC 折叠为寄存器版 165B）。
+- **回归**：P1 1005/1005；compare 1005/1005；G1 PASS（597/619/0）；G2 INCOMPLETE（674/1675，witness_items 1105，witnessless 0）；G3 PASS（1005/0）；G4 PASS（383 files，violations 0，parse errors 0）；G5 扰动 PASS 1005/1005（files_probed 191）；G6 PASS（1005 函数 13429 指令 0 分歧）；G2+ 51/51。证据 `evidence/B188-batch180.json`。
+- **同轮排查**：94B 0x0040D1D0 SSE 族（需 xmm2/xmm3 双 float 参数）缺 2B；174B 0x0040D4B0 SSE 双调用待探；178B 0x0040D890 待探。
