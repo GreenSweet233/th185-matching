@@ -3958,3 +3958,18 @@ v142/v143 尝试 94-150B：
 - **发现**：0x0040B0E0（187B，v142）为计数器+升级动作（volatile g_4d10a0, Mgr180::find thiscall, call_417940, call_48a540）。关键：全局必须 `volatile` 才能得到目标的 3 个 `c705` 写回 + 跳转布局（非 volatile 时 MSVC 折叠为寄存器版 165B）。
 - **回归**：P1 1005/1005；compare 1005/1005；G1 PASS（597/619/0）；G2 INCOMPLETE（674/1675，witness_items 1105，witnessless 0）；G3 PASS（1005/0）；G4 PASS（383 files，violations 0，parse errors 0）；G5 扰动 PASS 1005/1005（files_probed 191）；G6 PASS（1005 函数 13429 指令 0 分歧）；G2+ 51/51。证据 `evidence/B188-batch180.json`。
 - **同轮排查**：94B 0x0040D1D0 SSE 族（需 xmm2/xmm3 双 float 参数）缺 2B；174B 0x0040D4B0 SSE 双调用待探；178B 0x0040D890 待探。
+
+---
+
+## 2026-12-31 第 318 轮：无新 MATCH（P1 保持 1005/1005）—— 近失配记录
+
+- **84B SSE 族（0x0044D9F0 / 0x0044DCD0 / 0x0044DD40 / 0x0044DDA0）**：把 `0x4587b0` 改成 TU 内部 `static __declspec(noinline) float* __fastcall sincos44(float*,float,float)` 后得到 84B（与目标等长，`this` 正确落 edx），但尾部 `addss` 的源/目标操作数次序与目标相反（`f30f104254 f30f5801` vs 目标 `f30f1001 f30f584254`）；试了 b[0]=b[0]+f54、f54+b[0]、temps、loop、volatile 等 20+ 变体，次序不变。
+- **130B/127B 累加器族**：esi/edi 互换；试了 virtual/const/noinline/free-函数/`__fastcall` 均不变。
+- **0x004113D0 73B**：仅剩 `push ecx` vs `push esi`（调用参数寄存器）差异。
+- **0x0040D890 178B**：v142 给 169B，缺 9B（`c74708 00000000` 立即数零存 + tail xmm 次序），结构已对。
+- **0x0040D4B0 174B / 0x0040D1D0 94B**：SSE 双调用参数（xmm0/xmm1/xmm2）仍差 2-4B。
+- **76B ??_G 族**：v143 volatile-vptr 得 76B 但 load-before-store；加 `_ReadWriteBarrier()` 得 77B（多 1B `90`）。
+- **148B 0x0040B590 族**：`/EHs`+`/GS` 得 147-150B；显式 vptr 写 + `/EHs`+`/GS` 得 125B（漏 EH 帧）；差距在 EH cookie 与 patch 结构。
+- **x87 转换 helper（0x4a8b95 / 0x4a8b01）**：`/arch:IA32` 12B，`/arch:IA32 /hotpatch` 14B 但 `dd4508 5d e9` 而非目标 `dd7dfc...`（x87 走栈槽）。
+- **其他**：0x004342D0（18B 尾调用, 得 14B 无 `push ebp` 帧）、0x00440090/0x004400C0/0x004400E0（17B 无帧）、0x00434180/0x004411D0（17/23B 无 `push ecx` 帧）、0x00471A50（64B 头已配但 extent 89B 含 0x00471A90）、0x0040A900（需 `div ecx` 常数 0x32）。
+- **结论**：本轮无新 MATCH，P1/所有 gates 不变（1005/1005，G1-G6 同 Batch180）。
