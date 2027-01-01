@@ -1,6 +1,6 @@
 {
   "_comment": "AGENTS.md §11 仪表盘。人类唯一审查对象。禁止粉饰。",
-  "updated_at": "2027-01-02T00:10:00",
+  "updated_at": "2027-01-02T01:10:00",
   "phase": "bootstrap",
   "gates_implemented": {
     "G1": true,
@@ -21,46 +21,46 @@
     "matched": 674,
     "total": 1675,
     "ratio": 0.402388,
-    "_definition": "G2 call_target 覆盖：674/1675；P1 字节匹配 1010/1010（含非 call_target 的 0x00490B94 独立尾跳 thunk、Batch163-174 共 307、Batch175 的 2 个、Batch176 的 1 个、Batch177 的 4 个、Batch178 的 2 个、Batch179 的 1 个、Batch180 的 1 个、Batch181 的 4 个、Batch182 的 1 个 vtable 槽目标，后者不是直接 call 目标）"
+    "_definition": "G2 call_target 覆盖：674/1675；P1 字节匹配 1067/1067（含非 call_target 的 0x00490B94 独立尾跳 thunk、Batch163-174 共 307、Batch175 的 2 个、Batch176 的 1 个、Batch177 的 4 个、Batch178 的 2 个、Batch179 的 1 个、Batch180 的 1 个、Batch181 的 4 个、Batch182 的 1 个、Batch183 的 57 个 vtable 槽目标，后者不是直接 call 目标）"
   },
   "_null_means": "null = 该指标尚未测得（对应门槛脚本未实现）。禁止填 0 冒充「无问题」。",
   "_notes": {
     "type_conflicts": "G1 实测值。0 表示当前 95 个 struct 定义全部一致，无冲突",
     "witnessless_elements": "G2 实测值。0 表示当前源码的见证声明全部命中；不表示二进制已被完全解释（见 reverse_coverage）",
     "G6": "2026-12-27 修正：RTTI/.pdata 经实测在目标二进制中不存在 → NOT_APPLICABLE；函数边界与 vtable 槽目标改为 capstone 与 llvm-objdump 双独立解码器交叉验证；源码 50 个字面量全部命中 .rdata。",
-    "G5": "INCOMPLETE（第326轮 Batch182）：扰动 PASS 1010/1010，files_probed 193；多优化级随机输入行为 harness 611 个独立 TU wrapper（round 299 的 674-TU dump 口径），其中 263 个 ASan /Od /O2 /Os 三级输出哈希一致（263/674），含 /FORCE:UNRESOLVED 新增 58；仍非全量，故 G5 保持 INCOMPLETE。Batch163-182 的新地址尚未纳入 harness。",
-    "byte_match": "P1 口径：1010/1010 唯一函数地址全部逐字节 MATCH，0 DIFF。",
+    "G5": "INCOMPLETE（第329轮 Batch183）：扰动 PASS 1067/1067，files_probed 194；多优化级随机输入行为 harness 611 个独立 TU wrapper（round 299 的 674-TU dump 口径），其中 263 个 ASan /Od /O2 /Os 三级输出哈希一致（263/674），含 /FORCE:UNRESOLVED 新增 58；仍非全量，故 G5 保持 INCOMPLETE。Batch163-183 的新地址尚未纳入 harness。",
+    "byte_match": "P1 口径：1067/1067 唯一函数地址全部逐字节 MATCH，0 DIFF。",
     "G4": "PASS：violations 0；inline_asm allowlisted 2；parse errors 0；clang-format UNAVAILABLE。",
-    "G3": "PASS：1010 函数 0 失败（第 326 轮 Batch182 实测）。"
+    "G3": "PASS：1067 函数 0 失败（第 329 轮 Batch183 实测）。"
   },
   "_g1_last_run": {
     "failures": 0,
-    "definitions_checked": 599
+    "definitions_checked": 601
   },
   "_g2_last_run": {
     "status": "INCOMPLETE",
     "instruction_count": 203941,
     "binary_call_targets": 1675,
-    "witness_items": 1110,
+    "witness_items": 1167,
     "function_coverage": 0.402388,
     "matched_functions": 674,
-    "p1_matched_functions": 1010,
+    "p1_matched_functions": 1067,
     "p1_non_call_target": [
       "0x00490B94"
     ],
     "witnessless": 0,
     "p1_non_call_target_batch163": 217,
-    "p1_non_call_target_note": "P1 1010 = G2 matched 674 + 1 non-call-target thunk 0x00490B94 + 290 Batch163-169 + 10 Batch170 + 3 Batch171 + 1 Batch172 + 1 Batch173 + 2 Batch174 + 2 Batch175 + 1 Batch176 + 4 Batch177 + 2 Batch178 + 1 Batch179 + 1 Batch180 + 4 Batch181 + 1 Batch182 vtable slot targets (not direct call targets)"
+    "p1_non_call_target_note": "P1 1067 = G2 matched 674 + 1 non-call-target thunk 0x00490B94 + 290 Batch163-169 + 10 Batch170 + 3 Batch171 + 1 Batch172 + 1 Batch173 + 2 Batch174 + 2 Batch175 + 1 Batch176 + 4 Batch177 + 2 Batch178 + 1 Batch179 + 1 Batch180 + 4 Batch181 + 1 Batch182 + 57 Batch183 vtable slot targets (not direct call targets)"
   },
   "_g4_last_run": {
     "status": "PASS",
-    "files_checked": 387,
+    "files_checked": 389,
     "violations": 0,
     "clang_format_available": false
   },
   "_g3_last_run": {
     "status": "PASS",
-    "functions": 1010,
+    "functions": 1067,
     "failures": 0
   },
   "_g6_last_run": {
@@ -68,12 +68,12 @@
     "vtables": 117,
     "unsupported_count": 0,
     "not_applicable_count": 3,
-    "functions": 1010,
-    "instructions": 13537
+    "functions": 1067,
+    "instructions": 15076
   },
   "_g5_last_run": {
     "status": "INCOMPLETE",
-    "files_probed": 193,
+    "files_probed": 194,
     "not_executed": 1,
     "blockers": 0
   },
@@ -86,8 +86,8 @@
   },
   "byte_match": {
     "status": "PASS",
-    "matched": 1010,
-    "verified": 1010,
+    "matched": 1067,
+    "verified": 1067,
     "_note": "只覆盖能单独编译验证的函数；其余仍只有静态门槛"
   },
   "batch4": {
@@ -671,5 +671,16 @@
     "before": {"targets": 1009, "matched": 1009},
     "after": {"targets": 1010, "matched": 1010},
     "_note": "1 个 vtable 槽目标：0x0044DA50（56B）— 构造/拷贝：call_48f6e1(0x1e1c) 后 volatile 局部 q 仅赋值 q=p 以保留 [ebp-4] 死槽，call_44da90(p) 得 r，call_492e00(r,this,0x1e1c) 后返回 r。"
+  }
+  ,
+  "batch183": {
+    "_date": "2027-01-02",
+    "added": 57,
+    "added_passed": 57,
+    "added_failed": 0,
+    "files": ["src/Batch183.cpp", "include/Batch183.hpp"],
+    "before": {"targets": 1010, "matched": 1010},
+    "after": {"targets": 1067, "matched": 1067},
+    "_note": "57 个 76B scalar-deleting destructor（??_G）vtable 槽目标，v143 /MT /O2 /GS- /Oy-。关键：`*(void* volatile*)this = (void*)0x4b8998;` + `Node* a = *(Node* volatile*)&field_10;` 让 vptr 写先于 f10 load 且用 edx；8 组按 push 尺寸 (0x58/0x5c/0x64/0x68/0x6c/0x70/0x78/0x7c) 分型。"
   }
 }

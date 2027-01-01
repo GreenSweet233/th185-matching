@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
- > 生成时间：2027-01-02（第 326 轮 Batch182：P1 1010/1010；G2 674/1675 = 40.2388%（call 目标口径；P1 1010/1010 含 335 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
+ > 生成时间：2027-01-02（第 329 轮 Batch183：P1 1067/1067；G2 674/1675 = 40.2388%（call 目标口径；P1 1067/1067 含 392 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,30 @@
 
 ## 一、一句话现状
 
- **1010 个唯一函数地址全部有源码，且 1010 个全部通过 P1 逐字节比对（100%）。**
- **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 1010/1010。**
+ **1067 个唯一函数地址全部有源码，且 1067 个全部通过 P1 逐字节比对（100%）。**
+ **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 1067/1067。**
 
 ```
- P1        1010 / 1010  = 100%
- compare   1010 / 1010  OK
- G1         PASS（599 definitions / 621 instances）
- G3         PASS（1010 functions, 0 failures）
+ P1        1067 / 1067  = 100%
+ compare   1067 / 1067  OK
+ G1         PASS（601 definitions / 623 instances）
+ G3         PASS（1067 functions, 0 failures）
  G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 2；parse errors 0；clang-format UNAVAILABLE）
- G2         INCOMPLETE（P1 977 个地址；674 / 1675 = 40.2388% call 目标口径（P1 977/977，含非 call_target 0x00490B94、Batch163-168 共 297 个与 Batch169 的 5 个 vtable 槽目标），witness_items 1110，witnessless=0）
+ G2         INCOMPLETE（P1 977 个地址；674 / 1675 = 40.2388% call 目标口径（P1 977/977，含非 call_target 0x00490B94、Batch163-168 共 297 个与 Batch169 的 5 个 vtable 槽目标），witness_items 1167，witnessless=0）
  G2+        PASS（51 / 51）
- G5         INCOMPLETE（安全扰动实跑 PASS 1010/1010；多优化级随机行为 harness 部分 263/674）
- G6         PASS（双独立解码器交叉验证：1010 函数 13537 指令、593 vtable 目标 0 分歧）
+ G5         INCOMPLETE（安全扰动实跑 PASS 1067/1067；多优化级随机行为 harness 部分 263/674）
+ G6         PASS（双独立解码器交叉验证：1067 函数 15076 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 329 轮（Batch183，+57 个地址，P1 1010 → 1067）—— 57 个 vtable 槽目标（76B ??_G 析构族）
+
+| 地址 | 长度 | 含义 / 源码 |
+|---|---:|---|
+| 57 × 76B 槽目标（0x0040A230…0x00417680，8 组 push 尺寸） | 76 | v143 /MT /O2 /GS- /Oy-；`*(void* volatile*)this = (void*)0x4b8998; Batch183Node* a = *(Batch183Node* volatile*)&field_10; if (a) a->c = field_14; if (field_14) field_14->b = field_10; field_10 = 0; field_14 = 0; if (flag & 1) opdel_48f711_183(this, size); return this;` |
+
+回归：P1 1067/1067；compare 1067/1067；G1 PASS（601/623/0）；G2 INCOMPLETE（674/1675，witness_items 1167，witnessless 0）；G3 PASS（1067/0）；G4 PASS（389 files，violations 0，parse errors 0）；G5 扰动 PASS 1067/1067（files_probed 194）；G6 PASS（1067 函数 15076 指令 0 分歧）；G2+ 51/51。
+
+---
 
 ### 第 326 轮（Batch182，+1 个地址，P1 1009 → 1010）—— 1 个 vtable 槽目标
 

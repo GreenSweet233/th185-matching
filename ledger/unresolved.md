@@ -4063,3 +4063,10 @@ v142/v143 尝试 94-150B：
   - 目标需要 `c745fc` 在 vptr 写之前、以及 vptr=0x4b83d8 与 push 次序为 store→push；v141 的 148B 已是该系列最接近者。
   - `/EHa` + `/GS` 得 159-162B，`/GS-` 得 142-145B。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1010/1010，G1-G6 同 Batch182）。
+
+---
+
+## 2027-01-02 第 329 轮：Batch183 —— 57 个 76B ??_G 析构槽目标 MATCH（P1 1010→1067）
+
+- **发现**：76B scalar-deleting destructor 族（57 个槽目标，8 组不同 push size 0x58..0x7c）在 v143 下逐字节命中。关键两处 volatile：`*(void* volatile*)this = (void*)0x4b8998;` 让 vptr 写先于 f10 load（否则 load→store）；`Batch183Node* a = *(Batch183Node* volatile*)&field_10;` 让 f10 走 edx。结构体字段改回正确偏移（u4[0x10] 后 f10/f14，u18[0x44]），并补 57 个 COMPILER_OVERRIDES→v143。
+- **回归**：P1 1067/1067；compare 1067/1067；G1 PASS（601/623/0）；G2 INCOMPLETE（674/1675，witness_items 1167，witnessless 0）；G3 PASS（1067/0）；G4 PASS（389 files，violations 0，parse errors 0）；G5 扰动 PASS 1067/1067（files_probed 194）；G6 PASS（1067 函数 15076 指令 0 分歧）；G2+ 51/51。证据 `evidence/B191-batch183.json`。
