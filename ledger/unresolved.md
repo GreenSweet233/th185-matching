@@ -4077,3 +4077,10 @@ v142/v143 尝试 94-150B：
 
 - **发现**：0x0040E690（size 0xf8）与 0x0040F6E0（size 0xc8）是 Batch183 76B 族的 79B 变体（push imm32 形式 `68 f8 00 00 00`），复用同一 volatile-vptr + volatile-f10-load 源形，v143 下逐字节命中；补两条 COMPILER_OVERRIDES→v143。
 - **回归**：P1 1069/1069；compare 1069/1069；G1 PASS（603/625/0）；G2 INCOMPLETE（674/1675，witness_items 1169，witnessless 0）；G3 PASS（1069/0）；G4 PASS（391 files，violations 0，parse errors 0）；G5 扰动 PASS 1069/1069（files_probed 195）；G6 PASS（1069 函数 15130 指令 0 分歧）；G2+ 51/51。证据 `evidence/B192-batch184.json`。
+
+---
+
+## 2027-01-02 第 331 轮：无新 MATCH（P1 保持 1069/1069）—— 85B 0x00410E30 状态机再探
+
+- 0x00410E30（85B）语义：`if (f58==1) { f58=2; if(!(f30&1)){f30|=1;f24=0;f2c=0;} f24=0;f28=0;f20=-1; call_48a540(f1c,1); *(int*)f6c &= ~1; } return 0;`，与 Batch172/169 的 reset 形态同族。源码已达 85B、与目标只在第 9-16 字节：目标 `c7465802000000 8b4e30`（先 store f58=2 再 load f30），我们 `8b4e30 … c7465802000000`（先 load 后 store）。尝试指针别名/volatile/条件重读等 12 种写法未改变次序。
+- 结论：本轮已提交 Batch184（P1 1067→1069）；0x00410E30 保留 unmatched。
