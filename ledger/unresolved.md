@@ -4037,3 +4037,10 @@ v142/v143 尝试 94-150B：
 
 - 0x00405A90/0x00405AD0（64B，U7 push esi 死帧槽）继续追：目标 `8b4110 56 a801 751b 83c801 c74104/08/0c 894110 8b4508 894104 5e 660f6ec0 48 0f5bc0 8901 f30f114108`（esi 帧内先 movd 后 dec，且三零 store 用 c741..）。本轮 16 种写法（volatile s/k、volatile *p、返回 f10、`f8=(float)e - 1.0f` 等）下 v142 得 46/48/56/59B：volatile 局部 s 会把 flags 读挪到 `8945fc 8b45fc`（56B，`a801` 走 eax 但多了 ebp 帧），无 volatile 则 46-48B 无帧。
 - 结论：目标 `push esi` 帧与 `movd` 顺序仍无法由单一 C++ 源形复现（与前几轮 U7/U26 记录一致）；本轮无新 MATCH，P1/所有 gates 不变（1009/1009，G1-G6 同 Batch181）。
+
+---
+
+## 2027-01-02 第 326 轮：Batch182 —— 1 个 vtable 槽目标 MATCH（P1 1009→1010）
+
+- **发现**：0x0044DA50（56B，v142）构造/拷贝函数：`void* p=call_48f6e1(0x1e1c); void* volatile q; q=p; void* r=call_44da90(p); call_492e00(r,this,0x1e1c); return r;`。关键：`volatile q; q=p;`（先声明后赋值）只保留 `[ebp-4]` 死槽而不改变 `call_44da90` 的 `mov ecx,eax` 调度，命中目标 56B。
+- **回归**：P1 1010/1010；compare 1010/1010；G1 PASS（599/621/0）；G2 INCOMPLETE（674/1675，witness_items 1110，witnessless 0）；G3 PASS（1010/0）；G4 PASS（387 files，violations 0，parse errors 0）；G5 扰动 PASS 1010/1010（files_probed 193）；G6 PASS（1010 函数 13537 指令 0 分歧）；G2+ 51/51。证据 `evidence/B190-batch182.json`。
