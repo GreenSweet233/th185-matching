@@ -4044,3 +4044,12 @@ v142/v143 尝试 94-150B：
 
 - **发现**：0x0044DA50（56B，v142）构造/拷贝函数：`void* p=call_48f6e1(0x1e1c); void* volatile q; q=p; void* r=call_44da90(p); call_492e00(r,this,0x1e1c); return r;`。关键：`volatile q; q=p;`（先声明后赋值）只保留 `[ebp-4]` 死槽而不改变 `call_44da90` 的 `mov ecx,eax` 调度，命中目标 56B。
 - **回归**：P1 1010/1010；compare 1010/1010；G1 PASS（599/621/0）；G2 INCOMPLETE（674/1675，witness_items 1110，witnessless 0）；G3 PASS（1010/0）；G4 PASS（387 files，violations 0，parse errors 0）；G5 扰动 PASS 1010/1010（files_probed 193）；G6 PASS（1010 函数 13537 指令 0 分歧）；G2+ 51/51。证据 `evidence/B190-batch182.json`。
+
+---
+
+## 2027-01-02 第 327 轮：无新 MATCH（P1 保持 1010/1010）—— 字节级近失配追查
+
+- **0x00413190 151B**：重查 `f38=0; f40=0` 死 store 与尾 `push 0x29; movss xmm2,[eax+0x620]` 调度。volatile 单独定向 `f38=0` 使 161B（多 10B），指针数组写法 139/150B，vectorcall tail 假设 160B；目标需在 `call_409c40` 后保留 `f38=0` 的 `c74638` 直写且同时 `f3c=(float)t`、`f34=(int)t-1` 按 `movss / mov / dec / mov` 次序，仍无单一 C++ 源形。
+- **0x0040E890 60B**：`83c0ce`（add eax,-0x32）在 v141/v142/v143 与 /O1 /O2 /Ob1 /arch:IA32 全部变体中均不可由纯 C 源自然产生（总是 `83e832` 或 53/54B 不同布局）。
+- **0x004113D0 73B**：v143 `/Ob1` 仍为 `56 8d4e34` (push esi)，目标为 `51 8d4e34` (push ecx)；esi/ecx 参数寄存器差异仍在。
+- **结论**：本轮无新 MATCH，P1/所有 gates 不变（1010/1010，G1-G6 同 Batch182）。
