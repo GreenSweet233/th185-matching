@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
- > 生成时间：2027-01-02（第 329 轮 Batch183：P1 1067/1067；G2 674/1675 = 40.2388%（call 目标口径；P1 1067/1067 含 392 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
+ > 生成时间：2027-01-02（第 330 轮 Batch184：P1 1069/1069；G2 674/1675 = 40.2388%（call 目标口径；P1 1069/1069 含 394 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,31 @@
 
 ## 一、一句话现状
 
- **1067 个唯一函数地址全部有源码，且 1067 个全部通过 P1 逐字节比对（100%）。**
- **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 1067/1067。**
+ **1069 个唯一函数地址全部有源码，且 1069 个全部通过 P1 逐字节比对（100%）。**
+ **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 1069/1069。**
 
 ```
- P1        1067 / 1067  = 100%
- compare   1067 / 1067  OK
- G1         PASS（601 definitions / 623 instances）
- G3         PASS（1067 functions, 0 failures）
+ P1        1069 / 1069  = 100%
+ compare   1069 / 1069  OK
+ G1         PASS（603 definitions / 625 instances）
+ G3         PASS（1069 functions, 0 failures）
  G4         PASS（violations 0；inline_asm 违规 0、唯一窄豁免 2；parse errors 0；clang-format UNAVAILABLE）
- G2         INCOMPLETE（P1 977 个地址；674 / 1675 = 40.2388% call 目标口径（P1 977/977，含非 call_target 0x00490B94、Batch163-168 共 297 个与 Batch169 的 5 个 vtable 槽目标），witness_items 1167，witnessless=0）
+ G2         INCOMPLETE（P1 977 个地址；674 / 1675 = 40.2388% call 目标口径（P1 977/977，含非 call_target 0x00490B94、Batch163-168 共 297 个与 Batch169 的 5 个 vtable 槽目标），witness_items 1169，witnessless=0）
  G2+        PASS（51 / 51）
- G5         INCOMPLETE（安全扰动实跑 PASS 1067/1067；多优化级随机行为 harness 部分 263/674）
- G6         PASS（双独立解码器交叉验证：1067 函数 15076 指令、593 vtable 目标 0 分歧）
+ G5         INCOMPLETE（安全扰动实跑 PASS 1069/1069；多优化级随机行为 harness 部分 263/674）
+ G6         PASS（双独立解码器交叉验证：1069 函数 15130 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 330 轮（Batch184，+2 个地址，P1 1067 → 1069）—— 2 个 vtable 槽目标（79B ??_G 析构）
+
+| 地址 | 长度 | 含义 / 源码 |
+|---|---:|---|
+| `0x0040E690` | 79 | v143；同 Batch183 形，`opdel_48f711(this, 0xf8)` |
+| `0x0040F6E0` | 79 | v143；同形，`opdel_48f711(this, 0xc8)` |
+
+回归：P1 1069/1069；compare 1069/1069；G1 PASS（603/625/0）；G2 INCOMPLETE（674/1675，witness_items 1169，witnessless 0）；G3 PASS（1069/0）；G4 PASS（391 files，violations 0，parse errors 0）；G5 扰动 PASS 1069/1069（files_probed 195）；G6 PASS（1069 函数 15130 指令 0 分歧）；G2+ 51/51。
+
+---
 
 ### 第 329 轮（Batch183，+57 个地址，P1 1010 → 1067）—— 57 个 vtable 槽目标（76B ??_G 析构族）
 

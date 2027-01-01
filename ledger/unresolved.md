@@ -4070,3 +4070,10 @@ v142/v143 尝试 94-150B：
 
 - **发现**：76B scalar-deleting destructor 族（57 个槽目标，8 组不同 push size 0x58..0x7c）在 v143 下逐字节命中。关键两处 volatile：`*(void* volatile*)this = (void*)0x4b8998;` 让 vptr 写先于 f10 load（否则 load→store）；`Batch183Node* a = *(Batch183Node* volatile*)&field_10;` 让 f10 走 edx。结构体字段改回正确偏移（u4[0x10] 后 f10/f14，u18[0x44]），并补 57 个 COMPILER_OVERRIDES→v143。
 - **回归**：P1 1067/1067；compare 1067/1067；G1 PASS（601/623/0）；G2 INCOMPLETE（674/1675，witness_items 1167，witnessless 0）；G3 PASS（1067/0）；G4 PASS（389 files，violations 0，parse errors 0）；G5 扰动 PASS 1067/1067（files_probed 194）；G6 PASS（1067 函数 15076 指令 0 分歧）；G2+ 51/51。证据 `evidence/B191-batch183.json`。
+
+---
+
+## 2027-01-02 第 330 轮：Batch184 —— 2 个 79B 析构槽目标 MATCH（P1 1067→1069）
+
+- **发现**：0x0040E690（size 0xf8）与 0x0040F6E0（size 0xc8）是 Batch183 76B 族的 79B 变体（push imm32 形式 `68 f8 00 00 00`），复用同一 volatile-vptr + volatile-f10-load 源形，v143 下逐字节命中；补两条 COMPILER_OVERRIDES→v143。
+- **回归**：P1 1069/1069；compare 1069/1069；G1 PASS（603/625/0）；G2 INCOMPLETE（674/1675，witness_items 1169，witnessless 0）；G3 PASS（1069/0）；G4 PASS（391 files，violations 0，parse errors 0）；G5 扰动 PASS 1069/1069（files_probed 195）；G6 PASS（1069 函数 15130 指令 0 分歧）；G2+ 51/51。证据 `evidence/B192-batch184.json`。
