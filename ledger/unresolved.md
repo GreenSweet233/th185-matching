@@ -4432,3 +4432,11 @@ v142/v143 尝试 94-150B：
 - **0x0040CAE0/0x0040CC20（55B）** 目标 `55 8bec 83e4f8 51 56 6a45 6a00 6af0 6a00 6af0 8bf1 e8...`：`and esp,-8; push ecx` 对齐帧。本轮试 `volatile double`（59B）、`volatile __int64`（60B）、`__declspec(align(8))` 局部、by-value 8 字节 struct、64-bit call 返回值（54B）、`double` 返回值（56B）、volatile float（64B）等 10+ 变体：都未得到 55B 的「and esp,-8 + push ecx」精简对齐帧。
 - 补充：全量已匹配函数中没有任何含 `83e4f8` 的（search 0 total），说明本仓库目前尚无经 G3 验证的 8 字节对齐帧样例可参考。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1073/1073，G1-G6 同 Batch189）。
+
+---
+
+## 2027-01-02 第 377 轮：无新 MATCH（P1 保持 1073/1073）—— 67B 校验和族与 66/68/71B 变体再探
+
+- **67B 族（`0x00407F30` 等）**：目标 prologue 为 `push ecx; push esi; push edi`（5 字节），我们 62B 只有 `push esi`（`8b35` 全局读）。试了 `char* base` 局部（70B，有 edi 但比较变成 movsx/movzx 4 条指令）、`char* arr` 局部等；另跑 14 个 flag 变体（/GS /EHs /Gm /Gs /Gy /Ob0 /Oi- /GF /EHa /Zp1 /arch:SSE2 /OW）全部 62B，flag 不影响寄存器选。
+- **66B `0x0041CA30` / 68B `0x00448210` / 71B `0x00434370`** 为同族变体（末尾数组偏移/乘法不同：`0x269d8` 非零返回、`0x26560+idx`、`imul 0x1d + idx` 变体），但都要求同样的 `push ecx; push esi; push edi; mov edi,[0x4d7c48]` 分配。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1073/1073，G1-G6 同 Batch189）。
