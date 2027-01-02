@@ -4203,3 +4203,12 @@ v142/v143 尝试 94-150B：
 - **发现**：0x0040AB70 是 vtable 0x4b84ec 的 slot 2（同表 slot 11 的 0x40ab40 已由 Batch164 匹配）。目标无 prologue，直接 `mov ecx,[0x4d7c3c]`，随后 `f4809c & 0x180` 测试、`mov edx,[ecx+0x62c]`、`lea eax,[edx+0x5bff]`、`cmp eax,0xb7fe`、`test edx,edx`，按符号与 `g_4ce68c` 的 bit6/bit7 分派 `push 1/2; call 0x40a180`（无 `add esp,4`）。
 - **关键 codegen**：把 `call_40a180(1/2)` 写成 `o->act(1/2)`（thiscall 成员调用），使对象指针 ecx 在符号测试处保持活跃，从而 v 分配到 edx（`8b91`/`8d82`/`85d2`），而非复用 ecx（`8b89`/`8d81`/`85c9`）；`g_4ce68c` 必须非 volatile 才能生成 `test byte [g],40/80` 而不是 `mov al,[g]; test al,...`。v142 默认 `/MT /O2 /GS- /Oy-` 逐字节命中，无需 override。
 - **回归**：P1 1070/1070；compare 1070/1070；G1 PASS（604/626/0）；G2 INCOMPLETE（674/1675，witness_items 1170，witnessless 0）；G3 PASS（1070/0）；G4 PASS（393 files，violations 0，parse errors 0）；G5 扰动 PASS 1070/1070（files_probed 196）；G6 PASS（1070 函数 15154 指令 0 分歧）；G2+ 51/51。证据 `evidence/B193-batch185.json`。
+
+---
+
+## 2027-01-02 第 348 轮：无新 MATCH（P1 保持 1070/1070）—— 0x0040ABD0 74B 析构与 Batch185 同表槽复核
+
+- **Batch185 同表（vtable 0x4b84ec）复核**：slot 1/4/5/6/8/9/10/17/18/19 均为 2-3B `xor eax,eax; ret [0/4/8]` 空实现，早已由 Batch163 `return_zero_163` / `zero_ret4_163` / `zero_ret8_163` 多地址 witness 覆盖。
+- **0x0040ABD0（74B，同表 slot 21）**：body 与 Batch183/184 76B 析构族前半完全一致（`c70698894b00 8b5610 85d274 068b4614894208 ...`），末尾 `if (flag&1) opdel_48f711(this,0x58); return this;`，但返回序列是 `8bc6 5e 5d c2 04 00`（无 `ret 0` 尾跳，比 `55 8bec 56 8bf1 ... 8bc6 5e 5d c20400` 少 2B）。
+- v143 /O2 的 `Vt* Vt::m(char)` 得 76B（完全一致的前 66B + `8bc6 5e 5d c20400` 多 2B）；v143 /O1 得 75B（`8d4e14` lea 多 1B）；v143 /EHs 派生析构给 `c745f0` 死栈槽 + `ret 4` 但 push size 0x18/0x54 而非 0x58、且带 EH epilogue。v141/v142 /O2 走 ecx 而非 edx。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
