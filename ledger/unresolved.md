@@ -4362,3 +4362,10 @@ v142/v143 尝试 94-150B：
 
 - 对 129B `0x0049D25C` 再试 `__fastcall`（125B，`cmp [ebp+0xc],0` 形式）、`rc` 变量缓存（131B）、`volatile rc`（144B）、`/arch:IA32`（125/131B）：目标 129B 且 0x16 存 esi 跨分支复用；v142 各变体 esi 均不复用，`push 0x16; pop esi` 无法从源码引导。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
+
+---
+
+## 2027-01-02 第 368 轮：Batch187 —— 60B 0x0040E890 vtable 槽目标 MATCH（P1 1070→1071）
+
+- **关键 codegen**：`v = f58; unsigned u = (unsigned)v; u -= 0x32u; v = (int)u;` —— 无符号回绕减法让 MSVC 生成 `83c0ce`（add eax,-0x32），而普通的 `v = f58 - 0x32` 被规范化为 `83e832`（sub eax,0x32）。其余语义：`f58 = v; if (v < 0x64) { f58 = 0x64; v = 0x64; } lim = g_4d107c; if (v > lim) { g_4d1078 = lim; return 0; } g_4d1078 = (v < 0) ? 0 : v; return 0;`，`g_4d1078`/`g_4d107c`/`f58` 均需 volatile。v142 默认 `/MT /O2 /GS- /Oy-` 逐字节命中。
+- **回归**：P1 1071/1071；compare 1071/1071；G1 PASS（605/627/0）；G2 INCOMPLETE（674/1675，witness_items 1171，witnessless 0）；G3 PASS（1071/0）；G4 PASS（395 files，violations 0，parse errors 0）；G5 扰动 PASS 1071/1071（files_probed 197）；G6 PASS（1071 函数 15173 指令 0 分歧）；G2+ 51/51。证据 `evidence/B194-batch187.json`。
