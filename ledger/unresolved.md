@@ -4236,3 +4236,12 @@ v142/v143 尝试 94-150B：
 - **盘点修正**：前几轮的「未匹配 vtable 槽」脚本只解析 `+` 分隔 witness 的首个地址，误把 Batch163 多地址覆盖的 39+36+22 个短槽算作未匹配。改用 `check_witness.parse_witnesses` 完整解析后，真实未匹配 vtable 槽为 198 个（最小 9B 均为 CRT EH 尾块内部片段，非独立函数）。
 - **0x004AB4F0（14B）**：CRT `_fprem` 手写汇编（`d9c9 d9f8 9b dfe0 9b 9e 7af7 ddd9 c3`）。MSVC `__declspec(naked)` + `__asm` 可把 14B 全部复现，唯 `jp fprem_loop` 汇编器编码为 `7a f5` 而目标为 `7a f7`（`_emit 0x7a; _emit 0xf7` 可达逐字节一致）。但 G4 仅对 `include/ZunAsm185.hpp` 的 `fsincos` 宏开放 inline_asm 窄豁免，AGENTS.md 附录 C 明确「其他任何内联 asm 仍 FAIL」，且未经人类批准不得扩大豁免，故本机拒绝提交该候选。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
+
+---
+
+## 2027-01-02 第 352 轮：无新 MATCH（P1 保持 1070/1070）—— 0x0040E890 / 0x00473790 与 CRT x87 族再探
+
+- **0x0040E890（60B）**：语义已重建为 `v = f58 - 0x32; f58 = v; if (v < 0x64) { f58 = 0x64; v = 0x64; } lim = g_4d107c; if (v > lim) { g_4d1078 = lim; return 0; } g_4d1078 = max(v, 0); return 0;`。v142/v141/v143 下可得 60B 且 58/60 字节一致，唯一差异是 `83c0ce`（add eax,-0x32）与 `83e832`（sub eax,0x32）的编码选择；各种字面量/volatile/flags 变体均未让 MSVC 为负常数选 `add`。
+- **0x00473790（46B）**：构造函数 `vptr=0x4af890; init_490e91(&f4); if (flag&1) opdel_48f711(this,0xc); return this;`，v142 `/O2` 为 48B（多 `add esp,4`），`/O1` 为 45B（缺 `add esp,4`）；改为 stdcall init 得 45B（缺 `add esp,4`）。目标混用 cdecl init（`add esp,4`）与 cdecl opdel（`add esp,8`）。
+- 真实未匹配 vtable 槽中 28-51B 一组多为 CRT SEH 尾块与 x87 手写汇编（`fpatan`/`fprem`/`fldpi`），按既有 U 类不可得与 G4 窄豁免政策不纳入。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
