@@ -4157,3 +4157,10 @@ v142/v143 尝试 94-150B：
 - v141 `/GS /EHs` 派生析构把 `f1c=0` 移到 `f48a650` 前：得到 147B（`6a00 c745fc... c706... c7461c... e8`），目标 148B 是 `c745fc... c706 d8834b00 ff761c e8...`——`ff761c` push 消失了（v141 把 `f48a650(f1c)` 内联为 `push eax` 而非 `push [esi+1c]`）。v143/v142 的 153B 差距不变。`/Oi-` 147B。
 - 目标同时有 `push [esi+1c]`（非内联调用）+ `c706 d8834b00`（直接 imm32 vptr 写）+ `c745fc`，三者顺序为 c745fc→c706→push→call→c706。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1069/1069，G1-G6 同 Batch184）。
+
+---
+
+## 2027-01-02 第 341 轮：无新 MATCH（P1 保持 1069/1069）—— 0x0040A900 65B 跨编译器再探
+
+- 0x0040A900（65B）目标结构：`cmp [g_4d7b0c],0; jne L1; mov eax,1; ret; L1: test [esi+54],2; je L2; mov ecx,0x4d7aa8; call 0x402800; xor edx,edx; mov ecx,0x32; div ecx; add edx,ecx; mov ecx,0x4d1004; push edx; call 0x45dec0; and [esi+54],~2; xor eax,eax; ret`。本轮 v143 /O1 /Ob0 /arch:IA32 /O2 /Os 5 变体得 118-208B，目标 65B 太短（`push esi; pop esi` 省略、全 inline）。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1069/1069，G1-G6 同 Batch184）。
