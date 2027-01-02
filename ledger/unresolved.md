@@ -4415,3 +4415,12 @@ v142/v143 尝试 94-150B：
 - 修正 `f1c` 布局至 0x1c 后重跑 v141/v143：v141 `/GS /EHs` 154B、v143 159B（同 v142），均为 `ff761c → c706 00000000 → c745fc → c706 d8834b00 → call` 次序，目标为 `c745fc → c706 d8834b00 → ff761c → call`。
 - 试 `/EHa /EHas /EHs- /GX /Oy`、`*(void**)this`（非 volatile 双 vptr 写，125/165B）、在 Base 析构显式写 vptr=0x4b8998（165B，出现双 `c706 00000000`+`c706 98894b00`）、手写 Base 析构体（编译失败）等：均未同时满足「无 vptr 清零 store」「vptr=0x4b83d8 在 push 前」「unlink 用 edx（8b5610/85d2）」。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1073/1073，G1-G6 同 Batch189）。
+
+---
+
+## 2027-01-02 第 375 轮：无新 MATCH（P1 保持 1073/1073）—— 148B 族显式 unlink 写法达到等长 148B
+
+- **进展**：把 Base 的 unlink 体（volatile f10 读 + if 分支 + f10=0; f14=0）显式写进 `Der::~Der`（不写 vptr 语句，让编译器插入），v142 `/GS /EHs` 下得到的函数**恰好 148B**，与目标长度一致、指令集相同（无额外 `c706 00000000` 双 vptr 清零）。
+- **剩余差异**（指令级）：(1) `c745fc`（EH 状态）与 `c706d8834b00`（derived vptr）的先后顺序，我们 `ff761c → c745fc → c706(reloc)`，目标 `c745fc → c706 d8834b00 → ff761c`；(2) unlink 的寄存器分配：我们 `8b4e10/85c9`（ecx），目标 `8b5610/85d2`（edx）。
+- 另试 5 种语句顺序（volatile f1c 读 → 149B、先 unlink 后 call → 188B）与显式双 vptr 写（161B）均不命中。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1073/1073，G1-G6 同 Batch189）。
