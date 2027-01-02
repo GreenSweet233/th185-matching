@@ -4440,3 +4440,11 @@ v142/v143 尝试 94-150B：
 - **67B 族（`0x00407F30` 等）**：目标 prologue 为 `push ecx; push esi; push edi`（5 字节），我们 62B 只有 `push esi`（`8b35` 全局读）。试了 `char* base` 局部（70B，有 edi 但比较变成 movsx/movzx 4 条指令）、`char* arr` 局部等；另跑 14 个 flag 变体（/GS /EHs /Gm /Gs /Gy /Ob0 /Oi- /GF /EHa /Zp1 /arch:SSE2 /OW）全部 62B，flag 不影响寄存器选。
 - **66B `0x0041CA30` / 68B `0x00448210` / 71B `0x00434370`** 为同族变体（末尾数组偏移/乘法不同：`0x269d8` 非零返回、`0x26560+idx`、`imul 0x1d + idx` 变体），但都要求同样的 `push ecx; push esi; push edi; mov edi,[0x4d7c48]` 分配。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1073/1073，G1-G6 同 Batch189）。
+
+---
+
+## 2027-01-02 第 378 轮：无新 MATCH（P1 保持 1073/1073）—— 81B 0x00412D00 用 thiscall 成员建模后到 81B（差 call 形式）
+
+- **进展**：把两处调用改成 thiscall 成员（`g_4d7c3c->stop()`、`t->vt->f[6](t)`），并把 46a1b0 改为 `__fastcall`，v142 **/O1 得 81B（与目标等长）**，指令序列 `56 8b35… f786… 4000 753a 8b0d… e8… 8b0d… 83793000 7405 8b01 ff5018 …` 全对；仅剩 `mov [esi+0xd4],0` 被编译成 `83a6d400000000`（and [esi+0xd4],0）而非目标 `c786d40000000000000000`（mov 形式），和 46a1b0 参数 `33c941`（xor ecx,ecx; inc ecx）vs 目标 `b901000000`（mov ecx,1）。
+- /O2 得 83B：`mov ecx,1` 和 `c786d4…` 都对，但 `call [eax+0x18]` 变成 `mov eax,[eax+0x18]; call eax`（+2 字节）。试 4 种虚拟调用写法与 /Os，均末能同时满足两条。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1073/1073，G1-G6 同 Batch189）。
