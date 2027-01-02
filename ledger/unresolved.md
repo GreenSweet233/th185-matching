@@ -4279,3 +4279,10 @@ v142/v143 尝试 94-150B：
 - 67B `0x00407F30`（同形 `0x00417F10`、`0x00448260`）语义已重建：`S* s = g_4d7c48; ck = checksum_407e50(s+0x262c8); v = g_571d58; if (s[0x26a05] != ck) v = -2; g_571d58 = v; return s[0x26570 + idx];`（其余同形仅末尾数组偏移不同）。
 - 目标 `55 8bec 51 56 57 8b3d... 8d8f...` 把对象指针分配到 edi，并在 `mov edx,-2; mov ecx,[g_571d58]; mov eax,[ebp+8]; cmovne ecx,edx` 中让 ecx 持有全局值；v142 多种源序/volatile/edx 别名/调用约定组合仅得 58-67B，始终把对象指针落在 esi 且 `movzx ecx,[g_571d58]` 或 `mov ecx,[g]` 顺序/寄存器不同。目标 `mov ecx,[g_571d58]` 为 4B 字节加载（32位），是另一处 LTCG 级寄存器分配差异。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
+
+---
+
+## 2027-01-02 第 357 轮：无新 MATCH（P1 保持 1070/1070）—— 67B 校验和族 edi 分配再探
+
+- 针对 `0x00407F30` 目标的 `push ecx; push esi; push edi; mov edi,[0x4d7c48]`，试了 `volatile` 全局指针、`volatile int` 全局状态、条件直接赋值、`& -2` 位掩码、`__stdcall` checksum、`/Os`、`/Ob0`、`/Gm-`、`/Oi-` 等 20+ 变体：v142 始终得 43-99B，62B 最佳形态为 `55 8bec 56 8b35... 8d8e...`（对象指针落 esi、缺 push edi/edi 分配）。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
