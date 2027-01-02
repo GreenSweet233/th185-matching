@@ -4100,3 +4100,11 @@ v142/v143 尝试 94-150B：
 - **148B 族（0x0040B590 等）**：v141 `/GS /EHs` 得 148B 等长，但有 8 字节非重定位差异（`ff761c` vs 目标 `c745fc... c706 d8834b00 ff761c`），v141 把 `c745fc` 放 vptr 写之后；v143 三种源序变体 152/153/154B，均无法把 `mov [ebp-4],0` 移到 vptr 写之前。
 - **121B 0x0040D430**：加 `__m128 v = _mm_setzero_ps();` 仍被优化掉（111B）；volatile __m128 变 149B（走 and esp,-0xf 的 SSE 对齐帧形态而非目标 and esp,-8 的 4B 精简帧）。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1069/1069，G1-G6 同 Batch184）。
+
+---
+
+## 2027-01-02 第 334 轮：无新 MATCH（P1 保持 1069/1069）—— 0x0040A9B0 122B 状态机与资源告警复核
+
+- 上一轮末尾 P1 一次性 C1060/WinError 1455（页面文件不足）复跑已消失，P1 1069/1069 PASS，仓库干净。
+- **0x0040A9B0（122B）** 重查：需 `mov ecx,0x4d7aa8; call 0x402800; xor edx,edx; mov ecx,0x32; div ecx; add edx,ecx; add [g_4d1070],edx; add [g_4d1074],edx; ...` 的 `div ecx` 常数除法与全局直接累加。本轮 16 种组合（thiscall/ __fastcall `__cdecl` 全局对象、volatile divisor、/O1 /O2 /Ob0 /Ot）均未能同时复现 `div ecx` 与 122B：/O1 最短 116B（`push esi; pop esi` 目标 `push edi; pop edi`，且 `lea edx,[ecx-0x30]` vs `83c0d0`）；/O2 136B（乘法逆元）。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1069/1069，G1-G6 同 Batch184）。
