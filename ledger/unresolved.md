@@ -4164,3 +4164,11 @@ v142/v143 尝试 94-150B：
 
 - 0x0040A900（65B）目标结构：`cmp [g_4d7b0c],0; jne L1; mov eax,1; ret; L1: test [esi+54],2; je L2; mov ecx,0x4d7aa8; call 0x402800; xor edx,edx; mov ecx,0x32; div ecx; add edx,ecx; mov ecx,0x4d1004; push edx; call 0x45dec0; and [esi+54],~2; xor eax,eax; ret`。本轮 v143 /O1 /Ob0 /arch:IA32 /O2 /Os 5 变体得 118-208B，目标 65B 太短（`push esi; pop esi` 省略、全 inline）。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1069/1069，G1-G6 同 Batch184）。
+
+---
+
+## 2027-01-02 第 342 轮：无新 MATCH（P1 保持 1069/1069）—— 0x004113D0 / 0x004178A0 再探
+
+- **0x004113D0 73B**：v142/v143 /O2 /O1 /arch:IA32 / thiscall 强制 / void* 强制转换 / 局部缓存 this 等 12 种变体下均为 `56 8d4e34`（push esi），目标为 `51 8d4e34`（push ecx）。此差异为 MSVC 寄存器分配选择，非源序控制。
+- **0x004178A0 58B**：目标 `8b4144 a801 7514 83c801 c7413800000000 c7414000000000 894144 8b4508 894138 660f6ec0 48 0f5bc0 894134`。v143 noinline helper + volatile f44 得 63-69B；v142 5 种语句序变体 51-72B。死 store `f38=0` 在 /O2 仍被消除，volatile f38 使 f34=f38-1 走 load，长度均不等。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1069/1069，G1-G6 同 Batch184）。
