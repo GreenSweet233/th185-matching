@@ -4340,3 +4340,11 @@ v142/v143 尝试 94-150B：
 - **系统性扫描**：1197 个未匹配目标中 20-180B 且首 8 字节相同者仅 7 组（129B 复位族 9 个、130B 累加器 4 个、121B hotpatch 4 个、67B 校验和 3 个、127B 累加器变体 3 个、23B powf 包装 3 个、129B hotpatch 3 个）；其余为单例或 200B+ 大函数。
 - **148B 派生析构族（29 个 `558bec6a`）**：目标带 SEH cookie（`6aff 68... 64a1... 50 56 a14c8a4c00 33c5 50`）+ `c745fc` 死槽 + 双 vptr 写 `c706 d8834b00` + `ff761c push`。v141/v142 × `/GS /EHs /EHsc /EHa /Gs0 /Gy- /Oi-` 全部 102-114B：`/EHsc` 缺 SEH cookie（无 /GS cookie 帧变量），`/GS /EHs` 有 cookie 但 `mov eax,ebp; xor eax,[__security_cookie]` 与 `ff7618` 顺序不同。目前无源序组合复现目标 cookie 帧 + push 调度。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
+
+---
+
+## 2027-01-02 第 365 轮：无新 MATCH（P1 保持 1070/1070）—— 129B hotpatch 族 0x0049D25C 语义重建
+
+- 129B `0x0049D25C`（同形 0x004A34C3 等 3 个）语义已重建：`if (!cap) return 0; if (!dst) { *err() = 0x16; fatal(); return 0x16; } if (src && sz <= cap) { copy(dst, src, sz); return 0; } fill(dst, sz, 0); if (!src) { *err() = 0x16; fatal(); return 0x16; } if (sz > cap) { *err() = 0x22; fatal(); return 0x22; } return 0x16;`。
+- 目标 `6a16 5e 8930`（push/pop esi 存错误码）与 `6a22 58` 交替使用 esi 缓存；v142 `/O1 /hotpatch` 133B 已在 33/133 字节级别接近（前 33B 一致），差异在目标用 `6a16 5e 8930 e8` vs 我们的 `6a16 5e 8930 e8` 相同，但目标把 `esi` 保留作 0x16 缓存、而我们重新生成寄存器。其余 121B 族（`81ec10030000` 帧式）为 SEH+cookie 大帧。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
