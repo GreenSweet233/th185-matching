@@ -4376,3 +4376,12 @@ v142/v143 尝试 94-150B：
 
 - **关键 codegen**：回退 8 字节必须写成连续指针递减语句（`p = (char*)p - 4;` 两次，或 `p=(char*)p-1` 八次），MSVC 才会生成 `83e808`（sub eax,8）；写成 `p - 8` 会生成 `83e808 vs 83c0f8`（add eax,-8）。用 for 循环同样得 `sub eax,8` 但 G3 会计 1 源码循环 vs 0 回边（loop_count_mismatch），所以必须用展开的递减语句。flags 需 `/MT /O1 /GS- /Oy- /hotpatch /arch:IA32`（已加入 FLAG_OVERRIDES）。
 - **回归**：P1 1072/1072；compare 1072/1072；G1 PASS（605/627/0）；G2 INCOMPLETE（674/1675，witness_items 1172，witnessless 0）；G3 PASS（1072/0）；G4 PASS（397 files，violations 0，parse errors 0）；G5 扰动 PASS 1072/1072（files_probed 198）；G6 PASS（1072 函数 15187 指令 0 分歧）；G2+ 51/51。证据 `evidence/B195-batch188.json`。
+
+---
+
+## 2027-01-02 第 370 轮：无新 MATCH（P1 保持 1072/1072）—— 122B 0x0040A9B0 常数除法与 0x4A40D0/0x4A35CF 再探
+
+- **0x0040A9B0（122B）**：语义已重建（`if (g_4d7b0c==0) return 1; if (!(flags&2)) return 0; r=roll_402800(0x4d7aa8); d=(unsigned)r%50+50; g_4d1070+=d; g_4d1074+=d; p=g_4d7b08; if(p){q=p->0x90; if(q){k=q->0x5e0; if(k) fn(q,d-0x30); q->0x494=2;}} flags&=~2; return 0;`）。v142 /O2 加局部 `int c=0x32` 得 124B（此前 136B 用乘法逆元），目标用 `div ecx`（`b932000000 f7f1 03d1`）且 `add edx,ecx`；/O1 118B。常数除法/加法寄存器选择仍与目标差 2 字节。
+- **0x004A40D0（101B）**：SEH/EEX 风格流控题（`and al,3; cmp al,2; test dl,0xc0; ... lock or [esi],eax; shr eax,2; test al,1; lock and [esi],eax`），需 `_ReadBarrier()` nop 语义，未展开。
+- **0x004A35CF（wcscpy_s 式 3 参）**：`if (!d || !s || !n) { *(word*)d=0; errno=0x16; ... }` 寄存器分配 ecx/esi 交换，未复现。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1072/1072，G1-G6 同 Batch188）。
