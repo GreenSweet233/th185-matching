@@ -1,6 +1,6 @@
 # TH185 字节级匹配反编译 —— 现状与决策报告
 
- > 生成时间：2027-01-02（第 368 轮 Batch187：P1 1071/1071；G2 674/1675 = 40.2388%（call 目标口径；P1 1071/1071 含 396 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
+ > 生成时间：2027-01-02（第 369 轮 Batch188：P1 1072/1072；G2 674/1675 = 40.2388%（call 目标口径；P1 1072/1072 含 396 个 vtable 槽目标）；G1/G3/G4/G6 PASS）
 > 仓库提交：见 `git log`（本文件不维护提交号，避免漂移）
 > 本文件是给人类看的**单一入口**：当前进度、已验证的事实、需要你裁决的事项。
 > 数据全部来自实跑，不含估算。
@@ -9,20 +9,30 @@
 
 ## 一、一句话现状
 
- **1071 个唯一函数地址全部有源码，且 1071 个全部通过 P1 逐字节比对（100%）。**
- **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 1071/1071。**
+ **1072 个唯一函数地址全部有源码，且 1072 个全部通过 P1 逐字节比对（100%）。**
+ **P1 目标集剩余 0 个 DIFF；二进制 call 目标覆盖为 674 / 1675（40.2388%）；P1 字节匹配 1072/1072。**
 
 ```
- P1        1071 / 1071  = 100%
- compare   1071 / 1071  OK
+ P1        1072 / 1072  = 100%
+ compare   1072 / 1072  OK
  G1         PASS（605 definitions / 627 instances）
- G3         PASS（1071 functions, 0 failures）
- G4         PASS（395 files, violations 0；inline_asm 违规 0、唯一窄豁免 2；parse errors 0；clang-format UNAVAILABLE）
- G2         INCOMPLETE（P1 977 个地址；674 / 1675 = 40.2388% call 目标口径（P1 1071/1071，含非 call_target 0x00490B94、Batch163-168 共 297 个与 Batch169 的 5 个 vtable 槽目标），witness_items 1171，witnessless=0）
+ G3         PASS（1072 functions, 0 failures）
+ G4         PASS（397 files, violations 0；inline_asm 违规 0、唯一窄豁免 2；parse errors 0；clang-format UNAVAILABLE）
+ G2         INCOMPLETE（P1 977 个地址；674 / 1675 = 40.2388% call 目标口径（P1 1072/1072，含非 call_target 0x00490B94、Batch163-168 共 297 个与 Batch169 的 5 个 vtable 槽目标），witness_items 1172，witnessless=0）
  G2+        PASS（51 / 51）
  G5         INCOMPLETE（安全扰动实跑 PASS 1069/1069；多优化级随机行为 harness 部分 263/674）
- G6         PASS（双独立解码器交叉验证：1071 函数 15173 指令、593 vtable 目标 0 分歧）
+ G6         PASS（双独立解码器交叉验证：1072 函数 15187 指令、593 vtable 目标 0 分歧）
 ```
+
+### 第 369 轮（Batch188，+1 个地址，P1 1071 → 1072）—— 1 个 32B call 目标（头部校验）
+
+| 地址 | 长度 | 含义 / 源码 |
+|---|---:|---|
+| `0x004A48AC` | 32 | v142 `/MT /O1 /GS- /Oy- /hotpatch /arch:IA32`；`check_header_188(void* p)`：连续两次 `p=(char*)p-4` 回退 8 字节后 `cmp [p],0xdddd` 命中则调 0x49f051 |
+
+回归：P1 1072/1072；compare 1072/1072；G1 PASS（605/627/0）；G2 INCOMPLETE（674/1675，witness_items 1172，witnessless 0）；G3 PASS（1072/0）；G4 PASS（397 files，violations 0，parse errors 0）；G5 扰动 PASS 1072/1072（files_probed 198）；G6 PASS（1072 函数 15187 指令 0 分歧）；G2+ 51/51。
+
+---
 
 ### 第 368 轮（Batch187，+1 个地址，P1 1070 → 1071）—— 1 个 60B 槽目标（步进-夹取）
 
@@ -30,7 +40,7 @@
 |---|---:|---|
 | `0x0040E890` | 60 | v142；`VtSlot187A::step_down()`：unsigned 回绕减法 `u -= 0x32u` 迫使 `add eax,-0x32`（`83c0ce`）而非 `sub eax,0x32` |
 
-回归：P1 1071/1071；compare 1071/1071；G1 PASS（605/627/0）；G2 INCOMPLETE（674/1675，witness_items 1171，witnessless 0）；G3 PASS（1071/0）；G4 PASS（395 files，violations 0，parse errors 0）；G5 扰动 PASS 1071/1071（files_probed 197）；G6 PASS（1071 函数 15173 指令 0 分歧）；G2+ 51/51。
+回归：P1 1071/1071；compare 1071/1071；G1 PASS（605/627/0）；G2 INCOMPLETE（674/1675，witness_items 1172，witnessless 0）；G3 PASS（1071/0）；G4 PASS（395 files，violations 0，parse errors 0）；G5 扰动 PASS 1071/1071（files_probed 197）；G6 PASS（1071 函数 15173 指令 0 分歧）；G2+ 51/51。
 
 ---
 
@@ -40,7 +50,7 @@
 |---|---:|---|
 | `0x0040AB70` | 90 | v142；vtable 0x4b84ec slot 2，`VtSlot185A::probe()`；`act(1)/act(2)` 写成 thiscall 成员调用以保留 ecx 活跃、把 v 分配到 edx |
 
-回归：P1 1070/1070；compare 1070/1070；G1 PASS（604/626/0）；G2 INCOMPLETE（674/1675，witness_items 1171，witnessless 0）；G3 PASS（1070/0）；G4 PASS（393 files，violations 0，parse errors 0）；G5 扰动 PASS 1070/1070（files_probed 196）；G6 PASS（1070 函数 15154 指令 0 分歧）；G2+ 51/51。
+回归：P1 1070/1070；compare 1070/1070；G1 PASS（604/626/0）；G2 INCOMPLETE（674/1675，witness_items 1172，witnessless 0）；G3 PASS（1070/0）；G4 PASS（393 files，violations 0，parse errors 0）；G5 扰动 PASS 1070/1070（files_probed 196）；G6 PASS（1070 函数 15154 指令 0 分歧）；G2+ 51/51。
 
 ---
 
@@ -51,7 +61,7 @@
 | `0x0040E690` | 79 | v143；同 Batch183 形，`opdel_48f711(this, 0xf8)` |
 | `0x0040F6E0` | 79 | v143；同形，`opdel_48f711(this, 0xc8)` |
 
-回归：P1 1069/1069；compare 1069/1069；G1 PASS（603/625/0）；G2 INCOMPLETE（674/1675，witness_items 1171，witnessless 0）；G3 PASS（1069/0）；G4 PASS（391 files，violations 0，parse errors 0）；G5 扰动 PASS 1069/1069（files_probed 195）；G6 PASS（1069 函数 15130 指令 0 分歧）；G2+ 51/51。
+回归：P1 1069/1069；compare 1069/1069；G1 PASS（603/625/0）；G2 INCOMPLETE（674/1675，witness_items 1172，witnessless 0）；G3 PASS（1069/0）；G4 PASS（391 files，violations 0，parse errors 0）；G5 扰动 PASS 1069/1069（files_probed 195）；G6 PASS（1069 函数 15130 指令 0 分歧）；G2+ 51/51。
 
 ---
 

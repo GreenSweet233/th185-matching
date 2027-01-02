@@ -4369,3 +4369,10 @@ v142/v143 尝试 94-150B：
 
 - **关键 codegen**：`v = f58; unsigned u = (unsigned)v; u -= 0x32u; v = (int)u;` —— 无符号回绕减法让 MSVC 生成 `83c0ce`（add eax,-0x32），而普通的 `v = f58 - 0x32` 被规范化为 `83e832`（sub eax,0x32）。其余语义：`f58 = v; if (v < 0x64) { f58 = 0x64; v = 0x64; } lim = g_4d107c; if (v > lim) { g_4d1078 = lim; return 0; } g_4d1078 = (v < 0) ? 0 : v; return 0;`，`g_4d1078`/`g_4d107c`/`f58` 均需 volatile。v142 默认 `/MT /O2 /GS- /Oy-` 逐字节命中。
 - **回归**：P1 1071/1071；compare 1071/1071；G1 PASS（605/627/0）；G2 INCOMPLETE（674/1675，witness_items 1171，witnessless 0）；G3 PASS（1071/0）；G4 PASS（395 files，violations 0，parse errors 0）；G5 扰动 PASS 1071/1071（files_probed 197）；G6 PASS（1071 函数 15173 指令 0 分歧）；G2+ 51/51。证据 `evidence/B194-batch187.json`。
+
+---
+
+## 2027-01-02 第 369 轮：Batch188 —— 32B 0x004A48AC call 目标 MATCH（P1 1071→1072）
+
+- **关键 codegen**：回退 8 字节必须写成连续指针递减语句（`p = (char*)p - 4;` 两次，或 `p=(char*)p-1` 八次），MSVC 才会生成 `83e808`（sub eax,8）；写成 `p - 8` 会生成 `83e808 vs 83c0f8`（add eax,-8）。用 for 循环同样得 `sub eax,8` 但 G3 会计 1 源码循环 vs 0 回边（loop_count_mismatch），所以必须用展开的递减语句。flags 需 `/MT /O1 /GS- /Oy- /hotpatch /arch:IA32`（已加入 FLAG_OVERRIDES）。
+- **回归**：P1 1072/1072；compare 1072/1072；G1 PASS（605/627/0）；G2 INCOMPLETE（674/1675，witness_items 1172，witnessless 0）；G3 PASS（1072/0）；G4 PASS（397 files，violations 0，parse errors 0）；G5 扰动 PASS 1072/1072（files_probed 198）；G6 PASS（1072 函数 15187 指令 0 分歧）；G2+ 51/51。证据 `evidence/B195-batch188.json`。

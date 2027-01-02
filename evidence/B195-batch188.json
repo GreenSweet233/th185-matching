@@ -1,0 +1,22 @@
+{
+  "date": "2027-01-02",
+  "round": 369,
+  "batch": "Batch188",
+  "result": {
+    "new_addresses": 1,
+    "new_bytes": 32,
+    "p1_before": 1071,
+    "p1_after": 1072,
+    "p1_total": 1072
+  },
+  "flags": "v142 /MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
+  "gates": {
+    "G1": "PASS (605/627/0)",
+    "G2": "INCOMPLETE (674/1675, witness_items 1172, witnessless 0)",
+    "G3": "PASS (1072/0)",
+    "G4": "PASS (397 files, 0 violations)",
+    "G5": "INCOMPLETE (perturbation PASS 1072/1072, files_probed 198; behavior harness 263/674)",
+    "G6": "PASS (1072 functions / 15187 instructions / 0 mismatches)",
+    "G2+": "PASS (51/51)"
+  }
+}

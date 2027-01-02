@@ -735,6 +735,8 @@ def main():
         "0x004110D0": "/MT /O1 /GS- /Oy-",
         # ★ Batch173：0x00491F25 槽目标原版是 /O1 形态（pop ecx 清理，45B）
         "0x00491F25": "/MT /O1 /GS- /Oy-",
+        # ★ Batch188：0x004A48AC call 目标原版是 /O1 /hotpatch /arch:IA32 形态（sub eax,8 经 for 循环）
+        "0x004A48AC": "/MT /O1 /GS- /Oy- /hotpatch /arch:IA32",
     }
 
     # 按地址的编译器覆盖（2026-12-17 人类授权，AGENTS.md 附录 C）：
