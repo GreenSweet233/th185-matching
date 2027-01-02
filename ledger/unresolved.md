@@ -4286,3 +4286,11 @@ v142/v143 尝试 94-150B：
 
 - 针对 `0x00407F30` 目标的 `push ecx; push esi; push edi; mov edi,[0x4d7c48]`，试了 `volatile` 全局指针、`volatile int` 全局状态、条件直接赋值、`& -2` 位掩码、`__stdcall` checksum、`/Os`、`/Ob0`、`/Gm-`、`/Oi-` 等 20+ 变体：v142 始终得 43-99B，62B 最佳形态为 `55 8bec 56 8b35... 8d8e...`（对象指针落 esi、缺 push edi/edi 分配）。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
+
+---
+
+## 2027-01-02 第 358 轮：无新 MATCH（P1 保持 1070/1070）—— 0x00407F30 thiscall 与 63B hotpatch 族探测
+
+- **0x00407F30（67B）**：再试 `__thiscall` checksum 成员调用与函数指针表调用，使对象指针保持寄存器存活；v142 `/O2` 仍仅 58-62B（`55 8bec 56 8b35... 8d8e...`），始终把对象指针落 esi 而非目标 edi。
+- **0x00495EA1（63B，8bff hotpatch 族）**：语义为 `ctor_4937aa(&o,0); r=0; if(o->tag!=0xfde9){r=check_4a0e91(); if(!r) r=1;} if(*(char*)&o->flags) o->flags&=~2; return r;`。目标 `sub esp,0x10; lea ecx,[ebp-0x10]` 省去 `push` 而用栈槽留参；v142 各变体 68-81B，均多出 push/清零/寄存器搬运，未能复现 63B 精简帧。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
