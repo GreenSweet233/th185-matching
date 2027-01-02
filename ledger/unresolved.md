@@ -4172,3 +4172,11 @@ v142/v143 尝试 94-150B：
 - **0x004113D0 73B**：v142/v143 /O2 /O1 /arch:IA32 / thiscall 强制 / void* 强制转换 / 局部缓存 this 等 12 种变体下均为 `56 8d4e34`（push esi），目标为 `51 8d4e34`（push ecx）。此差异为 MSVC 寄存器分配选择，非源序控制。
 - **0x004178A0 58B**：目标 `8b4144 a801 7514 83c801 c7413800000000 c7414000000000 894144 8b4508 894138 660f6ec0 48 0f5bc0 894134`。v143 noinline helper + volatile f44 得 63-69B；v142 5 种语句序变体 51-72B。死 store `f38=0` 在 /O2 仍被消除，volatile f38 使 f34=f38-1 走 load，长度均不等。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1069/1069，G1-G6 同 Batch184）。
+
+---
+
+## 2027-01-02 第 343 轮：无新 MATCH（P1 保持 1069/1069）—— 0x00411550 74B 再探
+
+- 0x00411550（74B）目标：`8b5144 56 8b7508 57 0fb7fe f6c201 7514 83ca01 c7413800000000 c7414000000000 895144 660f6ec7 8d47ff 0f5bc0 c1fe10 897938 894134 33c0 5f f30f11413c 897158 5e 5d c20400`。需要 `push esi; push edi` + `movzx edi,si` + `movd xmm0,edi`（从已存储的 `f38=edi` 读入）+ `sar esi,0x10`。
+- 本轮 12 种语句序/volatile 变体（v142 /O2 /O1）得 63-76B：volatile f38 使 `f34 = f38-1` 走 load 路径（62B），无 volatile 得 66B（缺 push esi/push edi/未用 esi）。均未复现目标双 push+双 cvt 次序。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1069/1069，G1-G6 同 Batch184）。
