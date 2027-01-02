@@ -4310,3 +4310,10 @@ v142/v143 尝试 94-150B：
 
 - 对 130B `0x0040A600` 累加器族再试 `__stdcall`/`__fastcall`/`__cdecl` 自由函数及额外形参、死 volatile 局部等 12 种变体：`__fastcall` 亦得 130B 但固定 `56 8bf1 ... 57 8b3d...`（this=esi, v=edi），与目标 `57 8bf9 ... 56 8b35...`（this=edi, v=esi）相反。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
+
+---
+
+## 2027-01-02 第 361 轮：无新 MATCH（P1 保持 1070/1070）—— 129B 复合复位族 push 调度再探
+
+- 针对 `0x0040F020`（9 个 129B 槽）目标尾部 `ff761c e8`（直接 `push [esi+1c]`）与中段 `8b4e44 f6c101`（两段复位块都走 test cl,1 且 eax 保存）：试了 `void* volatile f1c`、`void* volatile* p=&f1c`、`__stdcall` 函数指针调用、死 volatile 局部等 15+ 变体，v142/v143 最佳 129B 但尾部总为 `8b461c 50 e8` 或 `8b461c ff761c` 组合，无法同时命中两段复位块的 ecx 保存与直接 `ff761c`。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
