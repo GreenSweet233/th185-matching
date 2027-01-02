@@ -4303,3 +4303,10 @@ v142/v143 尝试 94-150B：
 - `volatile int g_4d108c` + `v % 100 == 99` 在 v142 /O2 下恰得 130B，除法尾段 `b81f85eb51 8bcf f7ee c1fa05 ...` 逐字节一致；差异只有esi/edi/ebx寄存器分配：目标 `57 8bf9 ... 56 8b35... 8bc6 83c632 ... 8bce` 把 this 放 edi、v 放 esi，而 v142 固定 `56 8bf1 ... 57 8b3d... 8bc7 83c732 ... 8bcf`（this 在 esi、v 在 edi）。
 - 试了指针别名、`volatile` 标志、双读、语句重排、非 volatile 全局与 /O1 /Os /Ob0 共 20+ 变体，寄存器对始终不翻转。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
+
+---
+
+## 2027-01-02 第 360 轮：无新 MATCH（P1 保持 1070/1070）—— 0x0040A600 调用约定再探
+
+- 对 130B `0x0040A600` 累加器族再试 `__stdcall`/`__fastcall`/`__cdecl` 自由函数及额外形参、死 volatile 局部等 12 种变体：`__fastcall` 亦得 130B 但固定 `56 8bf1 ... 57 8b3d...`（this=esi, v=edi），与目标 `57 8bf9 ... 56 8b35...`（this=edi, v=esi）相反。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
