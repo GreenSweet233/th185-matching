@@ -4355,3 +4355,10 @@ v142/v143 尝试 94-150B：
 
 - 对 129B `0x0049D25C` 再试 `volatile int e = 0x16` 局部（/O1 下用 `c7450c 16000000` 栈槽代替 esi 缓存）与 /O2 无 hotpatch /Ob0 /Oi- /Os 等变体：/O1 131B（`6a16 5e 8930` 尾段与目标一致但 esi 保留链不同），/O2 163B，volatile 局部 114B。目标将 0x16 保存在 esi 并跨分支复用（`85f6 / 39750c / 73xx`），MSVC 不把该常量放入寄存器。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
+
+---
+
+## 2027-01-02 第 367 轮：无新 MATCH（P1 保持 1070/1070）—— 129B 包装族 rc 缓存与 fastcall 探测
+
+- 对 129B `0x0049D25C` 再试 `__fastcall`（125B，`cmp [ebp+0xc],0` 形式）、`rc` 变量缓存（131B）、`volatile rc`（144B）、`/arch:IA32`（125/131B）：目标 129B 且 0x16 存 esi 跨分支复用；v142 各变体 esi 均不复用，`push 0x16; pop esi` 无法从源码引导。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
