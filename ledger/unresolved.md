@@ -4479,3 +4479,11 @@ v142/v143 尝试 94-150B：
 - 对 68B `0x00448210` 试 volatile 全局指针（`volatile int* p = &g_571d58`）并把 p 跨返回保持活跃（64B，p 比较融合进结果 `inc al`）、`S* volatile* ps` 别名（62B）、volatile 局部 k（68B 但 `89 75 fc` 死槽+esi/edi 布局仍不同）、volatile 直接地址（61B，得 `57 bf` push edi 但缺 push ecx/esi）。
 - 目标 `51 56 57` 三寄存器保存 + `8b3d`（edi 基址）+ `0fb68438` movzx 读的组合在 v142 中无法由任何已试源形引导；p 活跃时也只生成 push esi（esi 持 p）。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1074/1074，G1-G6 同 Batch190）。
+
+---
+
+## 2027-01-02 第 383 轮：无新 MATCH（P1 保持 1074/1074）—— 未匹配 vtable 槽目标分类盘点
+
+- 195 个未匹配 vtable 槽目标按 function_extent 分类：**184 个独立函数起点**（真正的函数，可尝试匹配）+ **11 个函数中段片段**（`0x004946F4`、`0x004A9860..0x004AC5C0` 等，位于 CRT 手写 x87/SSE2 数学汇编内，属 U18 不可得类）。
+- 之前排查的 `0x4A8AD3/0x490A49/0x48F8CD/0x4AADAC/0x48FFF4/0x48FAE3` 均为 CRT EH 尾块片段（无独立调用点，0 incoming jumps/calls），它们实际是完整 SEH 函数的中间块，按 U19/U28 类归为不可单独匹配。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1074/1074，G1-G6 同 Batch190）。
