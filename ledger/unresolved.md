@@ -4228,3 +4228,11 @@ v142/v143 尝试 94-150B：
 - 从 witness 反推的 460 个未匹配 vtable 槽中，3B/5B 极短桩已被 Batch163 覆盖（`8b01ff602c` 39 个、`836154fdc3` 36 个、`83495402c3` 23 个、`8b01ff6050` 19 个等均 MATCH）；剩余最大可批量族是 129B 复合复位族 `56 8bf1 836654fd 8b4e30 f6c101 ...`（0x0040F020 等 9 个）。
 - **0x0040F020（129B）**：两段复位块（f30/f44）+ `f58=0` + `push [esi+1c]; call 0x48a650` + `f1c=0`。v143 加 `volatile f30/f44` + 指针别名 `void* volatile* p=&f1c` 可达 129B，但前 64B 完全一致后，尾部 `8b461c 50 e8` 与目标 `ff761c e8` 调度不同；去掉别名虽得 `ff761c` 却把第二段的 `8b4e44 f6c101` 变成 `a801`。两种调度无法在非 LTCG 单 TU 同时命中。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
+
+---
+
+## 2027-01-02 第 351 轮：无新 MATCH（P1 保持 1070/1070）—— 真实未匹配 vtable 槽盘点与 CRT `_fprem` 14B 近似
+
+- **盘点修正**：前几轮的「未匹配 vtable 槽」脚本只解析 `+` 分隔 witness 的首个地址，误把 Batch163 多地址覆盖的 39+36+22 个短槽算作未匹配。改用 `check_witness.parse_witnesses` 完整解析后，真实未匹配 vtable 槽为 198 个（最小 9B 均为 CRT EH 尾块内部片段，非独立函数）。
+- **0x004AB4F0（14B）**：CRT `_fprem` 手写汇编（`d9c9 d9f8 9b dfe0 9b 9e 7af7 ddd9 c3`）。MSVC `__declspec(naked)` + `__asm` 可把 14B 全部复现，唯 `jp fprem_loop` 汇编器编码为 `7a f5` 而目标为 `7a f7`（`_emit 0x7a; _emit 0xf7` 可达逐字节一致）。但 G4 仅对 `include/ZunAsm185.hpp` 的 `fsincos` 宏开放 inline_asm 窄豁免，AGENTS.md 附录 C 明确「其他任何内联 asm 仍 FAIL」，且未经人类批准不得扩大豁免，故本机拒绝提交该候选。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
