@@ -4220,3 +4220,11 @@ v142/v143 尝试 94-150B：
 - 从 `//@witness` 推导的真实未匹配 vtable 槽目标 460 个：大量 3B/5B 极短桩（`c20000` / `83495402c3`），以及 14 组 17B `56 8bf1 8b06 ff5050 c7465800000000 5e c3`（0x0040B630 等）等。
 - **0x0040B630（17B）**：`mov esi,ecx; mov eax,[esi]; call dword ptr [eax+0x50]; mov [esi+0x58],0; pop esi; ret`。试了直接/间接调用、cdecl/stdcall/thiscall、函数指针成员、volatile f58、/O1 /O2 /Os /Oy /Ob0 /Gm- /Oi- 共 30+ 变体：v142 /O2 多为 19-26B（`push esi` + `mov eax,[esi]` + `add esp,4`），/O1 最短 14-16B（`83665800` 或 `ff10`/`ff5050` 但缺 `mov eax,[esi]`）。目标把 `mov eax,[esi]` 与直接 `ff5050` 间接调用合并，单 TU 源码无法生成该 call 形式。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
+
+---
+
+## 2027-01-02 第 350 轮：无新 MATCH（P1 保持 1070/1070）—— 5B 桩家族与 129B 复合复位族再探
+
+- 从 witness 反推的 460 个未匹配 vtable 槽中，3B/5B 极短桩已被 Batch163 覆盖（`8b01ff602c` 39 个、`836154fdc3` 36 个、`83495402c3` 23 个、`8b01ff6050` 19 个等均 MATCH）；剩余最大可批量族是 129B 复合复位族 `56 8bf1 836654fd 8b4e30 f6c101 ...`（0x0040F020 等 9 个）。
+- **0x0040F020（129B）**：两段复位块（f30/f44）+ `f58=0` + `push [esi+1c]; call 0x48a650` + `f1c=0`。v143 加 `volatile f30/f44` + 指针别名 `void* volatile* p=&f1c` 可达 129B，但前 64B 完全一致后，尾部 `8b461c 50 e8` 与目标 `ff761c e8` 调度不同；去掉别名虽得 `ff761c` 却把第二段的 `8b4e44 f6c101` 变成 `a801`。两种调度无法在非 LTCG 单 TU 同时命中。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
