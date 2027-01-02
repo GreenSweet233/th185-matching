@@ -4180,3 +4180,10 @@ v142/v143 尝试 94-150B：
 - 0x00411550（74B）目标：`8b5144 56 8b7508 57 0fb7fe f6c201 7514 83ca01 c7413800000000 c7414000000000 895144 660f6ec7 8d47ff 0f5bc0 c1fe10 897938 894134 33c0 5f f30f11413c 897158 5e 5d c20400`。需要 `push esi; push edi` + `movzx edi,si` + `movd xmm0,edi`（从已存储的 `f38=edi` 读入）+ `sar esi,0x10`。
 - 本轮 12 种语句序/volatile 变体（v142 /O2 /O1）得 63-76B：volatile f38 使 `f34 = f38-1` 走 load 路径（62B），无 volatile 得 66B（缺 push esi/push edi/未用 esi）。均未复现目标双 push+双 cvt 次序。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1069/1069，G1-G6 同 Batch184）。
+
+---
+
+## 2027-01-02 第 344 轮：无新 MATCH（P1 保持 1069/1069）—— 121B 0x0040D430 对齐帧再探
+
+- 121B 0x0040D430 目标含 `and esp,-8; push ecx` 4B 精简对齐帧。b（把第二次 make 调用提前）得 117B（O2）和 114B（O1），比 a 的 111B 接近 4 字节但仍无 `push ecx` 帧；volatile __m128 变体走 16B 对齐帧而非 8B。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1069/1069，G1-G6 同 Batch184）。
