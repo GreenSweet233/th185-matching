@@ -4424,3 +4424,11 @@ v142/v143 尝试 94-150B：
 - **剩余差异**（指令级）：(1) `c745fc`（EH 状态）与 `c706d8834b00`（derived vptr）的先后顺序，我们 `ff761c → c745fc → c706(reloc)`，目标 `c745fc → c706 d8834b00 → ff761c`；(2) unlink 的寄存器分配：我们 `8b4e10/85c9`（ecx），目标 `8b5610/85d2`（edx）。
 - 另试 5 种语句顺序（volatile f1c 读 → 149B、先 unlink 后 call → 188B）与显式双 vptr 写（161B）均不命中。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1073/1073，G1-G6 同 Batch189）。
+
+---
+
+## 2027-01-02 第 376 轮：无新 MATCH（P1 保持 1073/1073）—— 55B 对齐帧 0x0040CAE0 再探
+
+- **0x0040CAE0/0x0040CC20（55B）** 目标 `55 8bec 83e4f8 51 56 6a45 6a00 6af0 6a00 6af0 8bf1 e8...`：`and esp,-8; push ecx` 对齐帧。本轮试 `volatile double`（59B）、`volatile __int64`（60B）、`__declspec(align(8))` 局部、by-value 8 字节 struct、64-bit call 返回值（54B）、`double` 返回值（56B）、volatile float（64B）等 10+ 变体：都未得到 55B 的「and esp,-8 + push ecx」精简对齐帧。
+- 补充：全量已匹配函数中没有任何含 `83e4f8` 的（search 0 total），说明本仓库目前尚无经 G3 验证的 8 字节对齐帧样例可参考。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1073/1073，G1-G6 同 Batch189）。
