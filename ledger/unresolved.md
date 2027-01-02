@@ -4456,3 +4456,10 @@ v142/v143 尝试 94-150B：
 - 对 81B `0x00412D00` 再试：typedef 函数指针 vtable 调用（O2 仍 `8b01 8b4018 ffd0` 83B）、noinline helper 包装（81B 但 `call rel32` 替代 `call [eax+0x18]`，diff [38,42]）、`FT* vt` 数组成员（83/79B）等。
 - O2 flag 矩阵（/Ob0 /Oi- /Os /Gy /Gm /GF 等 8 组）不变（83B，且 `mov eax,[eax+0x18]; call eax`）；O1 79B（`8b01 ff5018` 正确但缺 2B 的 `mov ecx,1` 形式）。我试了 char/bool/short 参数类型（78B）等。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1073/1073，G1-G6 同 Batch189）。
+
+---
+
+## 2027-01-02 第 380 轮：Batch190 —— 81B 0x00412D00 vtable 槽目标 MATCH（P1 1073→1074）
+
+- **关键 codegen**：vtable 第 7 槽调用必须写成真实 C++ virtual 成员（struct T 带 7 个虚方法，`t->v6()`），/O2 才生成 `8b01 ff5018`（`call [eax+0x18]`）而非 `mov eax,[eax+0x18]; call eax`（显式函数指针写法总多 2B）；46a1b0 需 `__fastcall` 才生成 `b901000000`（mov ecx,1）；`d4=0` 需 volatile 指针写 `*(volatile int*)&s->d4 = 0`（避免 and 形式）。struct 放 cpp 匿名 namespace，witness 用 kind=cdecl。v142 默认 `/MT /O2 /GS- /Oy-` 逐字节命中。
+- **回归**：P1 1074/1074；compare 1074/1074；G1 PASS（609/631/0）；G2 INCOMPLETE（674/1675，witness_items 1174，witnessless 0）；G3 PASS（1074/0）；G4 PASS（401 files，violations 0，parse errors 0）；G5 扰动 PASS 1074/1074（files_probed 200）；G6 PASS（1074 函数 15242 指令 0 分歧）；G2+ 51/51。证据 `evidence/B197-batch190.json`。
