@@ -4332,3 +4332,11 @@ v142/v143 尝试 94-150B：
 
 - 针对 85B `0x00410E30` 的 `cmp dword [esi+0x58],1`（`837e5801`），试了 `volatile int f58`、全局指针指向、前/后重置块顺序、v141/v142/v143 与 /O1 /O2 共 15+ 变体：MSVC 始终生成 `83be5801000000`（`cmp [esi+0x58],1` 的 8B 形式），从不选 6B 短形式；且 `call_48a540(f1c,1)` 前 `push 1` / `ff761c` 与三段清零的调度顺序亦不同（70-95B）。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
+
+---
+
+## 2027-01-02 第 364 轮：无新 MATCH（P1 保持 1070/1070）—— 系统性族扫描与 148B 派生析构再探
+
+- **系统性扫描**：1197 个未匹配目标中 20-180B 且首 8 字节相同者仅 7 组（129B 复位族 9 个、130B 累加器 4 个、121B hotpatch 4 个、67B 校验和 3 个、127B 累加器变体 3 个、23B powf 包装 3 个、129B hotpatch 3 个）；其余为单例或 200B+ 大函数。
+- **148B 派生析构族（29 个 `558bec6a`）**：目标带 SEH cookie（`6aff 68... 64a1... 50 56 a14c8a4c00 33c5 50`）+ `c745fc` 死槽 + 双 vptr 写 `c706 d8834b00` + `ff761c push`。v141/v142 × `/GS /EHs /EHsc /EHa /Gs0 /Gy- /Oi-` 全部 102-114B：`/EHsc` 缺 SEH cookie（无 /GS cookie 帧变量），`/GS /EHs` 有 cookie 但 `mov eax,ebp; xor eax,[__security_cookie]` 与 `ff7618` 顺序不同。目前无源序组合复现目标 cookie 帧 + push 调度。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
