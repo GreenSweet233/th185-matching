@@ -4116,3 +4116,11 @@ v142/v143 尝试 94-150B：
 - **0x004178A0（58B）**：目标是 `55 8bec 8b4144 a801 7514 83c801 c7413800000000 c7414000000000 894144 8b4508 894138 660f6ec0 0f5bc0 894134 33c0 f30f11413c`，保留死 store `f38=0` 且 `movd xmm0,eax` 紧跟参数加载。本轮试了指针别名、volatile 局部/字段、noinline helper、v141/v142/v143 + /O1 /O2 /Ob0 /arch:IA32 等 25+ 变体：volatile f44 得 58B 但分支/调度全顺序不同（`8b4244 a801 7514 ...`），volatile f38 得 59-62B，始终无法同时保留死 store 与 `movd` 次序。
 - **0x0040CAE0/0x0040CC20（55B）**：目标有 `and esp,-8; push ecx` 4B 对齐帧；加未初始化 `__m128`/double 局部均被优化掉（45B），volatile __m128 则走 16B 对齐帧而非目标 8B 精简帧。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1069/1069，G1-G6 同 Batch184）。
+
+---
+
+## 2027-01-02 第 336 轮：无新 MATCH（P1 保持 1069/1069）—— 180B 0x00454660 近似重建
+
+- 0x00454660（180B）语义已重建：`if (f74c < 0x18) { e = this + f74c*0x2c; while (e[0x818]) { if (e[0x81c]==0 && this[0x750]!=0) break; switch(e[0x818]) { 0x80: this[0x784]=e[0x808]; 0x400: this[0x10]=3; 0x100000: this[0x1150] = e[0x808] ? (v&~0x3f)|0x20 : v&~0x20; } f74c++; e += 0x2c; } } if (f1014) { call_49337f(f1014); f1014=0; } if (f1010) { call_49337f(f1010); f1010=0; } return 0;`。
+- 目标为 `8b914c070000 83fa18 7f 56 ...` 的 goto/跳表形状（每个 case 直接 `inc [esi+0x74c]; mov edx,[esi+0x74c]` 再回到循环尾），v142 /O2 给 206B（/O1 186B，do-while 197B）；差异在 MSVC 合并了 f74c 更新，未复现。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1069/1069，G1-G6 同 Batch184）。
