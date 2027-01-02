@@ -4254,3 +4254,11 @@ v142/v143 尝试 94-150B：
 - **未匹配 call 目标盘点**（按 `check_witness.parse_witnesses` 全量 1070 个匹配地址）：1001 个未匹配。小组多为 3-12B CRT/内部 thunk（`ffd0 c3`、`6a00 e8... 59 c3`），12B 组目标多含 `8bff` hotpatch 序言；40B 前缀的 40 个目标中 39 个为 200B+ 大函数，57B `0x00404970` 为 SSE/x87 混合 `powf`。
 - **0x00434180（17B）**：`push ebp; mov ebp,esp; push ecx; mov eax,[0x4d7ae4]; or [eax+0x78],8; leave; ret`，v142 默认去帧得 10B；加 volatile 局部/字段只能得 20B 双读，无法复现 `push ecx` 死栈槽 + 单次 `or`。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
+
+---
+
+## 2027-01-02 第 354 轮：无新 MATCH（P1 保持 1070/1070）—— 12B 包装族与 27B 帧探测
+
+- **12B 包装族（9 个 `8b4510 ff30 e8 ... 59 c3` + 若干 `8b75e4 6aXX e8 ... 59 c3`）**：目标无 prologue、无 `ret N`（`stdcall` 裸尾），但带栈帧参数 `[ebp+0x10]`。v142 `/Oy` 生成 `8b44240c ... 59 c20c00`（15B），`/Oy-` 生成 `55 8bec 8b4510 ... 83c404 5d c20c00`（20B）；`/hotpatch` 亦 15-22B。MSVC 从不生成「有 ebp 帧却无 prologue/epilogue 的 ret」混合形态。
+- **0x00434080（27B）**：`push ebp; mov ebp,esp; push ecx; mov eax,[0x4d7af4]; mov byte [eax+0x4f54],0; mov byte [eax+0x5054],0; mov esp,ebp; pop ebp; ret`。目标有 `push ecx` 死栈槽但无写/读。v142 `/O2` 无帧 20B；加 volatile 局部得 31-37B（含多余 store/load），无法只保留 `push ecx` 栈槽。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
