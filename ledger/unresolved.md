@@ -4348,3 +4348,10 @@ v142/v143 尝试 94-150B：
 - 129B `0x0049D25C`（同形 0x004A34C3 等 3 个）语义已重建：`if (!cap) return 0; if (!dst) { *err() = 0x16; fatal(); return 0x16; } if (src && sz <= cap) { copy(dst, src, sz); return 0; } fill(dst, sz, 0); if (!src) { *err() = 0x16; fatal(); return 0x16; } if (sz > cap) { *err() = 0x22; fatal(); return 0x22; } return 0x16;`。
 - 目标 `6a16 5e 8930`（push/pop esi 存错误码）与 `6a22 58` 交替使用 esi 缓存；v142 `/O1 /hotpatch` 133B 已在 33/133 字节级别接近（前 33B 一致），差异在目标用 `6a16 5e 8930 e8` vs 我们的 `6a16 5e 8930 e8` 相同，但目标把 `esi` 保留作 0x16 缓存、而我们重新生成寄存器。其余 121B 族（`81ec10030000` 帧式）为 SEH+cookie 大帧。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
+
+---
+
+## 2027-01-02 第 366 轮：无新 MATCH（P1 保持 1070/1070）—— 129B 包装族错误码缓存再探
+
+- 对 129B `0x0049D25C` 再试 `volatile int e = 0x16` 局部（/O1 下用 `c7450c 16000000` 栈槽代替 esi 缓存）与 /O2 无 hotpatch /Ob0 /Oi- /Os 等变体：/O1 131B（`6a16 5e 8930` 尾段与目标一致但 esi 保留链不同），/O2 163B，volatile 局部 114B。目标将 0x16 保存在 esi 并跨分支复用（`85f6 / 39750c / 73xx`），MSVC 不把该常量放入寄存器。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
