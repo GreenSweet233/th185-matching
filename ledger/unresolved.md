@@ -4271,3 +4271,11 @@ v142/v143 尝试 94-150B：
 - **0x004415A0（26B）**：`push ecx; movss xmm1,[edx]; movss xmm0,[edx+4]; subss xmm1,[ecx]; subss xmm0,[ecx+4]; call 0x404970; pop ecx; ret` —— `__cdecl` callee 两浮点参数直接留在 xmm0/xmm1（无栈 spill）。v142 在所有 calling convention（cdecl/stdcall/fastcall/vectorcall）与 /O1 /O2 /Oy 下均生成 `sub esp,8` + 两次 `movss [esp],xmm*`  spill，最少 39B；此「xmm 直接传参」为跨函数 LTCG 优化，单 TU 不可复现。
 - **0x0048F9F3/0x0048FA7C（26/28B）**：CRT 异常过滤尾块（`test al,al; jne; push [ebp+...]; call 0x48fa8c; ret`），与非帧 ebp 引用形态一致，归入不可得。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
+
+---
+
+## 2027-01-02 第 356 轮：无新 MATCH（P1 保持 1070/1070）—— 67B 校验和族 0x00407F30 再探
+
+- 67B `0x00407F30`（同形 `0x00417F10`、`0x00448260`）语义已重建：`S* s = g_4d7c48; ck = checksum_407e50(s+0x262c8); v = g_571d58; if (s[0x26a05] != ck) v = -2; g_571d58 = v; return s[0x26570 + idx];`（其余同形仅末尾数组偏移不同）。
+- 目标 `55 8bec 51 56 57 8b3d... 8d8f...` 把对象指针分配到 edi，并在 `mov edx,-2; mov ecx,[g_571d58]; mov eax,[ebp+8]; cmovne ecx,edx` 中让 ecx 持有全局值；v142 多种源序/volatile/edx 别名/调用约定组合仅得 58-67B，始终把对象指针落在 esi 且 `movzx ecx,[g_571d58]` 或 `mov ecx,[g]` 顺序/寄存器不同。目标 `mov ecx,[g_571d58]` 为 4B 字节加载（32位），是另一处 LTCG 级寄存器分配差异。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
