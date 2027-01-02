@@ -4463,3 +4463,11 @@ v142/v143 尝试 94-150B：
 
 - **关键 codegen**：vtable 第 7 槽调用必须写成真实 C++ virtual 成员（struct T 带 7 个虚方法，`t->v6()`），/O2 才生成 `8b01 ff5018`（`call [eax+0x18]`）而非 `mov eax,[eax+0x18]; call eax`（显式函数指针写法总多 2B）；46a1b0 需 `__fastcall` 才生成 `b901000000`（mov ecx,1）；`d4=0` 需 volatile 指针写 `*(volatile int*)&s->d4 = 0`（避免 and 形式）。struct 放 cpp 匿名 namespace，witness 用 kind=cdecl。v142 默认 `/MT /O2 /GS- /Oy-` 逐字节命中。
 - **回归**：P1 1074/1074；compare 1074/1074；G1 PASS（609/631/0）；G2 INCOMPLETE（674/1675，witness_items 1174，witnessless 0）；G3 PASS（1074/0）；G4 PASS（401 files，violations 0，parse errors 0）；G5 扰动 PASS 1074/1074（files_probed 200）；G6 PASS（1074 函数 15242 指令 0 分歧）；G2+ 51/51。证据 `evidence/B197-batch190.json`。
+
+---
+
+## 2027-01-02 第 381 轮：无新 MATCH（P1 保持 1074/1074）—— 66/68/71B 校验和族寄存器分配仍缺 push ecx/esi/edi
+
+- 对 66B `0x0041CA30`、68B `0x00448210`、71B `0x00434370`（各为 67B 族末尾偏移/比较差异变体）跑 Batch190 风格重建：v142 /O2 得 57/62/68B（/O1 55/60/66B）。
+- 目标 prologue `push ecx; push esi; push edi`（5B），我们仅 `push esi`；目标把对象指针放 edi（`8b3d ... 3887`），我们放 esi（`8b35 ... 3886`）；目标读字节用 `0fb6843860650200`（movzx eax, byte [eax+edi+...]），我们 `8a840660650200`（mov al, [esi+eax+...]）——3 处寄存器分配都不同，且没有可从源码引导的把手（已试指针局部/混合 volatile/14 个 flag 变体）。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1074/1074，G1-G6 同 Batch190）。
