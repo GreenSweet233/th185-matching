@@ -4133,3 +4133,11 @@ v142/v143 尝试 94-150B：
 - **148B 族（0x0040B590 等）**：v141 EHs+GS 派生析构源加 volatile vptr 写使长度由 148B 变 160B；不加 volatile 的 148B 仍是 `ff761c` 在 `c745fc` 前而非目标顺序。
 - **0x0040A420（147B）**：volatile 全局写法编译失败，非 volatile 130B 与目标多段 `cmovge` / `jle` 状态机布局不同。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1069/1069，G1-G6 同 Batch184）。
+
+---
+
+## 2027-01-02 第 338 轮：无新 MATCH（P1 保持 1069/1069）—— 148B 族 volatile 派生析构再探
+
+- v143 `/GS /EHs` 派生析构 `Der::~Der` 加 volatile vptr/f1c 写法后得 165-166B（目标 148B）；`c745fc` 死栈槽虽已出现，但 `ff761c` push 与 `c706 d8834b00` 次序仍不同，且 volatile 令 vptr 写扩展为 double-store。
+- 加 volatile 局部 spill 得 176B（多出 `c745f0` 死槽）。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1069/1069，G1-G6 同 Batch184）。
