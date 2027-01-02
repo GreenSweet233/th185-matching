@@ -4212,3 +4212,11 @@ v142/v143 尝试 94-150B：
 - **0x0040ABD0（74B，同表 slot 21）**：body 与 Batch183/184 76B 析构族前半完全一致（`c70698894b00 8b5610 85d274 068b4614894208 ...`），末尾 `if (flag&1) opdel_48f711(this,0x58); return this;`，但返回序列是 `8bc6 5e 5d c2 04 00`（无 `ret 0` 尾跳，比 `55 8bec 56 8bf1 ... 8bc6 5e 5d c20400` 少 2B）。
 - v143 /O2 的 `Vt* Vt::m(char)` 得 76B（完全一致的前 66B + `8bc6 5e 5d c20400` 多 2B）；v143 /O1 得 75B（`8d4e14` lea 多 1B）；v143 /EHs 派生析构给 `c745f0` 死栈槽 + `ret 4` 但 push size 0x18/0x54 而非 0x58、且带 EH epilogue。v141/v142 /O2 走 ecx 而非 edx。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
+
+---
+
+## 2027-01-02 第 349 轮：无新 MATCH（P1 保持 1070/1070）—— 未匹配 vtable 槽盘点与 17B 0x0040B630 再探
+
+- 从 `//@witness` 推导的真实未匹配 vtable 槽目标 460 个：大量 3B/5B 极短桩（`c20000` / `83495402c3`），以及 14 组 17B `56 8bf1 8b06 ff5050 c7465800000000 5e c3`（0x0040B630 等）等。
+- **0x0040B630（17B）**：`mov esi,ecx; mov eax,[esi]; call dword ptr [eax+0x50]; mov [esi+0x58],0; pop esi; ret`。试了直接/间接调用、cdecl/stdcall/thiscall、函数指针成员、volatile f58、/O1 /O2 /Os /Oy /Ob0 /Gm- /Oi- 共 30+ 变体：v142 /O2 多为 19-26B（`push esi` + `mov eax,[esi]` + `add esp,4`），/O1 最短 14-16B（`83665800` 或 `ff10`/`ff5050` 但缺 `mov eax,[esi]`）。目标把 `mov eax,[esi]` 与直接 `ff5050` 间接调用合并，单 TU 源码无法生成该 call 形式。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
