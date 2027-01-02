@@ -4195,3 +4195,11 @@ v142/v143 尝试 94-150B：
 - 0x0040AC60（88B）目标：`a13c7c4d00 8b9044060000 f6c201 7527 83ca01 c7803806000000000000 c78034060000c1bdf0ff c7804006000000000000 899044060000 c7803806000000000000 c7803c06000000000000 c78034060000ffffffff 33c0 c3`。
 - 本轮 24 种 volatile/非 volatile/指针别名/直接成员组合：源均可达 88B，但 MSVC 生成 `8b8844060000`（mov ecx,eax→edx）或 `f6c101`（test dl,1 via ecx）而目标为 `8b9044060000`（mov edx→eax）+ `f6c201`（test dl,1 via edx）；且 `83ca01`（or edx,1）vs `83c901`（or ecx,1）走 ecx。目标用 eax 读 + edx 读写双寄存器，源无法在非 LTCG 单函数下同时分配。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1069/1069，G1-G6 同 Batch184）。
+
+---
+
+## 2027-01-02 第 347 轮：Batch185 —— 90B 0x0040AB70 vtable 槽目标 MATCH（P1 1069→1070）
+
+- **发现**：0x0040AB70 是 vtable 0x4b84ec 的 slot 2（同表 slot 11 的 0x40ab40 已由 Batch164 匹配）。目标无 prologue，直接 `mov ecx,[0x4d7c3c]`，随后 `f4809c & 0x180` 测试、`mov edx,[ecx+0x62c]`、`lea eax,[edx+0x5bff]`、`cmp eax,0xb7fe`、`test edx,edx`，按符号与 `g_4ce68c` 的 bit6/bit7 分派 `push 1/2; call 0x40a180`（无 `add esp,4`）。
+- **关键 codegen**：把 `call_40a180(1/2)` 写成 `o->act(1/2)`（thiscall 成员调用），使对象指针 ecx 在符号测试处保持活跃，从而 v 分配到 edx（`8b91`/`8d82`/`85d2`），而非复用 ecx（`8b89`/`8d81`/`85c9`）；`g_4ce68c` 必须非 volatile 才能生成 `test byte [g],40/80` 而不是 `mov al,[g]; test al,...`。v142 默认 `/MT /O2 /GS- /Oy-` 逐字节命中，无需 override。
+- **回归**：P1 1070/1070；compare 1070/1070；G1 PASS（604/626/0）；G2 INCOMPLETE（674/1675，witness_items 1170，witnessless 0）；G3 PASS（1070/0）；G4 PASS（393 files，violations 0，parse errors 0）；G5 扰动 PASS 1070/1070（files_probed 196）；G6 PASS（1070 函数 15154 指令 0 分歧）；G2+ 51/51。证据 `evidence/B193-batch185.json`。

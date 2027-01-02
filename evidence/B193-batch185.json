@@ -1,0 +1,22 @@
+{
+  "date": "2027-01-02",
+  "round": 347,
+  "batch": "Batch185",
+  "result": {
+    "new_addresses": 1,
+    "new_bytes": 90,
+    "p1_before": 1069,
+    "p1_after": 1070,
+    "p1_total": 1070
+  },
+  "flags": "v142 /MT /O2 /GS- /Oy-",
+  "gates": {
+    "G1": "PASS (604/626/0)",
+    "G2": "INCOMPLETE (674/1675, witness_items 1170, witnessless 0)",
+    "G3": "PASS (1070/0)",
+    "G4": "PASS (393 files, 0 violations)",
+    "G5": "INCOMPLETE (perturbation PASS 1070/1070, files_probed 196; behavior harness 263/674)",
+    "G6": "PASS (1070 functions / 15154 instructions / 0 mismatches)",
+    "G2+": "PASS (51/51)"
+  }
+}
