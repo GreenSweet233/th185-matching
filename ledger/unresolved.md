@@ -4385,3 +4385,10 @@ v142/v143 尝试 94-150B：
 - **0x004A40D0（101B）**：SEH/EEX 风格流控题（`and al,3; cmp al,2; test dl,0xc0; ... lock or [esi],eax; shr eax,2; test al,1; lock and [esi],eax`），需 `_ReadBarrier()` nop 语义，未展开。
 - **0x004A35CF（wcscpy_s 式 3 参）**：`if (!d || !s || !n) { *(word*)d=0; errno=0x16; ... }` 寄存器分配 ecx/esi 交换，未复现。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1072/1072，G1-G6 同 Batch188）。
+
+---
+
+## 2027-01-02 第 371 轮：Batch189 —— 122B 0x0040A9B0 vtable 槽目标 MATCH（P1 1072→1073）
+
+- **关键 codegen**：除数放局部 `unsigned c = 0x32;`，`unsigned d = (unsigned)r % c; d += c;`（就地加法；`d = r % 50 + 50` 会生成 lea 多字节）；回调指针声明为 `void (__fastcall*)(void*, int)` 并把参数写成 `(int)c - 0x30`，才能生成 `lea edx,[ecx-0x30]`（目标 8d51d0）。v142 默认 `/MT /O2 /GS- /Oy-` 逐字节命中。
+- **回归**：P1 1073/1073；compare 1073/1073；G1 PASS（606/628/0）；G2 INCOMPLETE（674/1675，witness_items 1173，witnessless 0）；G3 PASS（1073/0）；G4 PASS（399 files，violations 0，parse errors 0）；G5 扰动 PASS 1073/1073（files_probed 199）；G6 PASS（1073 函数 15224 指令 0 分歧）；G2+ 51/51。证据 `evidence/B196-batch189.json`。
