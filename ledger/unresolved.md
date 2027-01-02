@@ -4294,3 +4294,12 @@ v142/v143 尝试 94-150B：
 - **0x00407F30（67B）**：再试 `__thiscall` checksum 成员调用与函数指针表调用，使对象指针保持寄存器存活；v142 `/O2` 仍仅 58-62B（`55 8bec 56 8b35... 8d8e...`），始终把对象指针落 esi 而非目标 edi。
 - **0x00495EA1（63B，8bff hotpatch 族）**：语义为 `ctor_4937aa(&o,0); r=0; if(o->tag!=0xfde9){r=check_4a0e91(); if(!r) r=1;} if(*(char*)&o->flags) o->flags&=~2; return r;`。目标 `sub esp,0x10; lea ecx,[ebp-0x10]` 省去 `push` 而用栈槽留参；v142 各变体 68-81B，均多出 push/清零/寄存器搬运，未能复现 63B 精简帧。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
+
+---
+
+## 2027-01-02 第 359 轮：无新 MATCH（P1 保持 1070/1070）—— 130B 累加器族 0x0040A600 再探
+
+- 130B `0x0040A600`（同族 0x0040A710/0x0040DD50/0x0040DE70）语义已重建：`v = g_4d108c + 0x32; if (v > 0x3e7) { g_4d108c=0x3e7; ... } else if (v < 0) { g_4d108c=0; ... } else { if (v % 100 == 99) g_4d108c = v+1; else g_4d108c = v; } flags &= ~2; return 0;`。
+- `volatile int g_4d108c` + `v % 100 == 99` 在 v142 /O2 下恰得 130B，除法尾段 `b81f85eb51 8bcf f7ee c1fa05 ...` 逐字节一致；差异只有esi/edi/ebx寄存器分配：目标 `57 8bf9 ... 56 8b35... 8bc6 83c632 ... 8bce` 把 this 放 edi、v 放 esi，而 v142 固定 `56 8bf1 ... 57 8b3d... 8bc7 83c732 ... 8bcf`（this 在 esi、v 在 edi）。
+- 试了指针别名、`volatile` 标志、双读、语句重排、非 volatile 全局与 /O1 /Os /Ob0 共 20+ 变体，寄存器对始终不翻转。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
