@@ -4503,3 +4503,10 @@ v142/v143 尝试 94-150B：
 - **进展**：把 0x4d7b0c/0x4d7af4 两个全局改为 extern G1*/G2* 指针（而非裸地址）后，73B `0x004113D0` 的 v142 /O2 输出与目标**等长且仅差 1 字节**：0x45 处我们 `56`（push esi）、目标 `51`（push ecx）——`sub.method(this)` 的实参 push 选用 esi 还是 ecx。
 - 试了 4 种实参写法（`Vt* t = this`、局部 `void* a`、强转、局部强转），MSVC 均固定用 esi；该 push 形态为 thiscall 成员调用参数传递，ecx 同时是调用者 this 寄存器，属寄存器分配差异。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1074/1074，G1-G6 同 Batch190）。
+
+---
+
+## 2027-01-02 第 386 轮：无新 MATCH（P1 保持 1074/1074）—— 73B 0x004113D0 push-ecx 逻辑形探测
+
+- 对 73B `0x004113D0` 再试 3 种逻辑改写（条件提前短路 else 调用、`bool ok` 局部、`Sub* s = &sub` 局部指针），v142 /O2 均 73B 且仅差 0x45 处 `56`（push esi）vs 目标 `51`（push ecx）——MSVC 对 `sub.method(this)` 的实参 push 始终选 esi（`this` 已在 esi），而目标用 ecx。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1074/1074，G1-G6 同 Batch190）。
