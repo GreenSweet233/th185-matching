@@ -4262,3 +4262,12 @@ v142/v143 尝试 94-150B：
 - **12B 包装族（9 个 `8b4510 ff30 e8 ... 59 c3` + 若干 `8b75e4 6aXX e8 ... 59 c3`）**：目标无 prologue、无 `ret N`（`stdcall` 裸尾），但带栈帧参数 `[ebp+0x10]`。v142 `/Oy` 生成 `8b44240c ... 59 c20c00`（15B），`/Oy-` 生成 `55 8bec 8b4510 ... 83c404 5d c20c00`（20B）；`/hotpatch` 亦 15-22B。MSVC 从不生成「有 ebp 帧却无 prologue/epilogue 的 ret」混合形态。
 - **0x00434080（27B）**：`push ebp; mov ebp,esp; push ecx; mov eax,[0x4d7af4]; mov byte [eax+0x4f54],0; mov byte [eax+0x5054],0; mov esp,ebp; pop ebp; ret`。目标有 `push ecx` 死栈槽但无写/读。v142 `/O2` 无帧 20B；加 volatile 局部得 31-37B（含多余 store/load），无法只保留 `push ecx` 栈槽。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
+
+---
+
+## 2027-01-02 第 355 轮：无新 MATCH（P1 保持 1070/1070）—— 23-26B call 目标探测
+
+- **0x004411D0（23B）**：`push ebp; mov ebp,esp; push ecx; mov eax,[0x4d7b0c]; or [eax+0xb0],0x20000; mov esp,ebp; pop ebp; ret`。v142 `/O2` 无帧 16B，加 volatile 局部得 31-33B（附带多余死 store/load），无法只留 `push ecx` 栈槽。
+- **0x004415A0（26B）**：`push ecx; movss xmm1,[edx]; movss xmm0,[edx+4]; subss xmm1,[ecx]; subss xmm0,[ecx+4]; call 0x404970; pop ecx; ret` —— `__cdecl` callee 两浮点参数直接留在 xmm0/xmm1（无栈 spill）。v142 在所有 calling convention（cdecl/stdcall/fastcall/vectorcall）与 /O1 /O2 /Oy 下均生成 `sub esp,8` + 两次 `movss [esp],xmm*`  spill，最少 39B；此「xmm 直接传参」为跨函数 LTCG 优化，单 TU 不可复现。
+- **0x0048F9F3/0x0048FA7C（26/28B）**：CRT 异常过滤尾块（`test al,al; jne; push [ebp+...]; call 0x48fa8c; ret`），与非帧 ebp 引用形态一致，归入不可得。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
