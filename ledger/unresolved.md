@@ -4448,3 +4448,11 @@ v142/v143 尝试 94-150B：
 - **进展**：把两处调用改成 thiscall 成员（`g_4d7c3c->stop()`、`t->vt->f[6](t)`），并把 46a1b0 改为 `__fastcall`，v142 **/O1 得 81B（与目标等长）**，指令序列 `56 8b35… f786… 4000 753a 8b0d… e8… 8b0d… 83793000 7405 8b01 ff5018 …` 全对；仅剩 `mov [esi+0xd4],0` 被编译成 `83a6d400000000`（and [esi+0xd4],0）而非目标 `c786d40000000000000000`（mov 形式），和 46a1b0 参数 `33c941`（xor ecx,ecx; inc ecx）vs 目标 `b901000000`（mov ecx,1）。
 - /O2 得 83B：`mov ecx,1` 和 `c786d4…` 都对，但 `call [eax+0x18]` 变成 `mov eax,[eax+0x18]; call eax`（+2 字节）。试 4 种虚拟调用写法与 /Os，均末能同时满足两条。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1073/1073，G1-G6 同 Batch189）。
+
+---
+
+## 2027-01-02 第 379 轮：无新 MATCH（P1 保持 1073/1073）—— 0x00412D00 O1/O2 flag 矩阵与 vtable 调用形态探测
+
+- 对 81B `0x00412D00` 再试：typedef 函数指针 vtable 调用（O2 仍 `8b01 8b4018 ffd0` 83B）、noinline helper 包装（81B 但 `call rel32` 替代 `call [eax+0x18]`，diff [38,42]）、`FT* vt` 数组成员（83/79B）等。
+- O2 flag 矩阵（/Ob0 /Oi- /Os /Gy /Gm /GF 等 8 组）不变（83B，且 `mov eax,[eax+0x18]; call eax`）；O1 79B（`8b01 ff5018` 正确但缺 2B 的 `mov ecx,1` 形式）。我试了 char/bool/short 参数类型（78B）等。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1073/1073，G1-G6 同 Batch189）。
