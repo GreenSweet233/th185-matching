@@ -4471,3 +4471,11 @@ v142/v143 尝试 94-150B：
 - 对 66B `0x0041CA30`、68B `0x00448210`、71B `0x00434370`（各为 67B 族末尾偏移/比较差异变体）跑 Batch190 风格重建：v142 /O2 得 57/62/68B（/O1 55/60/66B）。
 - 目标 prologue `push ecx; push esi; push edi`（5B），我们仅 `push esi`；目标把对象指针放 edi（`8b3d ... 3887`），我们放 esi（`8b35 ... 3886`）；目标读字节用 `0fb6843860650200`（movzx eax, byte [eax+edi+...]），我们 `8a840660650200`（mov al, [esi+eax+...]）——3 处寄存器分配都不同，且没有可从源码引导的把手（已试指针局部/混合 volatile/14 个 flag 变体）。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1074/1074，G1-G6 同 Batch190）。
+
+---
+
+## 2027-01-02 第 382 轮：无新 MATCH（P1 保持 1074/1074）—— 68B 0x00448210 volatile 指针保持探测
+
+- 对 68B `0x00448210` 试 volatile 全局指针（`volatile int* p = &g_571d58`）并把 p 跨返回保持活跃（64B，p 比较融合进结果 `inc al`）、`S* volatile* ps` 别名（62B）、volatile 局部 k（68B 但 `89 75 fc` 死槽+esi/edi 布局仍不同）、volatile 直接地址（61B，得 `57 bf` push edi 但缺 push ecx/esi）。
+- 目标 `51 56 57` 三寄存器保存 + `8b3d`（edi 基址）+ `0fb68438` movzx 读的组合在 v142 中无法由任何已试源形引导；p 活跃时也只生成 push esi（esi 持 p）。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1074/1074，G1-G6 同 Batch190）。
