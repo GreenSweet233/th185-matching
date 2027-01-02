@@ -4108,3 +4108,11 @@ v142/v143 尝试 94-150B：
 - 上一轮末尾 P1 一次性 C1060/WinError 1455（页面文件不足）复跑已消失，P1 1069/1069 PASS，仓库干净。
 - **0x0040A9B0（122B）** 重查：需 `mov ecx,0x4d7aa8; call 0x402800; xor edx,edx; mov ecx,0x32; div ecx; add edx,ecx; add [g_4d1070],edx; add [g_4d1074],edx; ...` 的 `div ecx` 常数除法与全局直接累加。本轮 16 种组合（thiscall/ __fastcall `__cdecl` 全局对象、volatile divisor、/O1 /O2 /Ob0 /Ot）均未能同时复现 `div ecx` 与 122B：/O1 最短 116B（`push esi; pop esi` 目标 `push edi; pop edi`，且 `lea edx,[ecx-0x30]` vs `83c0d0`）；/O2 136B（乘法逆元）。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1069/1069，G1-G6 同 Batch184）。
+
+---
+
+## 2027-01-02 第 335 轮：无新 MATCH（P1 保持 1069/1069）—— 0x004178A0 / 0x0040CAE0 再探
+
+- **0x004178A0（58B）**：目标是 `55 8bec 8b4144 a801 7514 83c801 c7413800000000 c7414000000000 894144 8b4508 894138 660f6ec0 0f5bc0 894134 33c0 f30f11413c`，保留死 store `f38=0` 且 `movd xmm0,eax` 紧跟参数加载。本轮试了指针别名、volatile 局部/字段、noinline helper、v141/v142/v143 + /O1 /O2 /Ob0 /arch:IA32 等 25+ 变体：volatile f44 得 58B 但分支/调度全顺序不同（`8b4244 a801 7514 ...`），volatile f38 得 59-62B，始终无法同时保留死 store 与 `movd` 次序。
+- **0x0040CAE0/0x0040CC20（55B）**：目标有 `and esp,-8; push ecx` 4B 对齐帧；加未初始化 `__m128`/double 局部均被优化掉（45B），volatile __m128 则走 16B 对齐帧而非目标 8B 精简帧。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1069/1069，G1-G6 同 Batch184）。
