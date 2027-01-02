@@ -4245,3 +4245,12 @@ v142/v143 尝试 94-150B：
 - **0x00473790（46B）**：构造函数 `vptr=0x4af890; init_490e91(&f4); if (flag&1) opdel_48f711(this,0xc); return this;`，v142 `/O2` 为 48B（多 `add esp,4`），`/O1` 为 45B（缺 `add esp,4`）；改为 stdcall init 得 45B（缺 `add esp,4`）。目标混用 cdecl init（`add esp,4`）与 cdecl opdel（`add esp,8`）。
 - 真实未匹配 vtable 槽中 28-51B 一组多为 CRT SEH 尾块与 x87 手写汇编（`fpatan`/`fprem`/`fldpi`），按既有 U 类不可得与 G4 窄豁免政策不纳入。
 - 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
+
+---
+
+## 2027-01-02 第 353 轮：无新 MATCH（P1 保持 1070/1070）—— 0x0040E890 编码穷举与未匹配 call 目标盘点
+
+- **0x0040E890（60B）**：对 `f58 + (-0x32)` 再试 13 种等价常量写法（`0xffffffce`、`~0x31`、`-0x31-1`、`-0x64+0x32`、`(int)(0x100000000ull-50)` 等），v142 /O2 全得 60B 且固定 `83e832`（sub eax,0x32），目标为 `83c0ce`（add eax,-0x32）；MSVC 规范化 add/sub 编码，非源序可控。
+- **未匹配 call 目标盘点**（按 `check_witness.parse_witnesses` 全量 1070 个匹配地址）：1001 个未匹配。小组多为 3-12B CRT/内部 thunk（`ffd0 c3`、`6a00 e8... 59 c3`），12B 组目标多含 `8bff` hotpatch 序言；40B 前缀的 40 个目标中 39 个为 200B+ 大函数，57B `0x00404970` 为 SSE/x87 混合 `powf`。
+- **0x00434180（17B）**：`push ebp; mov ebp,esp; push ecx; mov eax,[0x4d7ae4]; or [eax+0x78],8; leave; ret`，v142 默认去帧得 10B；加 volatile 局部/字段只能得 20B 双读，无法复现 `push ecx` 死栈槽 + 单次 `or`。
+- 结论：本轮无新 MATCH，P1/所有 gates 不变（1070/1070，G1-G6 同 Batch185）。
